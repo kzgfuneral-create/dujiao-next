@@ -9,6 +9,7 @@ import { fulfillmentTypeLabel } from '../utils/fulfillment'
 import { debounceAsync } from '../utils/debounce'
 import { copyText } from '../utils/clipboard'
 import { amountToCents, centsToAmount } from '../utils/money'
+import { buildExactAmount } from '../utils/cryptoAmount'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import {
   getCachedPaymentRestorePolicy,
@@ -44,6 +45,7 @@ export function usePayment() {
   const selectedChannelId = ref<number | null>(null)
   const copied = ref(false)
   const walletAddressCopied = ref(false)
+  const exactAmountCopied = ref(false)
   const capturing = ref(false)
   const redirecting = ref(false)
   const redirected = ref(false)
@@ -60,9 +62,12 @@ export function usePayment() {
   const now = ref(appStore.getServerTime())
   const copiedTimer = ref<number | null>(null)
   const walletAddressCopiedTimer = ref<number | null>(null)
+  const exactAmountCopiedTimer = ref<number | null>(null)
   const redirectTimer = ref<number | null>(null)
   const walletLoading = ref(false)
   const walletBalance = ref('0')
+  // 平台规则：余额支付仅对分销代理开放，普通用户只走链上支付。
+  const canPayWithBalance = ref(false)
   const useBalance = ref(false)
   const orderPaymentChannels = ref<any[]>([])
   const orderPaymentChannelsLoaded = ref(false)
@@ -127,7 +132,7 @@ export function usePayment() {
   const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && guestAuth.value.order_password))
   const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestAuth.value || guestAuthError.value))
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
-  const showBalanceOption = computed(() => !isGuest.value)
+  const showBalanceOption = computed(() => !isGuest.value && canPayWithBalance.value)
 
   const filterChannelsByOrder = (list: any[]) => {
     if (!Array.isArray(list)) return []
@@ -214,6 +219,22 @@ export function usePayment() {
   const qrCodeContent = computed(() => String(paymentResult.value?.qr_code || '').trim())
   const cryptoWalletAddress = computed(() => String(paymentResult.value?.wallet_address || '').trim())
   const cryptoChainAmount = computed(() => String(paymentResult.value?.chain_amount || '').trim())
+  const cryptoChainDecimals = computed(() => {
+    const raw = Number(paymentResult.value?.chain_decimals)
+    return Number.isInteger(raw) && raw > 0 ? raw : 0
+  })
+  /**
+   * 链上应付数量的精确整数形式（最小单位）。
+   *
+   * 加密支付普遍要求到账金额与订单金额**精确相等**，若用户或钱包用浮点数换算
+   * （例如 0.07 * 1e18 = 70000000000000008），订单会一直不匹配。
+   * 这里给出精确的最小单位整数，用户照抄即可，避免这个坑。
+   */
+  const cryptoExactAmount = computed(() => {
+    const amount = cryptoChainAmount.value
+    if (!amount) return null
+    return buildExactAmount(amount, cryptoTokenID.value, cryptoChain.value, cryptoChainDecimals.value)
+  })
   const cryptoChain = computed(() => String(paymentResult.value?.chain || '').trim())
   const cryptoTokenID = computed(() => String(paymentResult.value?.token_id || '').trim())
   const cryptoTokenLabel = computed(() => {
@@ -261,6 +282,15 @@ export function usePayment() {
         key: 'amount',
         label: t('payment.cryptoAmount'),
         value: cryptoChainAmount.value,
+      })
+    }
+    // 精确最小单位整数：链上到账金额需与订单金额精确相等，浮点换算很容易差几个单位。
+    if (cryptoExactAmount.value) {
+      details.push({
+        key: 'amount_base_units',
+        label: t('payment.cryptoAmountExact'),
+        value: `${cryptoExactAmount.value.baseUnits} ${cryptoExactAmount.value.unitLabel}`,
+        detail: t('payment.cryptoAmountExactHint'),
       })
     }
     if (cryptoWalletAddress.value) {
@@ -572,8 +602,10 @@ export function usePayment() {
     try {
       const response = await walletAPI.account()
       walletBalance.value = String(response.data.data?.balance || '0')
+      canPayWithBalance.value = response.data.data?.can_pay_with_balance === true
     } catch {
       walletBalance.value = '0'
+      canPayWithBalance.value = false
     } finally {
       walletLoading.value = false
     }
@@ -749,6 +781,25 @@ export function usePayment() {
       walletAddressCopiedTimer.value = window.setTimeout(() => {
         walletAddressCopied.value = false
         walletAddressCopiedTimer.value = null
+      }, 1500)
+    } catch (err: any) {
+      error.value = err?.message || t('payment.copyFailed')
+    }
+  }
+
+  /** 复制精确的最小单位金额（不含单位后缀，方便直接粘贴到钱包转账输入框）。 */
+  const handleCopyExactAmount = async () => {
+    const exact = cryptoExactAmount.value
+    if (!exact) return
+    try {
+      await copyText(exact.baseUnits)
+      exactAmountCopied.value = true
+      if (exactAmountCopiedTimer.value) {
+        window.clearTimeout(exactAmountCopiedTimer.value)
+      }
+      exactAmountCopiedTimer.value = window.setTimeout(() => {
+        exactAmountCopied.value = false
+        exactAmountCopiedTimer.value = null
       }, 1500)
     } catch (err: any) {
       error.value = err?.message || t('payment.copyFailed')
@@ -1366,6 +1417,7 @@ export function usePayment() {
     guestAuthError,
     walletLoading,
     walletBalance,
+    canPayWithBalance,
     useBalance,
     // routing / flags
     backLink,
@@ -1430,6 +1482,9 @@ export function usePayment() {
     // actions
     handleCopyPayLink,
     handleCopyWalletAddress,
+    handleCopyExactAmount,
+    cryptoExactAmount,
+    exactAmountCopied,
     handleOpenPayLink,
     restoreCachedPayment,
     handleChangePaymentMethod,

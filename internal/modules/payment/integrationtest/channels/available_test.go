@@ -38,7 +38,16 @@ func setupAvailableChannelService(t *testing.T) (*paymentapp.PaymentService, *se
 	return paymentapp.NewPaymentService(paymentapp.PaymentServiceOptions{
 		ChannelStore:   paymentgormstore.NewChannelStore(db),
 		SettingService: settingService,
+		// 余额充值仅对分销代理开放；此处放行以聚焦渠道过滤规则本身。
+		WalletEligibility: walletRechargeEligibleStub{},
 	}), settingService, db
+}
+
+// walletRechargeEligibleStub 模拟已审核通过的分销代理，可自助充值余额。
+type walletRechargeEligibleStub struct{}
+
+func (walletRechargeEligibleStub) IsWalletEligible(userID uint) (bool, error) {
+	return true, nil
 }
 
 func TestGetAvailableChannelsFilters(t *testing.T) {

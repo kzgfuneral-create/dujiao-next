@@ -341,9 +341,19 @@ func (r *Store) ListCommissionsByWithdrawIDForUpdate(withdrawID uint) ([]affilia
 }
 
 // MarkPendingCommissionsAvailable 批量将待确认佣金转可提现
+//
+// 时间比较必须走 SQLite 的 datetime()，不能用字符串比较：
+// confirm_at 是 TEXT 列，历史数据里存在多种时间格式混存
+// （GORM 写入的 "2026-12-25 06:16:39.639276991+08:00" 空格分隔，
+//
+//	以及外部脚本写入的 "2026-12-25T06:16:39.639276991+08:00" ISO-T 分隔）。
+//
+// 字符串比较时 'T'(0x54) > ' '(0x20)，ISO-T 行会永远大于同日期的空格格式行，
+// 导致这些行永远不会被判定为到期，佣金被永久卡在 pending_confirm。
+// datetime() 对两种格式都能正确解析并统一换算到 UTC。
 func (r *Store) MarkPendingCommissionsAvailable(before, now time.Time) (int64, error) {
 	result := r.db.Model(&affiliatedomain.Commission{}).
-		Where("status = ? AND confirm_at IS NOT NULL AND confirm_at <= ? AND withdraw_request_id IS NULL AND deleted_at IS NULL",
+		Where("status = ? AND confirm_at IS NOT NULL AND datetime(confirm_at) <= datetime(?) AND withdraw_request_id IS NULL AND deleted_at IS NULL",
 			constants.AffiliateCommissionStatusPendingConfirm, before).
 		Updates(map[string]interface{}{
 			"status":       constants.AffiliateCommissionStatusAvailable,

@@ -61,9 +61,14 @@ func (r *Store) GetLedgerEntryByIdempotencyKey(key string) (*resellerdomain.Ledg
 }
 
 // MarkDueLedgerEntriesAvailable 将到期确认流水转为可提现。
+//
+// 时间比较必须走 SQLite 的 datetime()，不能用字符串比较：available_at 是 TEXT 列，
+// 历史数据里存在多种时间格式混存（GORM 的空格分隔与外部脚本写入的 ISO-T 分隔）。
+// 字符串比较时 'T'(0x54) > ' '(0x20)，ISO-T 行会永远大于同日期的空格格式行，
+// 导致这些行永远不会被判定为到期，流水被永久卡在 pending_confirm。
 func (r *Store) MarkDueLedgerEntriesAvailable(now time.Time) (int64, error) {
 	res := r.db.Model(&resellerdomain.LedgerEntry{}).
-		Where("status = ? AND available_at IS NOT NULL AND available_at <= ? AND deleted_at IS NULL", resellerdomain.LedgerStatusPendingConfirm, now).
+		Where("status = ? AND available_at IS NOT NULL AND datetime(available_at) <= datetime(?) AND deleted_at IS NULL", resellerdomain.LedgerStatusPendingConfirm, now).
 		Updates(map[string]interface{}{
 			"status":     resellerdomain.LedgerStatusAvailable,
 			"updated_at": now,
@@ -75,7 +80,7 @@ func (r *Store) MarkDueLedgerEntriesAvailable(now time.Time) (int64, error) {
 func (r *Store) ListDueLedgerScopes(now time.Time) ([]resellercontract.LedgerScope, error) {
 	scopes := make([]resellercontract.LedgerScope, 0)
 	err := r.db.Model(&resellerdomain.LedgerEntry{}).
-		Where("status = ? AND available_at IS NOT NULL AND available_at <= ? AND deleted_at IS NULL", resellerdomain.LedgerStatusPendingConfirm, now).
+		Where("status = ? AND available_at IS NOT NULL AND datetime(available_at) <= datetime(?) AND deleted_at IS NULL", resellerdomain.LedgerStatusPendingConfirm, now).
 		Group("reseller_id, currency").
 		Select("reseller_id, currency").
 		Scan(&scopes).Error

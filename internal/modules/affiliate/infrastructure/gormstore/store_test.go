@@ -179,3 +179,77 @@ func TestStoreWithinTransactionRollsBack(t *testing.T) {
 		t.Fatalf("transaction committed %d profile rows", count)
 	}
 }
+
+// TestMarkPendingCommissionsAvailableHandlesMixedTimestampFormats 锁定确认期到期判定。
+//
+// confirm_at 是 TEXT 列，历史数据存在多种时间格式混存：
+//   - GORM 写入的空格分隔："2026-12-25 06:16:39.639276991+08:00"
+//   - 外部脚本写入的 ISO-T 分隔："2026-12-25T06:16:39.639276991+08:00"
+//
+// 若用字符串比较，'T'(0x54) > ' '(0x20)，ISO-T 行永远大于同日期的空格格式行，
+// 这些佣金会被永久卡在 pending_confirm，无法转为可提现。
+func TestMarkPendingCommissionsAvailableHandlesMixedTimestampFormats(t *testing.T) {
+	store, db := openTestStore(t)
+	user := &userdomain.User{Email: "affiliate-tz@example.com", PasswordHash: "x", DisplayName: "tz", Status: constants.UserStatusActive}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	profile := createTestProfile(t, store, user.ID, "AFFTZ")
+
+	now := time.Now()
+	due := now.Add(-time.Hour)            // 已到期
+	notDue := now.Add(7 * 24 * time.Hour) // 未到期
+
+	spaceFmt := due.Format("2006-01-02 15:04:05.999999999-07:00")
+	isoFmt := due.Format("2006-01-02T15:04:05.999999999-07:00")
+
+	cases := []struct {
+		name       string
+		confirmAt  string
+		wantStatus string
+	}{
+		{"gorm-space-format-due", spaceFmt, constants.AffiliateCommissionStatusAvailable},
+		{"iso-t-format-due", isoFmt, constants.AffiliateCommissionStatusAvailable},
+		{"gorm-space-format-not-due", notDue.Format("2006-01-02 15:04:05.999999999-07:00"), constants.AffiliateCommissionStatusPendingConfirm},
+		{"iso-t-format-not-due", notDue.Format("2006-01-02T15:04:05.999999999-07:00"), constants.AffiliateCommissionStatusPendingConfirm},
+	}
+
+	createdIDs := make([]uint, 0, len(cases))
+	for i, tc := range cases {
+		commission := &affiliatedomain.Commission{
+			AffiliateProfileID: profile.ID,
+			OrderID:            uint(900 + i),
+			CommissionType:     constants.AffiliateCommissionTypeOrder,
+			CommissionAmount:   money.FromDecimal(decimal.NewFromInt(5)),
+			Status:             constants.AffiliateCommissionStatusPendingConfirm,
+		}
+		if err := store.CreateCommission(commission); err != nil {
+			t.Fatalf("create commission %s: %v", tc.name, err)
+		}
+		// 直接写原始文本，绕开驱动写入以精确构造混存格式。
+		if err := db.Model(&affiliatedomain.Commission{}).
+			Where("id = ?", commission.ID).
+			Update("confirm_at", tc.confirmAt).Error; err != nil {
+			t.Fatalf("set confirm_at %s: %v", tc.name, err)
+		}
+		createdIDs = append(createdIDs, commission.ID)
+	}
+
+	affected, err := store.MarkPendingCommissionsAvailable(now, now)
+	if err != nil {
+		t.Fatalf("mark pending commissions available: %v", err)
+	}
+	if affected != 2 {
+		t.Fatalf("expected 2 due commissions to become available, got %d", affected)
+	}
+
+	for i, tc := range cases {
+		var status string
+		if err := db.Raw("select status from affiliate_commissions where id = ?", createdIDs[i]).Scan(&status).Error; err != nil {
+			t.Fatalf("read status %s: %v", tc.name, err)
+		}
+		if status != tc.wantStatus {
+			t.Fatalf("case %s: expected status %q, got %q", tc.name, tc.wantStatus, status)
+		}
+	}
+}
