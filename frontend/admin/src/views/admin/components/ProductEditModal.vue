@@ -2,9 +2,10 @@
 import { computed, ref, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
-import type { AdminProduct, AdminCategory, AdminProductSKU, AdminPaymentChannel, LocalizedText } from '@/api/types'
+import type { AdminProduct, AdminCategory, AdminProductSKU, AdminPaymentChannel, LocalizedText, AdminFacet, ProductInfo } from '@/api/types'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
 import RichEditor from '@/components/RichEditor.vue'
+import ProductInfoEditor from '@/views/admin/components/ProductInfoEditor.vue'
 // image utils removed - MediaPicker handles image display
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { notifyError } from '@/utils/notify'
 import { confirmAction } from '@/utils/confirm'
 import { getLocalizedText } from '@/utils/format'
+import { getImageUrl } from '@/utils/image'
 import { hasDraft, useFormDraft } from '@/composables/useFormDraft'
 import { buildAdminCategoryPath, createAdminCategoryChildCountMap, createAdminCategoryMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 
@@ -42,6 +44,8 @@ const editingIsMapped = ref(false)
 const initialCategoryID = ref<number | null>(null)
 const newTag = ref('')
 const currentLang = ref('zh-CN')
+const facets = ref<AdminFacet[]>([])
+const productSKURows = ref<AdminProductSKU[]>([])
 
 const languages = computed(() => [
   { code: 'zh-CN', name: t('admin.common.lang.zhCN') },
@@ -142,6 +146,78 @@ const createEmptyLocaleText = () => ({
   'en-US': '',
 })
 
+// product_info 是「多语言 → 单语言内容」对象（契约 §2.4）。
+// 编辑时只改当前语言，其余语言保留原值；提交时整体带上。
+const emptyProductInfo = (): ProductInfo => ({
+  'zh-CN': { attributes: [], packages: [], tariffs: [], keep_number: '', renewal: { title: '', url: '', body: '' }, notice: '' },
+  'zh-TW': { attributes: [], packages: [], tariffs: [], keep_number: '', renewal: { title: '', url: '', body: '' }, notice: '' },
+  'en-US': { attributes: [], packages: [], tariffs: [], keep_number: '', renewal: { title: '', url: '', body: '' }, notice: '' },
+})
+
+const normalizeProductInfo = (raw: unknown): ProductInfo => {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>
+  const normalizeOne = (content: any) => {
+    const attributes = Array.isArray(content?.attributes)
+      ? content.attributes.map((item: any) => ({ label: String(item?.label ?? ''), value: String(item?.value ?? '') }))
+      : []
+    const packages = Array.isArray(content?.packages)
+      ? content.packages.map((item: any) => ({
+          sku_code: String(item?.sku_code ?? ''),
+          title: String(item?.title ?? ''),
+          data: String(item?.data ?? ''),
+          validity: String(item?.validity ?? ''),
+          region: String(item?.region ?? ''),
+          note: String(item?.note ?? ''),
+        }))
+      : []
+    const tariffs = Array.isArray(content?.tariffs)
+      ? content.tariffs.map((item: any) => ({
+          service: String(item?.service ?? ''),
+          charge: String(item?.charge ?? ''),
+          note: String(item?.note ?? ''),
+        }))
+      : []
+    const renewal = (content?.renewal && typeof content.renewal === 'object' ? content.renewal : {}) as Record<string, any>
+    return {
+      attributes,
+      packages,
+      tariffs,
+      keep_number: String(content?.keep_number ?? ''),
+      renewal: {
+        title: String(renewal.title ?? ''),
+        url: String(renewal.url ?? ''),
+        body: String(renewal.body ?? ''),
+      },
+      notice: String(content?.notice ?? ''),
+    }
+  }
+  const result: ProductInfo = {}
+  ;['zh-CN', 'zh-TW', 'en-US'].forEach((code) => {
+    result[code] = normalizeOne(source[code])
+  })
+  Object.keys(source).forEach((code) => {
+    if (!['zh-CN', 'zh-TW', 'en-US'].includes(code)) {
+      result[code] = normalizeOne(source[code])
+    }
+  })
+  return result
+}
+
+// facet_value_ids 后端返回可能是 number[] / JSON 字符串 / null
+const parseFacetValueIDs = (raw: unknown): number[] => {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed === '[]') return []
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (Array.isArray(parsed)) return parsed.map((id: unknown) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+    } catch { /* ignore */ }
+  }
+  return []
+}
+
 // resolveEditableSKURows 把接口返回的 SKU 列表转换为表单可编辑的规格行。
 //
 // 单规格商品在后端固定表示为「恰好一行 DEFAULT」，它承载价格与库存，并不是一条用户可见的
@@ -203,6 +279,8 @@ const form = reactive({
   is_active: true,
   sort_order: 0,
   manual_form_schema: { fields: [] as ManualFormField[] },
+  facet_value_ids: [] as number[],
+  product_info: emptyProductInfo() as ProductInfo,
 })
 
 const productDraftKey = (productId: number | null | undefined) =>
@@ -241,6 +319,35 @@ const loadPaymentChannels = async () => {
     paymentChannels.value = []
   }
 }
+
+// 筛选维度列表（用于商品编辑弹窗里的多选）。
+// 后端接口暂时 404 时静默降级为空列表，不阻塞商品其它字段的编辑。
+const loadFacets = async () => {
+  try {
+    const res = await adminAPI.getFacets()
+    const list = Array.isArray(res.data?.data) ? (res.data.data as AdminFacet[]) : []
+    facets.value = list
+  } catch {
+    facets.value = []
+  }
+}
+
+const toggleFacetValue = (valueId: number) => {
+  const idx = form.facet_value_ids.indexOf(valueId)
+  if (idx >= 0) {
+    form.facet_value_ids.splice(idx, 1)
+  } else {
+    form.facet_value_ids.push(valueId)
+  }
+}
+
+const isFacetValueSelected = (valueId: number) => form.facet_value_ids.includes(valueId)
+
+// 套餐卡片的 SKU 下拉候选：用商品已加载的原始 SKU 列表（含单规格商品的 DEFAULT 行）。
+// 关联的是 product_skus.sku_code，前台用该 SKU 的实时价格/库存渲染。
+const productSKUOptions = computed<AdminProductSKU[]>(() => {
+  return Array.isArray(productSKURows.value) ? productSKURows.value : []
+})
 
 const parsePaymentChannelIDs = (raw: string | number[] | null | undefined): number[] => {
   if (!raw) return []
@@ -593,6 +700,8 @@ const resetForm = () => {
     is_active: true,
     sort_order: 0,
     manual_form_schema: { fields: [] },
+    facet_value_ids: [],
+    product_info: emptyProductInfo(),
   })
 }
 
@@ -643,7 +752,10 @@ const populateForm = (product: AdminProduct) => {
     is_active: product.is_active ?? true,
     sort_order: Number(product.sort_order || 0),
     manual_form_schema: parseManualFormSchemaForEdit(product.manual_form_schema),
+    facet_value_ids: parseFacetValueIDs(product.facet_value_ids),
+    product_info: normalizeProductInfo(product.product_info),
   })
+  productSKURows.value = Array.isArray(product.skus) ? product.skus : []
 }
 
 const closeModal = () => {
@@ -718,6 +830,9 @@ const handleSubmit = async () => {
       is_active: form.is_active,
       sort_order: Number(form.sort_order) || 0,
       manual_form_schema: normalizeManualFormSchemaForSubmit(),
+      // 全量替换语义：传空数组 = 清空所有关联；不传 = 保持原值
+      facet_value_ids: form.facet_value_ids.slice(),
+      product_info: form.product_info,
     }
 
     if (isEditing.value) {
@@ -783,6 +898,9 @@ watch(
     currentLang.value = 'zh-CN'
     if (paymentChannels.value.length === 0) {
       loadPaymentChannels()
+    }
+    if (facets.value.length === 0) {
+      void loadFacets()
     }
     const seq = ++loadSeq
     if (productId != null && productId > 0) {
@@ -1180,6 +1298,44 @@ watch(
               <Button type="button" variant="outline" class="w-full sm:w-auto" @click="addTag">{{ t('admin.products.actions.addTag') }}</Button>
             </div>
           </div>
+
+          <div v-if="facets.length > 0" class="col-span-1 md:col-span-2 rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+            <div>
+              <h3 class="text-sm font-semibold text-foreground">{{ t('admin.products.form.facetValuesTitle') }}</h3>
+              <p class="text-xs text-muted-foreground mt-1">{{ t('admin.products.form.facetValuesTip') }}</p>
+            </div>
+
+            <div v-for="facet in facets" :key="facet.id" class="rounded-lg border border-border bg-background p-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <img v-if="facet.icon" :src="getImageUrl(facet.icon)" class="h-4 w-4 shrink-0 rounded object-cover" :alt="getLocalizedText(facet.name)" />
+                <span class="text-xs font-semibold text-foreground">{{ getLocalizedText(facet.name) || facet.slug }}</span>
+                <span class="font-mono text-[11px] text-muted-foreground">{{ facet.slug }}</span>
+              </div>
+              <div v-if="(facet.values || []).length" class="flex flex-wrap gap-2">
+                <div
+                  v-for="value in facet.values || []"
+                  :key="value.id"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs cursor-pointer select-none"
+                  :class="isFacetValueSelected(value.id) ? 'bg-primary/10 border-primary text-primary' : 'text-muted-foreground hover:border-primary/40'"
+                  @click="toggleFacetValue(value.id)"
+                >
+                  <Checkbox
+                    :model-value="isFacetValueSelected(value.id)"
+                    @update:model-value="() => toggleFacetValue(value.id)"
+                    @click.stop
+                  />
+                  {{ getLocalizedText(value.name) || value.slug }}
+                </div>
+              </div>
+              <p v-else class="text-xs text-muted-foreground">{{ t('admin.products.form.facetValuesEmpty') }}</p>
+            </div>
+          </div>
+
+          <ProductInfoEditor
+            v-model="form.product_info"
+            :current-lang="currentLang"
+            :skus="productSKUOptions"
+          />
 
           <div v-if="paymentChannels.length > 0" class="col-span-1 md:col-span-2">
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.paymentChannels') }}</label>

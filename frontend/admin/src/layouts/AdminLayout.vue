@@ -139,6 +139,12 @@ const navGroups = computed<NavGroup[]>(() => {
           permission: 'GET:/admin/categories',
         },
         {
+          label: t('admin.navItems.productFacets'),
+          to: '/facets',
+          icon: SlidersHorizontal,
+          permission: 'GET:/admin/facets',
+        },
+        {
           label: t('admin.navItems.productList'),
           to: '/products',
           icon: Boxes,

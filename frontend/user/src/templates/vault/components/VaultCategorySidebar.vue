@@ -13,7 +13,7 @@
           :class="selectedCategory === null
             ? 'bg-primary text-white lg:bg-primary/10 lg:text-primary'
             : 'bg-secondary text-muted-foreground hover:text-foreground lg:bg-transparent lg:hover:bg-secondary'"
-          @click="$emit('select', null)"
+          @click="emit('select', null)"
         >
           {{ t('products.allCategories') }}
         </button>
@@ -25,7 +25,7 @@
               :class="selectedCategory === grp.id
                 ? 'bg-primary text-white lg:bg-primary/10 lg:text-primary'
                 : 'bg-secondary text-muted-foreground hover:text-foreground lg:bg-transparent lg:hover:bg-secondary'"
-              @click="$emit('select', grp.id)"
+              @click="emit('select', grp.id)"
             >
               <img v-if="grp.icon" :src="getImageUrl(grp.icon)" :alt="catName(grp)" loading="lazy" class="h-5 w-5 flex-none rounded-md object-cover" />
               <span class="min-w-0 truncate">{{ catName(grp) }}</span>
@@ -37,7 +37,7 @@
               :class="expandedParentIds.includes(grp.id) ? 'text-primary' : 'text-muted-foreground'"
               :aria-expanded="expandedParentIds.includes(grp.id)"
               :aria-label="catName(grp)"
-              @click="$emit('toggle', grp.id)"
+              @click="emit('toggle', grp.id)"
             >
               <ChevronDown class="h-4 w-4 transition-transform" :class="{ 'rotate-180': expandedParentIds.includes(grp.id) }" />
             </button>
@@ -49,13 +49,23 @@
               type="button"
               class="hidden w-full min-w-0 truncate rounded-lg py-2 pl-9 pr-3 text-left text-[13.5px] font-semibold transition-colors lg:block"
               :class="selectedCategory === child.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
-              @click="$emit('select', child.id)"
+              @click="emit('select', child.id)"
             >
               {{ catName(child) }}
             </button>
           </template>
         </template>
       </div>
+
+      <!-- 筛选维度：与分类树并存，维度内多选（OR）、维度间（AND） -->
+      <ProductFacetFilter
+        v-if="facets.length"
+        class="mt-3 border-t pt-3"
+        :facets="facets"
+        :selected="facetSelection"
+        @toggle="onFacetToggle"
+        @clear="onFacetClear"
+      />
     </div>
   </aside>
 </template>
@@ -65,17 +75,34 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown } from 'lucide-vue-next'
 import { getImageUrl } from '../../../utils/image'
 import { useLocalized } from '../../../composables/useProduct'
+import ProductFacetFilter from '../../../components/product/ProductFacetFilter.vue'
 import type { PublicCategory } from '../../../utils/category'
+import type { Facet, FacetSelection } from '../../../utils/facets'
 
-defineProps<{
+withDefaults(defineProps<{
   categoryGroups: (PublicCategory & { children: PublicCategory[] })[]
   selectedCategory: number | null
   expandedParentIds: number[]
-}>()
+  /** 筛选维度（为空时侧栏只显示分类树） */
+  facets?: Facet[]
+  /** 维度 slug → 选中的取值 slug 列表 */
+  facetSelection?: FacetSelection
+}>(), {
+  facets: () => [],
+  facetSelection: () => ({}),
+})
 
-defineEmits<{ select: [id: number | null]; toggle: [id: number] }>()
+const emit = defineEmits<{
+  select: [id: number | null]
+  toggle: [id: number]
+  'facet-toggle': [facetSlug: string, valueSlug: string]
+  'facet-clear': [facetSlug: string]
+}>()
 
 const { t } = useI18n()
 const { getLocalizedText } = useLocalized()
 const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
+
+const onFacetToggle = (facetSlug: string, valueSlug: string) => emit('facet-toggle', facetSlug, valueSlug)
+const onFacetClear = (facetSlug: string) => emit('facet-clear', facetSlug)
 </script>

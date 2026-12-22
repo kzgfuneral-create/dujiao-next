@@ -37,6 +37,12 @@ const routes = [
         meta: { permission: 'GET:/admin/categories' },
       },
       {
+        path: 'facets',
+        name: 'facets',
+        component: () => import('@/views/admin/Facets.vue'),
+        meta: { permission: 'GET:/admin/facets' },
+      },
+      {
         path: 'card-secrets',
         name: 'card-secrets',
         component: () => import('@/views/admin/CardSecrets.vue'),

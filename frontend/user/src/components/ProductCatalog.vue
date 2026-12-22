@@ -68,6 +68,16 @@
             </div>
           </template>
         </nav>
+
+        <!-- 筛选维度：与分类/搜索并存，维度内多选（OR）、维度间（AND） -->
+        <ProductFacetFilter
+          v-if="facets.length"
+          class="mt-3"
+          :facets="facets"
+          :selected="facetSelection"
+          @toggle="toggleFacetValue"
+          @clear="clearFacet"
+        />
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
@@ -172,11 +182,11 @@
         <EmptyState
           v-else
           size="lg"
-          :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
-          :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
+          :icon="(searchQuery || selectedCategory || hasFacetSelection) ? 'search' : 'package'"
+          :title="(searchQuery || selectedCategory || hasFacetSelection) ? t('products.emptyFiltered') : t('products.empty')"
         >
-          <template v-if="searchQuery || selectedCategory" #action>
-            <Button variant="secondary" @click="clearSearch(); selectCategory(null)">
+          <template v-if="searchQuery || selectedCategory || hasFacetSelection" #action>
+            <Button variant="secondary" @click="clearSearch(); selectCategory(null); clearAllFacets()">
               {{ t('products.clearFilters') }}
             </Button>
           </template>
@@ -203,6 +213,8 @@ import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'
 import ProductCard, { rowColsClass } from './ProductCard.vue'
+import ProductFacetFilter from './product/ProductFacetFilter.vue'
+import { useProductFacets } from '../composables/useProductFacets'
 import ProductQuickBuy from './ProductQuickBuy.vue'
 import PaginationNav from './PaginationNav.vue'
 import EmptyState from './EmptyState.vue'
@@ -251,6 +263,19 @@ const {
 })
 
 const groups = useProductListGroups(products, categoryMap)
+
+// 筛选维度：状态与 URL 同步都在 useProductFacets 里，商品列表由 useProductList 监听 URL 重新加载
+const {
+  facets,
+  selection: facetSelection,
+  selectedCount: facetSelectedCount,
+  loadFacets: loadFacetList,
+  toggleValue: toggleFacetValue,
+  clearFacet,
+  clearAll: clearAllFacets,
+} = useProductFacets()
+
+const hasFacetSelection = computed(() => facetSelectedCount.value > 0)
 
 // 大屏左侧有分类栏，网格比通栏时少一列
 const isList = computed(() => props.layout === 'list')
@@ -301,7 +326,10 @@ const goToProduct = (slug: string) => {
   router.push(`/products/${slug}`)
 }
 
-onMounted(initialize)
+onMounted(() => {
+  initialize()
+  void loadFacetList()
+})
 onUnmounted(cleanup)
 </script>
 

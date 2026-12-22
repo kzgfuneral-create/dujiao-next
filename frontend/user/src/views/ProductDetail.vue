@@ -195,7 +195,10 @@
             </div>
           </div>
 
-          <div v-if="product.content || relatedPosts.length" class="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
+          <div v-if="product.content || relatedPosts.length || hasProductInfo" class="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
+            <!-- 核心信息表：放在标题/价格区下方、详情 markdown 之前 -->
+            <ProductCoreInfoTable v-if="productInfo.attributes.length" :attributes="productInfo.attributes" />
+
             <section v-if="product.content" class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-8">
               <h2 class="mb-5 text-[19px] font-bold tracking-tight md:text-[22px]">{{ t('productDetail.details') }}</h2>
               <div
@@ -203,6 +206,20 @@
                 class="prose prose-gray max-w-none theme-prose dark:prose-invert"
               ></div>
             </section>
+
+            <!-- 其余商品信息区块：套餐 → 资费/保号 → 续费 → 提醒，放在详情 markdown 之后 -->
+            <template v-if="hasProductInfo">
+              <ProductPackageCards
+                :packages="productInfo.packages"
+                :product="product"
+                :selected-sku-id="selectedSkuId"
+                @select="selectPackageSku"
+                @buy-now="buyPackageNow"
+              />
+              <ProductTariffTable :tariffs="productInfo.tariffs" :keep-number="productInfo.keep_number" />
+              <ProductRenewalBlock :renewal="productInfo.renewal" />
+              <ProductNoticeBlock :notice="productInfo.notice" />
+            </template>
 
             <section v-if="relatedPosts.length">
               <h2 class="mb-4 text-[19px] font-bold tracking-tight md:text-[22px]">{{ t('productDetail.relatedPosts') }}</h2>
@@ -285,6 +302,12 @@ import { getImageUrl } from '../utils/image'
 import { processHtmlForDisplay } from '../utils/content'
 import { useProductDetail } from '../composables/useProductDetail'
 import ProductStage from '../components/product/ProductStage.vue'
+import ProductCoreInfoTable from '../components/product/ProductCoreInfoTable.vue'
+import ProductPackageCards from '../components/product/ProductPackageCards.vue'
+import ProductTariffTable from '../components/product/ProductTariffTable.vue'
+import ProductRenewalBlock from '../components/product/ProductRenewalBlock.vue'
+import ProductNoticeBlock from '../components/product/ProductNoticeBlock.vue'
+import { hasProductInfoContent } from '../utils/productInfo'
 import { resolveDetailPrice } from '../utils/detailPrice'
 import ProductMobileBar from '../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
@@ -323,7 +346,7 @@ const {
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
   hasPromotionRules, getPromotionRules,
   formatPromotionRule, formatWholesaleTier, formatRelatedPostDate, normalizeSkuId,
-  loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
+  loading, product, productInfo, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
   activeSkus, selectedSku,
   selectedSkuMemberPrice, hasMemberPrice,
   hasSelectedSkuWholesalePrice, selectedSkuWholesaleFinalIsMember, selectedSkuWholesaleFinalPrice,
@@ -345,6 +368,20 @@ const {
 
 // 主操作用墨色，与首页一致；蓝色只留给链接
 const inkButton = 'h-12 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85'
+
+// 商品信息（核心信息 / 套餐 / 资费 / 续费 / 提醒）是否有内容
+const hasProductInfo = computed(() => hasProductInfoContent(productInfo.value))
+
+// 套餐卡片点击 → 选中该 SKU（规格按钮同步高亮）
+const selectPackageSku = (skuId: number) => {
+  selectedSkuId.value = skuId
+}
+
+// 套餐卡片「立即购买」→ 选中 SKU 后走既有购买链路
+const buyPackageNow = (skuId: number) => {
+  selectedSkuId.value = skuId
+  buyNow()
+}
 
 const TONE = {
   member: 'text-amber-600 dark:text-amber-300',

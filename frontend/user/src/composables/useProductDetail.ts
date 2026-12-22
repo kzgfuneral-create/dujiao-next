@@ -11,6 +11,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
 import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
+import { resolveProductInfo } from '../utils/productInfo'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
@@ -66,6 +67,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     { productId: () => Number(product.value?.id || 0), skuId: () => selectedSkuId.value },
   )
   const relatedPosts = computed<any[]>(() => product.value?.related_posts || [])
+  // 商品信息（核心信息 / 套餐 / 资费 / 续费 / 提醒）——多语言对象，按当前 locale 取
+  const productInfo = computed(() => resolveProductInfo(product.value?.product_info, appStore.locale))
   const formatRelatedPostDate = (dateString: string) => {
     if (!dateString) return ''
     const date = new Date(dateString)
@@ -716,7 +719,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     formatPromotionRule, formatWholesaleTier, formatRelatedPostDate,
     normalizeSkuId,
     // 状态
-    loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
+    loading, product, productInfo, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
     activeSkus, selectedSku,
     // 价格计算
     selectedSkuMemberPrice, hasMemberPrice,

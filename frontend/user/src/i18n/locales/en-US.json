@@ -213,7 +213,10 @@
     "promotionBadge": "Promo",
     "searchBoxPlaceholder": "Search products by name or keyword...",
     "viewDetails": "View Details",
-    "quickBuy": "Buy"
+    "quickBuy": "Buy",
+    "facetsTitle": "Filters",
+    "facetsClearFacet": "Clear",
+    "facetsClearAll": "Clear all filters"
   },
   "productDetail": {
     "description": "Description",
@@ -1799,5 +1802,21 @@
     "authInvalid": "Credentials mismatch, please try again",
     "authSubmit": "Save and search",
     "authClear": "Clear saved info"
+  },
+  "productInfo": {
+    "coreInfoTitle": "Key Information",
+    "packagesTitle": "Packages",
+    "packageData": "Data",
+    "packageValidity": "Validity",
+    "packageRegion": "Region",
+    "packageBuyNow": "Buy Now",
+    "tariffsTitle": "Roaming Tariffs",
+    "tariffService": "Service",
+    "tariffCharge": "Charge",
+    "tariffNote": "Notes",
+    "keepNumberTitle": "Number Keeping Rules",
+    "renewalTitle": "Renewal / Top-up",
+    "renewalAction": "Go to Renew",
+    "noticeTitle": "Important Notice"
   }
 }

@@ -213,7 +213,10 @@
     "promotionBadge": "有活动",
     "searchBoxPlaceholder": "搜索商品名称或关键词...",
     "viewDetails": "查看详情",
-    "quickBuy": "购买"
+    "quickBuy": "购买",
+    "facetsTitle": "筛选",
+    "facetsClearFacet": "清除",
+    "facetsClearAll": "清除全部筛选"
   },
   "blog": {
     "subtitle": "最新文章和动态",
@@ -1799,5 +1802,21 @@
     "label": "购买身份",
     "member": "会员购买",
     "guest": "游客可购"
+  },
+  "productInfo": {
+    "coreInfoTitle": "核心信息",
+    "packagesTitle": "套餐选择",
+    "packageData": "流量",
+    "packageValidity": "有效期",
+    "packageRegion": "适用地区",
+    "packageBuyNow": "立即购买",
+    "tariffsTitle": "漫游资费",
+    "tariffService": "服务",
+    "tariffCharge": "收费",
+    "tariffNote": "备注",
+    "keepNumberTitle": "保号规则",
+    "renewalTitle": "续费 / 充值",
+    "renewalAction": "前往续购",
+    "noticeTitle": "重要提醒"
   }
 }

@@ -223,6 +223,9 @@
               </div>
             </section>
 
+            <!-- 商品信息：核心信息表（标题/价格区下方、详情之前） -->
+            <ProductCoreInfoTable v-if="productInfo.attributes.length" :attributes="productInfo.attributes" />
+
             <!-- 步骤 03：真实富文本商品详情 -->
             <section v-if="product.content" class="prism-card rounded-[16px] bg-card p-5 sm:p-7">
               <h2 class="mb-4 flex items-center border-b pb-3.5 text-sm font-bold tracking-[-0.015em] text-foreground">
@@ -234,6 +237,20 @@
                 class="prose prose-gray max-w-none theme-prose dark:prose-invert"
               ></div>
             </section>
+
+            <!-- 其余商品信息区块：套餐 → 资费/保号 → 续费 → 提醒 -->
+            <template v-if="hasProductInfo">
+              <ProductPackageCards
+                :packages="productInfo.packages"
+                :product="product"
+                :selected-sku-id="selectedSkuId"
+                @select="selectPackageSku"
+                @buy-now="buyPackageNow"
+              />
+              <ProductTariffTable :tariffs="productInfo.tariffs" :keep-number="productInfo.keep_number" />
+              <ProductRenewalBlock :renewal="productInfo.renewal" />
+              <ProductNoticeBlock :notice="productInfo.notice" />
+            </template>
 
             <!-- 真实关联文章 -->
             <section v-if="relatedPosts.length">
@@ -475,6 +492,12 @@ import { splitPrice } from './utils/price'
 import { useProductDetail } from '../../composables/useProductDetail'
 import AtelierProductStage from './components/AtelierProductStage.vue'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
+import ProductCoreInfoTable from '../../components/product/ProductCoreInfoTable.vue'
+import ProductPackageCards from '../../components/product/ProductPackageCards.vue'
+import ProductTariffTable from '../../components/product/ProductTariffTable.vue'
+import ProductRenewalBlock from '../../components/product/ProductRenewalBlock.vue'
+import ProductNoticeBlock from '../../components/product/ProductNoticeBlock.vue'
+import { hasProductInfoContent } from '../../utils/productInfo'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -507,7 +530,7 @@ const {
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
   hasPromotionRules, getPromotionRules,
   formatPromotionRule, formatWholesaleTier, formatRelatedPostDate, normalizeSkuId,
-  loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
+  loading, product, productInfo, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
   activeSkus, selectedSku,
   selectedSkuMemberPrice, hasMemberPrice,
   hasSelectedSkuWholesalePrice, selectedSkuWholesaleFinalIsMember, selectedSkuWholesaleFinalPrice,
@@ -531,6 +554,20 @@ const TONE = {
   member: 'text-warning',
   wholesale: 'text-success',
   promotion: 'text-danger',
+}
+
+// 商品信息（核心信息 / 套餐 / 资费 / 续费 / 提醒）是否有内容
+const hasProductInfo = computed(() => hasProductInfoContent(productInfo.value))
+
+// 套餐卡片点击 → 选中该 SKU（步骤 01 的规格按钮同步高亮）
+const selectPackageSku = (skuId: number) => {
+  selectedSkuId.value = skuId
+}
+
+// 套餐卡片「立即购买」→ 选中 SKU 后走既有购买链路
+const buyPackageNow = (skuId: number) => {
+  selectedSkuId.value = skuId
+  buyNow()
 }
 
 const price = computed(() => {

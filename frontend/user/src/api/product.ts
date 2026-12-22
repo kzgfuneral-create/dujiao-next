@@ -5,6 +5,11 @@ export const productAPI = {
     detail: (slug: string) => api.get(`/public/products/${slug}`),
 }
 
+export const facetAPI = {
+    /** 公开筛选维度列表（含取值与商品计数） */
+    list: () => api.get('/public/facets'),
+}
+
 export const postAPI = {
     list: (params?: any) => api.get('/public/posts', { params }),
     detail: (slug: string) => api.get(`/public/posts/${slug}`),

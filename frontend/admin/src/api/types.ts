@@ -25,6 +25,32 @@ export interface AdminCategory {
   created_at: string
 }
 
+// --- Facet (筛选维度) ---
+export interface AdminFacetValue {
+  id: number
+  facet_id: number
+  slug: string
+  name: LocalizedText
+  sort_order: number
+  is_active: boolean
+  // 该取值下已上架且未软删的商品数（静态计数）
+  product_count?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface AdminFacet {
+  id: number
+  slug: string
+  name: LocalizedText
+  icon: string
+  sort_order: number
+  is_active: boolean
+  values?: AdminFacetValue[]
+  created_at?: string
+  updated_at?: string
+}
+
 // --- Product ---
 export interface AdminProductSKU {
   id: number
@@ -45,6 +71,45 @@ export interface AdminProductSKU {
   created_at: string
   updated_at: string
 }
+
+// 商品信息（契约 §2.4）：多语言对象，每个语言下是一个对象
+export interface ProductInfoAttribute {
+  label: string
+  value: string
+}
+
+export interface ProductInfoPackage {
+  sku_code: string
+  title: string
+  data: string
+  validity: string
+  region: string
+  note: string
+}
+
+export interface ProductInfoTariff {
+  service: string
+  charge: string
+  note: string
+}
+
+export interface ProductInfoRenewal {
+  title: string
+  url: string
+  body: string
+}
+
+export interface ProductInfoLocale {
+  attributes: ProductInfoAttribute[]
+  packages: ProductInfoPackage[]
+  tariffs: ProductInfoTariff[]
+  keep_number: string
+  renewal: ProductInfoRenewal
+  notice: string
+}
+
+// product_info: 多语言 → 单语言内容
+export type ProductInfo = Record<string, ProductInfoLocale>
 
 export interface AdminWholesalePrice {
   sku_id?: number
@@ -89,6 +154,10 @@ export interface AdminProduct {
   updated_at: string
   category?: AdminCategory
   skus?: AdminProductSKU[]
+  // 关联的筛选取值 ID（全量替换语义）
+  facet_value_ids?: number[]
+  // 商品信息（多语言对象）
+  product_info?: ProductInfo
 }
 
 export interface AdminNotificationLog {

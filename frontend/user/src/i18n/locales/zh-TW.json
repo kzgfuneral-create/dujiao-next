@@ -213,7 +213,10 @@
     "promotionBadge": "有活動",
     "searchBoxPlaceholder": "搜尋商品名稱或關鍵詞...",
     "viewDetails": "查看詳情",
-    "quickBuy": "購買"
+    "quickBuy": "購買",
+    "facetsTitle": "篩選",
+    "facetsClearFacet": "清除",
+    "facetsClearAll": "清除全部篩選"
   },
   "productDetail": {
     "description": "商品描述",
@@ -1799,5 +1802,21 @@
     "authInvalid": "資訊不匹配，請重新輸入",
     "authSubmit": "保存並查詢",
     "authClear": "清除已保存資訊"
+  },
+  "productInfo": {
+    "coreInfoTitle": "核心資訊",
+    "packagesTitle": "套餐選擇",
+    "packageData": "流量",
+    "packageValidity": "有效期",
+    "packageRegion": "適用地區",
+    "packageBuyNow": "立即購買",
+    "tariffsTitle": "漫遊資費",
+    "tariffService": "服務",
+    "tariffCharge": "收費",
+    "tariffNote": "備註",
+    "keepNumberTitle": "保號規則",
+    "renewalTitle": "續費 / 儲值",
+    "renewalAction": "前往續購",
+    "noticeTitle": "重要提醒"
   }
 }

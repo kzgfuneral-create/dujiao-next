@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { productAPI, categoryAPI } from '../api'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
+import { readFacetsQuery } from '../utils/facets'
 import { debounceAsync } from '../utils/debounce'
 import { resetListScrollSignal, resolveListScrollSignal } from '../utils/listScrollSignal'
 
@@ -43,6 +44,8 @@ export function useProductList(options: UseProductListOptions = {}) {
   // 不能用 currentPage / searchQuery 比对：它们可能已被 changePage、清空搜索等提前改写过。
   let appliedPage = 1
   let appliedKeyword = ''
+  // 筛选维度（facets）同样以 URL 为准：与 category_id / search 并存，不互相清空
+  let appliedFacets = ''
 
   const isParentExpanded = (categoryId: number) => {
     return expandedParentIds.value.includes(categoryId)
@@ -141,6 +144,11 @@ export function useProductList(options: UseProductListOptions = {}) {
       if (keyword) {
         params.search = keyword
       }
+      const facetsParam = readFacetsQuery(route.query.facets)
+      if (facetsParam) {
+        params.facets = facetsParam
+      }
+      appliedFacets = facetsParam
       const response = await productAPI.list(params)
       products.value = response.data.data || []
       if (response.data.pagination) {
@@ -274,22 +282,30 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   // URL 里的 page / q 变化时（包括浏览器后退/前进）同步状态并加载
   watch(
-    () => [route.query.page, route.query.q] as const,
+    () => [route.query.page, route.query.q, route.query.facets] as const,
     () => {
       if (initializing) return
       const page = readPageFromQuery()
       const keyword = readKeywordFromQuery()
-      if (page === appliedPage && keyword === appliedKeyword) return
+      const facets = readFacetsQuery(route.query.facets)
+      if (page === appliedPage && keyword === appliedKeyword && facets === appliedFacets) return
       const keywordChanged = keyword !== appliedKeyword
+      const facetsChanged = facets !== appliedFacets
       currentPage.value = page
       // 只在 URL 与输入框真正不一致时回写（后退/前进、外部链接）。
       // 用 trim 后比较，避免把用户正在输入的尾随空格吃掉。
       if (searchQuery.value.trim() !== keyword) {
         searchQuery.value = keyword
       }
+      // 维度变化时回到第 1 页；URL 里还留着旧页码时先把它去掉，等下一次 watch 再加载
+      if (facetsChanged && page > 1) {
+        currentPage.value = 1
+        syncQuery()
+        return
+      }
       debouncedLoadProducts()
-      // 关键词变化时已回到第 1 页并重置列表，不需要额外滚动
-      if (!keywordChanged) {
+      // 关键词/维度变化时已回到第 1 页并重置列表，不需要额外滚动
+      if (!keywordChanged && !facetsChanged) {
         window.scrollTo({ top: getScrollTop(), behavior: 'smooth' })
       }
     },

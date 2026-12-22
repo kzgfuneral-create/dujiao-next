@@ -189,6 +189,9 @@
         </div>
       </section>
 
+      <!-- 核心信息表：放在购买区下方、详情 markdown 之前 -->
+      <ProductCoreInfoTable v-if="productInfo.attributes.length" :attributes="productInfo.attributes" />
+
       <!-- 描述 / 详情 -->
       <section v-if="getLocalizedText(product.description) || product.content" class="py-9">
         <div class="mb-[22px] mt-3 flex gap-[26px] border-b-2">
@@ -199,6 +202,20 @@
           <div v-if="product.content" v-html="processHtmlForDisplay(getLocalizedText(product.content))"></div>
         </div>
       </section>
+
+      <!-- 其余商品信息区块：套餐 → 资费/保号 → 续费 → 提醒 -->
+      <template v-if="hasProductInfo">
+        <ProductPackageCards
+          :packages="productInfo.packages"
+          :product="product"
+          :selected-sku-id="selectedSkuId"
+          @select="selectPackageSku"
+          @buy-now="buyPackageNow"
+        />
+        <ProductTariffTable :tariffs="productInfo.tariffs" :keep-number="productInfo.keep_number" />
+        <ProductRenewalBlock :renewal="productInfo.renewal" />
+        <ProductNoticeBlock :notice="productInfo.notice" />
+      </template>
 
       <!-- 相关文章 -->
       <section v-if="relatedPosts.length" class="py-9">
@@ -259,6 +276,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { processHtmlForDisplay } from '../../utils/content'
 import { useProductDetail } from '../../composables/useProductDetail'
+import ProductCoreInfoTable from '../../components/product/ProductCoreInfoTable.vue'
+import ProductPackageCards from '../../components/product/ProductPackageCards.vue'
+import ProductTariffTable from '../../components/product/ProductTariffTable.vue'
+import ProductRenewalBlock from '../../components/product/ProductRenewalBlock.vue'
+import ProductNoticeBlock from '../../components/product/ProductNoticeBlock.vue'
+import { hasProductInfoContent } from '../../utils/productInfo'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
 
 const { t } = useI18n()
@@ -288,7 +311,7 @@ const {
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
   hasPromotionRules, getPromotionRules,
   formatPromotionRule, formatWholesaleTier, formatRelatedPostDate, normalizeSkuId,
-  loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
+  loading, product, productInfo, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
   activeSkus, selectedSku,
   selectedSkuMemberPrice, hasMemberPrice,
   hasSelectedSkuWholesalePrice, selectedSkuWholesaleFinalIsMember, selectedSkuWholesaleFinalPrice,
@@ -314,6 +337,20 @@ const stockPillTone = computed(() => {
   if (variant === 'warning') return 'bg-[color:var(--gold-soft)] text-[color:var(--gold-strong)]'
   return 'bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]'
 })
+
+// 商品信息（核心信息 / 套餐 / 资费 / 续费 / 提醒）是否有内容
+const hasProductInfo = computed(() => hasProductInfoContent(productInfo.value))
+
+// 套餐卡片点击 → 选中该 SKU（规格按钮同步高亮）
+const selectPackageSku = (skuId: number) => {
+  selectedSkuId.value = skuId
+}
+
+// 套餐卡片「立即购买」→ 选中 SKU 后走既有购买链路
+const buyPackageNow = (skuId: number) => {
+  selectedSkuId.value = skuId
+  buyNow()
+}
 
 onUnmounted(() => {
   if (observer) {

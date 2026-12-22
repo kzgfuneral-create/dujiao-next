@@ -20,12 +20,35 @@ import type {
   AdminResellerReasonPayload,
   AdminResellerSiteConfigPayload,
   AdminResellerSystemDomainPayload,
+  ProductInfo,
 } from './types'
 
 export interface CaptchaPayload {
   captcha_id?: string
   captcha_code?: string
   turnstile_token?: string
+}
+
+// 筛选维度（facet）提交体：slug + 多语言 name
+export interface FacetPayload {
+  slug: string
+  name: Record<string, string>
+  icon?: string
+  sort_order?: number
+}
+
+// 筛选取值（facet value）提交体
+export interface FacetValuePayload {
+  facet_id: number
+  slug: string
+  name: Record<string, string>
+  sort_order?: number
+}
+
+// 商品提交体（契约 §3.5）：facet_value_ids / product_info 为全量替换语义
+export interface AdminProductSubmitPayload extends Partial<AdminProduct> {
+  facet_value_ids?: number[]
+  product_info?: ProductInfo
 }
 
 export interface AdminLoginRequest {
@@ -389,8 +412,8 @@ export const adminAPI = {
 
   getProducts: (params?: Record<string, unknown>) => api.get('/admin/products', { params }),
   getProduct: (id: number) => api.get(`/admin/products/${id}`),
-  createProduct: (data: Partial<AdminProduct>) => api.post('/admin/products', data),
-  updateProduct: (id: number, data: Partial<AdminProduct>) => api.put(`/admin/products/${id}`, data),
+  createProduct: (data: AdminProductSubmitPayload) => api.post('/admin/products', data),
+  updateProduct: (id: number, data: AdminProductSubmitPayload) => api.put(`/admin/products/${id}`, data),
   patchProduct: (id: number, data: { is_active?: boolean; sort_order?: number; category_id?: number }) => api.patch(`/admin/products/${id}`, data),
   updateProductWholesalePrices: (id: number, data: { wholesale_prices: AdminWholesalePrice[] }) =>
     api.patch(`/admin/products/${id}/wholesale-prices`, data),
@@ -407,6 +430,17 @@ export const adminAPI = {
   updateCategory: (id: number, data: Partial<AdminCategory>) => api.put(`/admin/categories/${id}`, data),
   patchCategoryActive: (id: number, isActive: boolean) => api.patch(`/admin/categories/${id}/active`, { is_active: isActive }),
   deleteCategory: (id: number) => api.delete(`/admin/categories/${id}`),
+  // 筛选维度与取值（契约 §3.4）
+  getFacets: (params?: Record<string, unknown>) => api.get('/admin/facets', { params }),
+  // 公开 facets 接口（契约 §3.1）：带 product_count，用于补齐后台计数
+  getPublicFacets: () => api.get('/public/facets'),
+  createFacet: (data: FacetPayload) => api.post('/admin/facets', data),
+  updateFacet: (id: number, data: FacetPayload) => api.put(`/admin/facets/${id}`, data),
+  deleteFacet: (id: number) => api.delete(`/admin/facets/${id}`),
+  getFacetValues: (facetId: number) => api.get(`/admin/facets/${facetId}/values`),
+  createFacetValue: (data: FacetValuePayload) => api.post('/admin/facet-values', data),
+  updateFacetValue: (id: number, data: FacetValuePayload) => api.put(`/admin/facet-values/${id}`, data),
+  deleteFacetValue: (id: number) => api.delete(`/admin/facet-values/${id}`),
   getPosts: (params?: Record<string, unknown>) => api.get('/admin/posts', { params }),
   getPost: (id: number) => api.get(`/admin/posts/${id}`),
   createPost: (data: Partial<AdminPost> & { product_ids?: number[] }) => api.post('/admin/posts', data),

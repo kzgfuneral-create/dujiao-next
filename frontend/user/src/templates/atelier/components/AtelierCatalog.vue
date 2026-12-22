@@ -124,7 +124,65 @@
         </div>
       </section>
 
-      <!-- 插槽：首页在此插入 12 列不对称 Bento 精选展位（真实 Banner + 真实公告/文章） -->
+      <!-- 筛选维度：与分类/搜索并存，维度内多选（OR）、维度间（AND） -->
+        <div v-if="facets.length" class="mt-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
+              <SlidersHorizontal class="h-3.5 w-3.5" aria-hidden="true" />
+              {{ t('products.facetsTitle') }}
+            </span>
+            <button
+              v-for="facet in facets"
+              :key="facet.slug"
+              type="button"
+              class="inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors"
+              :class="facetSelectedCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'bg-card text-muted-foreground hover:text-foreground'"
+              @click="toggleFacetGroup(facet.slug)"
+            >
+              {{ facetName(facet) }}
+              <ChevronDown class="h-3 w-3 transition-transform" :class="openFacets.includes(facet.slug) && 'rotate-180'" aria-hidden="true" />
+            </button>
+            <button
+              v-if="facetSelectedCount > 0"
+              type="button"
+              class="inline-flex h-7 items-center rounded-lg px-2 text-[11.5px] font-semibold text-primary transition-colors hover:bg-primary/10"
+              @click="clearAllFacets"
+            >
+              {{ t('products.facetsClearAll') }}
+            </button>
+          </div>
+          <div
+            v-for="facet in facets"
+            v-show="openFacets.includes(facet.slug)"
+            :key="`panel-${facet.slug}`"
+            class="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border bg-card p-2.5"
+          >
+            <button
+              v-for="value in facet.values"
+              :key="value.slug"
+              type="button"
+              class="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors"
+              :class="isFacetSelected(facet.slug, value.slug)
+                ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
+                : 'bg-secondary/50 text-muted-foreground hover:text-foreground'"
+              :aria-pressed="isFacetSelected(facet.slug, value.slug)"
+              @click="toggleFacetValue(facet.slug, value.slug)"
+            >
+              {{ facetValueName(value) }}
+              <span class="rounded-full bg-card px-1.5 text-[10.5px] font-semibold tabular-nums text-muted-foreground">{{ Number(value.product_count || 0) }}</span>
+            </button>
+            <button
+              v-if="hasFacetSelection(facet.slug)"
+              type="button"
+              class="inline-flex h-7 items-center rounded-lg px-2 text-[11.5px] font-semibold text-primary transition-colors hover:bg-primary/10"
+              @click="clearFacet(facet.slug)"
+            >
+              {{ t('products.facetsClearFacet') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 插槽：首页在此插入 12 列不对称 Bento 精选展位（真实 Banner + 真实公告/文章） -->
       <slot name="showcase" />
 
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
@@ -309,11 +367,12 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, LayoutGrid, List, Search, X } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized } from '../../../composables/useProduct'
 import { useProductList } from '../../../composables/useProductList'
 import { useProductListGroups } from '../../../composables/useProductListGroups'
+import { useProductFacets } from '../../../composables/useProductFacets'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
@@ -374,6 +433,37 @@ const {
 const groups = useProductListGroups(products, categoryMap)
 const displayTotal = computed(() => total.value || products.value.length)
 
+// 筛选维度：状态与 URL 同步在 useProductFacets，商品列表由 useProductList 监听 URL 重新加载
+const {
+  facets,
+  selection: facetSelection,
+  selectedCount: facetSelectedCount,
+  loadFacets: loadFacetList,
+  toggleValue: toggleFacetValue,
+  clearFacet,
+  clearAll: clearAllFacets,
+  isSelected: isFacetSelected,
+} = useProductFacets()
+
+// 展开的维度分组（默认展开第一个维度，避免一开始就是空的）
+const openFacets = ref<string[]>([])
+watch(facets, (rows) => {
+  if (openFacets.value.length || rows.length === 0) return
+  openFacets.value = [rows[0]!.slug]
+}, { immediate: true })
+
+const toggleFacetGroup = (slug: string) => {
+  openFacets.value = openFacets.value.includes(slug)
+    ? openFacets.value.filter((item) => item !== slug)
+    : [...openFacets.value, slug]
+}
+
+const facetName = (facet: { name?: Record<string, string>; slug: string }) =>
+  getLocalizedText(facet.name) || facet.slug
+const facetValueName = (value: { name?: Record<string, string>; slug: string }) =>
+  getLocalizedText(value.name) || value.slug
+const hasFacetSelection = (slug: string) => Boolean(facetSelection.value[slug]?.length)
+
 // 初始视图跟随后台配置的 template_mode，同时允许用户自由切换精密卡片 / 规格横表
 const viewMode = ref<'grid' | 'list'>(props.layout)
 watch(() => props.layout, (val) => {
@@ -423,6 +513,7 @@ const focusSearchInput = () => {
 
 onMounted(() => {
   initialize()
+  void loadFacetList()
   window.addEventListener('atelier:focus-search', focusSearchInput)
   if (history.state?.focusSearch) {
     // 消费一次性聚焦意图，防止刷新或后退时重复触发

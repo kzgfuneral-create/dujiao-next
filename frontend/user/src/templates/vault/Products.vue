@@ -23,12 +23,17 @@
         </div>
 
         <!-- 分类：使用 VaultCategorySidebar，移动端自动变横向 chips -->
+        <!-- 筛选侧栏：分类树 + 筛选维度（维度在 VaultCategorySidebar 内部渲染） -->
         <VaultCategorySidebar
           :category-groups="categoryGroups"
           :selected-category="selectedCategory"
           :expanded-parent-ids="expandedParentIds"
+          :facets="facets"
+          :facet-selection="facetSelection"
           @select="selectCategory"
           @toggle="toggleParentCategory"
+          @facet-toggle="toggleFacetValue"
+          @facet-clear="clearFacet"
         />
       </div>
 
@@ -63,9 +68,9 @@
         </template>
 
         <div v-else class="flex flex-col items-center gap-3 rounded-lg border border-dashed py-14 text-center text-muted-foreground">
-          <component :is="searchQuery || selectedCategory ? SearchX : PackageOpen" class="h-12 w-12 opacity-60" />
-          <p>{{ (searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty') }}</p>
-          <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2 rounded-full" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
+          <component :is="searchQuery || selectedCategory || hasFacetSelection ? SearchX : PackageOpen" class="h-12 w-12 opacity-60" />
+          <p>{{ (searchQuery || selectedCategory || hasFacetSelection) ? t('products.emptyFiltered') : t('products.empty') }}</p>
+          <Button v-if="searchQuery || selectedCategory || hasFacetSelection" variant="outline" size="sm" class="mt-2 rounded-full" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
         </div>
       </section>
     </div>
@@ -88,6 +93,7 @@ import { Button } from '@/components/ui/button'
 import { useProductList } from '../../composables/useProductList'
 import { usePageSeo } from '../../composables/usePageSeo'
 import { useLocalized } from '../../composables/useProduct'
+import { useProductFacets } from '../../composables/useProductFacets'
 import type { PublicCategory } from '../../utils/category'
 import VaultProductCard from './components/VaultProductCard.vue'
 import VaultCategorySidebar from './components/VaultCategorySidebar.vue'
@@ -124,6 +130,17 @@ const {
 
 const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
 
+// 筛选维度：状态与 URL 同步在 useProductFacets，商品列表由 useProductList 监听 URL 重新加载
+const {
+  facets,
+  selection: facetSelection,
+  selectedCount: facetSelectedCount,
+  loadFacets: loadFacetList,
+  toggleValue: toggleFacetValue,
+  clearFacet,
+  clearAll: clearAllFacets,
+} = useProductFacets()
+
 const selectedCategoryName = computed(() => {
   if (!selectedCategory.value) return ''
   const cat = categoryMap.value.get(selectedCategory.value)
@@ -150,13 +167,19 @@ const pageWindow = computed(() => {
 const resetFilters = () => {
   clearSearch()
   selectCategory(null)
+  clearAllFacets()
 }
+
+const hasFacetSelection = computed(() => facetSelectedCount.value > 0)
 
 usePageSeo({
   canonicalPath: () => route.path,
   title: () => pageTitle.value,
 })
 
-onMounted(() => { void initialize() })
+onMounted(() => {
+  void initialize()
+  void loadFacetList()
+})
 onUnmounted(() => cleanup())
 </script>
