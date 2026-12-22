@@ -16,6 +16,7 @@ import { resolveAutoStockLimit } from '../utils/publicStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { resolveCreateAndPayOutcome } from '../utils/paymentError'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
@@ -85,6 +86,8 @@ export function useCheckout() {
   const useBalance = ref(false)
   const walletLoading = ref(false)
   const walletBalance = ref('0')
+  // 平台规则：余额支付仅对分销代理开放，普通用户只走链上支付。
+  const canPayWithBalance = ref(false)
 
   // Payment channels
   const paymentChannels = computed(() => {
@@ -128,7 +131,7 @@ export function useCheckout() {
   // 分销白标店内后端会清零优惠券/促销/会员/批发等所有折扣（reseller 定价为固定加价），
   // 据此在结算页隐藏优惠券输入与恒为 0 的折扣预览行，避免买家填了无效优惠码。
   const isResellerTenant = computed(() => appStore.isResellerTenant)
-  const showBalanceOption = computed(() => userAuthStore.isAuthenticated)
+  const showBalanceOption = computed(() => userAuthStore.isAuthenticated && canPayWithBalance.value)
   const expectedWalletPaidCents = computed(() => {
     if (!showBalanceOption.value || !useBalance.value) return 0
     const balance = amountToCents(walletBalance.value)
@@ -856,16 +859,21 @@ export function useCheckout() {
         responseData = response.data.data
       }
 
-      if (!responseData?.order_no) {
-        throw new Error(t('checkout.errors.submitFailed'))
+      // 后端「先建单后支付」：支付失败时订单已创建，失败原因在 payment_error 字段。
+      // 成功分支不带该字段，所以「存在且非空」即判定失败 —— 不能靠 order_no 推断，
+      // 失败分支同样带 order_no，两者形状完全一致。
+      const outcome = resolveCreateAndPayOutcome(responseData)
+      if (outcome.kind === 'failed') {
+        error.value = t(outcome.i18nKey)
+        return
       }
 
       clearSourceStore()
 
       // Redirect to the existing Payment page which handles all payment display
       const query = userAuthStore.isAuthenticated
-        ? `order_no=${encodeURIComponent(responseData.order_no)}`
-        : `guest=1&order_no=${encodeURIComponent(responseData.order_no)}`
+        ? `order_no=${encodeURIComponent(outcome.orderNo)}`
+        : `guest=1&order_no=${encodeURIComponent(outcome.orderNo)}`
       router.push(`/pay?${query}`)
     } catch (err: any) {
       error.value = err.message || t('checkout.errors.submitFailed')
@@ -931,8 +939,10 @@ export function useCheckout() {
     try {
       const response = await walletAPI.account()
       walletBalance.value = String(response.data.data?.balance || '0')
+      canPayWithBalance.value = response.data.data?.can_pay_with_balance === true
     } catch {
       walletBalance.value = '0'
+      canPayWithBalance.value = false
     } finally {
       walletLoading.value = false
     }
@@ -1178,6 +1188,7 @@ export function useCheckout() {
     showBalanceOption,
     walletLoading,
     walletBalance,
+    canPayWithBalance,
     useBalance,
     walletOnlyPayment,
     expectedWalletPaidDisplay,

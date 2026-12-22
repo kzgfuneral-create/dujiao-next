@@ -108,11 +108,18 @@
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <Button v-if="cryptoExactAmount" variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyExactAmount">
+                      {{ t('payment.copyExactAmount') }}
+                    </Button>
                     <Button variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
+                    <span v-if="exactAmountCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
                   </div>
+                    <div v-if="cryptoExactAmount" class="pt-1 text-xs text-muted-foreground">
+                      {{ t('payment.cryptoExactAmountWarning') }}
+                    </div>
                 </div>
               </div>
 
@@ -407,11 +414,18 @@
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center gap-2 pt-1">
+                    <Button v-if="cryptoExactAmount" variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyExactAmount">
+                      {{ t('payment.copyExactAmount') }}
+                    </Button>
                     <Button variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
+                    <span v-if="exactAmountCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
                   </div>
+                    <div v-if="cryptoExactAmount" class="pt-1 text-xs text-muted-foreground">
+                      {{ t('payment.cryptoExactAmountWarning') }}
+                    </div>
                 </div>
                 <div v-if="paymentResult.pay_url" class="pt-2 flex flex-wrap items-center gap-2">
                   <Button type="button" variant="outline" size="sm" class="rounded-full font-semibold" @click="handleCopyPayLink">
@@ -507,18 +521,18 @@ import { usePayment } from '../composables/usePayment'
 const { t } = useI18n()
 
 const {
-  loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
+  loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied, exactAmountCopied,
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
   backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
-  cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
+  cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, cryptoExactAmount, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
   orderExpired, orderCanceled, paymentAlert, countdownExpired, countdownText, showCountdown, showResultView, pollingActive, orderItems,
   customerFeeApplied, customerFeeAmountDisplay, payableAmountDisplay, walletBalanceDisplay,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents, requiresOnlineChannel,
   paymentWalletPaidDisplay, paymentOnlinePayDisplay, isChannelDisabledForAmount, channelAmountLimitHint, canSubmitPayment,
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
-  handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
+  handleCopyPayLink, handleCopyWalletAddress, handleCopyExactAmount, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
 </script>

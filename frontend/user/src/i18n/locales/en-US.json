@@ -561,6 +561,7 @@
       "currentPageLabel": "Current Page",
       "rechargeTitle": "Wallet Top-up",
       "rechargeSubtitle": "Use balance first during checkout after top-up",
+      "rechargeRestrictedHint": "Wallet top-up is only available to reseller agents. Regular users should pay on-chain to complete the order.",
       "amountLabel": "Top-up Amount",
       "amountPlaceholder": "Enter top-up amount",
       "channelLabel": "Payment Channel",
@@ -1267,7 +1268,11 @@
       "loginOrGuest": "Please login or use guest checkout",
       "submitFailed": "Submit failed, please try again",
       "manualFormInvalid": "Please complete required information before submitting",
-      "selectPayment": "Please select a payment method"
+      "selectPayment": "Please select a payment method",
+      "paymentFailed": "Payment failed. Please try again.",
+      "paymentInvalid": "Invalid payment method. Please choose another one.",
+      "balanceInsufficient": "Insufficient balance. Please top up before paying.",
+      "balanceNotAllowed": "Your account cannot pay with balance. Please use another payment method."
     }
   },
   "payment": {
@@ -1376,7 +1381,11 @@
       "success": "Success",
       "failed": "Failed",
       "expired": "Expired"
-    }
+    },
+    "cryptoAmountExact": "Exact amount due (base units)",
+    "cryptoAmountExactHint": "Transfer exactly this integer amount; do not convert it yourself",
+    "cryptoExactAmountWarning": "Transfer the exact amount shown above. Paying slightly less or more may prevent the order from being confirmed automatically.",
+    "copyExactAmount": "Copy exact amount"
   },
   "resellerConsole": {
     "title": "Reseller Center",

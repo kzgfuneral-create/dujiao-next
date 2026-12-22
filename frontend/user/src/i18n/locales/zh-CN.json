@@ -509,6 +509,7 @@
       "currentPageLabel": "当前页",
       "rechargeTitle": "余额充值",
       "rechargeSubtitle": "充值后可在支付时优先抵扣",
+      "rechargeRestrictedHint": "余额充值仅对分销代理开放，普通用户请直接使用链上支付完成订单。",
       "amountLabel": "充值金额",
       "amountPlaceholder": "请输入充值金额",
       "channelLabel": "支付渠道",
@@ -1215,7 +1216,11 @@
       "loginOrGuest": "请先登录或使用游客购买",
       "submitFailed": "提交失败，请稍后重试",
       "manualFormInvalid": "请完善交付信息后再提交",
-      "selectPayment": "请选择支付方式"
+      "selectPayment": "请选择支付方式",
+      "paymentFailed": "支付失败，请重试",
+      "paymentInvalid": "支付方式无效，请重新选择支付方式",
+      "balanceInsufficient": "余额不足，请充值后再支付",
+      "balanceNotAllowed": "当前账户不支持余额支付，请使用其他支付方式"
     }
   },
   "payment": {
@@ -1324,7 +1329,11 @@
       "success": "成功",
       "failed": "失败",
       "expired": "已过期"
-    }
+    },
+    "cryptoAmountExact": "精确应付数量（最小单位）",
+    "cryptoAmountExactHint": "请按此整数金额转账，不要自行换算",
+    "cryptoExactAmountWarning": "请按上方「精确应付数量」转账。少付或多付几个最小单位都可能导致订单无法自动确认。",
+    "copyExactAmount": "复制精确金额"
   },
   "resellerConsole": {
     "title": "分销中心",

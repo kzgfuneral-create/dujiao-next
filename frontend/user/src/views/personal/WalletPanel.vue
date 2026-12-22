@@ -9,6 +9,7 @@
     />
 
     <WalletRechargeForm
+      v-if="canRecharge"
       :amount="rechargeForm.amount"
       :channel-id="rechargeForm.channelId"
       :remark="rechargeForm.remark"
@@ -25,6 +26,10 @@
       @update:remark="rechargeForm.remark = $event"
       @submit="handleRecharge"
     />
+
+    <p v-else class="rounded-2xl border bg-card p-5 text-sm text-muted-foreground shadow-sm">
+      {{ t('personalCenter.wallet.rechargeRestrictedHint') }}
+    </p>
 
     <WalletTransactionList
       :loading="loading"
@@ -91,6 +96,9 @@ const hasChannels = computed(() => {
   }
   return channels.value.length > 0
 })
+
+// 余额充值仅对分销代理开放；普通用户与游客只支持链上支付。
+const canRecharge = computed(() => wallet.value?.can_recharge === true)
 
 const selectedChannel = computed(() => channels.value.find((item: any) => item.id === rechargeForm.channelId) || null)
 

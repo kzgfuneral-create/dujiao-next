@@ -62,9 +62,16 @@
                 <span class="break-all text-right text-[13px] font-semibold text-foreground">{{ item.value }}<span v-if="item.detail" class="text-muted-foreground"> ({{ item.detail }})</span></span>
               </div>
               <div v-if="cryptoWalletAddress" class="flex items-center justify-end gap-2 pt-1.5">
+                <Button v-if="cryptoExactAmount" variant="outline" size="sm" class="rounded-full" @click="handleCopyExactAmount">
+                  {{ t('payment.copyExactAmount') }}
+                </Button>
                 <Button variant="outline" size="sm" class="rounded-full" @click="handleCopyWalletAddress">{{ t('payment.copyWalletAddress') }}</Button>
                 <span v-if="walletAddressCopied" class="text-xs text-[color:var(--teal-strong)]">{{ t('payment.copied') }}</span>
+                <span v-if="exactAmountCopied" class="text-xs text-[color:var(--teal-strong)]">{{ t('payment.copied') }}</span>
               </div>
+                <div v-if="cryptoExactAmount" class="pt-1 text-xs text-[color:var(--teal-strong)]">
+                  {{ t('payment.cryptoExactAmountWarning') }}
+                </div>
             </div>
           </div>
 
@@ -262,18 +269,18 @@ import { usePayment } from '../../composables/usePayment'
 const { t } = useI18n()
 
 const {
-  loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
+  loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied, exactAmountCopied,
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
   backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
-  cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
+  cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, cryptoExactAmount, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
   orderExpired, orderCanceled, paymentAlert, countdownExpired, countdownText, showCountdown, showResultView, pollingActive, orderItems,
   customerFeeApplied, customerFeeAmountDisplay, payableAmountDisplay, walletBalanceDisplay,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents, requiresOnlineChannel,
   paymentWalletPaidDisplay, paymentOnlinePayDisplay, isChannelDisabledForAmount, channelAmountLimitHint, canSubmitPayment,
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
-  handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
+  handleCopyPayLink, handleCopyWalletAddress, handleCopyExactAmount, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
 </script>

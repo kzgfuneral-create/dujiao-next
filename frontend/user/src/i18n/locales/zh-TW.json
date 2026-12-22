@@ -561,6 +561,7 @@
       "currentPageLabel": "目前頁面",
       "rechargeTitle": "餘額儲值",
       "rechargeSubtitle": "儲值後可在支付時優先抵扣",
+      "rechargeRestrictedHint": "餘額儲值僅對分銷代理開放，一般使用者請直接使用鏈上支付完成訂單。",
       "amountLabel": "儲值金額",
       "amountPlaceholder": "請輸入儲值金額",
       "channelLabel": "支付渠道",
@@ -1267,7 +1268,11 @@
       "loginOrGuest": "請先登入或使用遊客購買",
       "submitFailed": "提交失敗，請稍後重試",
       "manualFormInvalid": "請先完善交付資訊再提交",
-      "selectPayment": "請選擇支付方式"
+      "selectPayment": "請選擇支付方式",
+      "paymentFailed": "支付失敗，請重試",
+      "paymentInvalid": "支付方式無效，請重新選擇支付方式",
+      "balanceInsufficient": "餘額不足，請充值後再支付",
+      "balanceNotAllowed": "目前帳戶不支援餘額支付，請使用其他支付方式"
     }
   },
   "payment": {
@@ -1376,7 +1381,11 @@
       "success": "成功",
       "failed": "失敗",
       "expired": "已過期"
-    }
+    },
+    "cryptoAmountExact": "精確應付數量（最小單位）",
+    "cryptoAmountExactHint": "請按此整數金額轉帳，不要自行換算",
+    "cryptoExactAmountWarning": "請按上方「精確應付數量」轉帳。少付或多付幾個最小單位都可能導致訂單無法自動確認。",
+    "copyExactAmount": "複製精確金額"
   },
   "resellerConsole": {
     "title": "分銷中心",

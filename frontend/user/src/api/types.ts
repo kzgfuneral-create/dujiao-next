@@ -92,6 +92,9 @@ export interface GoogleBindingData extends TelegramBindingData {
 
 export interface WalletAccountData {
     balance: string
+    /** 当前用户是否可自助充值余额。平台规则：余额充值仅对分销代理开放。 */
+    can_recharge?: boolean
+    can_pay_with_balance?: boolean
 }
 
 export interface WalletTransactionData {
