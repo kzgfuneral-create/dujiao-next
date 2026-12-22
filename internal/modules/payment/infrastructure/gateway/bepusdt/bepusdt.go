@@ -127,6 +127,23 @@ func (c *CallbackData) GetActualAmount() float64 {
 	return 0
 }
 
+// signAmount 返回参与签名计算的金额值。
+//
+// BEpusdt 签名时用的是回调结构体里的**原始字段**（EpNotify.ActualAmount 是 string，
+// EpNotify.Amount 是 float64），而验签方如果把 actual_amount 统一转成 float64，
+// 当链上金额带有超出 float64 最短表示的小数位时（例如 BEP20 的 0.190103844175917992），
+// 打印出来的签名串就会与网关签的不一致，导致合法回调被判为签名无效。
+//
+// 这里保留原始 JSON 类型（string 仍是 string），使验签输入与网关签名输入完全一致。
+func (c *CallbackData) signAmount() interface{} {
+	return c.Amount
+}
+
+// signActualAmount 返回参与签名计算的实际金额值（保留原始 JSON 类型）。
+func (c *CallbackData) signActualAmount() interface{} {
+	return c.ActualAmount
+}
+
 // ParseConfig 解析配置
 func ParseConfig(raw map[string]interface{}) (*Config, error) {
 	return common.ParseConfig[Config](raw, ErrConfigInvalid)
@@ -357,8 +374,8 @@ func VerifyCallback(cfg *Config, data *CallbackData) error {
 	params := map[string]interface{}{
 		"trade_id":             data.TradeID,
 		"order_id":             data.OrderID,
-		"amount":               data.GetAmount(),
-		"actual_amount":        data.GetActualAmount(),
+		"amount":               data.signAmount(),
+		"actual_amount":        data.signActualAmount(),
 		"token":                data.Token,
 		"block_transaction_id": data.BlockTransactionID,
 		"status":               data.Status,

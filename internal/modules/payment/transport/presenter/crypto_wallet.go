@@ -2,6 +2,7 @@ package presenter
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/dujiao-next/internal/constants"
@@ -14,6 +15,10 @@ type CryptoWalletInfo struct {
 	ChainAmount string
 	Chain       string
 	TokenID     string
+	// ChainDecimals 是链上最小单位精度（小数位数）。
+	// 例如 BEP20 USDT 为 18，TRC20 USDT 为 6。
+	// 前端据此把十进制金额换算成精确的最小单位整数，避免浮点误差导致金额不匹配。
+	ChainDecimals int
 }
 
 // HasAny 返回是否存在任意可展示的链上付款字段。
@@ -38,10 +43,11 @@ func ExtractCryptoWalletInfo(providerType, interactionMode string, payload jsonm
 	switch pt {
 	case constants.PaymentProviderBepusdt:
 		return CryptoWalletInfo{
-			Address:     readPayloadString(payload, "data", "token"),
-			ChainAmount: readPayloadString(payload, "data", "actual_amount"),
-			Chain:       readPayloadString(payload, "data", "chain"),
-			TokenID:     readPayloadString(payload, "data", "token_id"),
+			Address:       readPayloadString(payload, "data", "token"),
+			ChainAmount:   readPayloadString(payload, "data", "actual_amount"),
+			Chain:         readPayloadString(payload, "data", "chain"),
+			TokenID:       readPayloadString(payload, "data", "token_id"),
+			ChainDecimals: readPayloadInt(payload, "data", "decimals"),
 		}
 	case constants.PaymentProviderEpusdt:
 		return CryptoWalletInfo{
@@ -79,6 +85,19 @@ func firstPayloadString(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// readPayloadInt 沿 keys 路径在 payload 内取整数值，支持 string / json.Number / 数值。
+func readPayloadInt(payload jsonmap.JSON, keys ...string) int {
+	raw := readPayloadString(payload, keys...)
+	if raw == "" {
+		return 0
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value <= 0 {
+		return 0
+	}
+	return value
 }
 
 // readPayloadString 沿 keys 路径在 payload 内取字符串值，支持 string / json.Number / 数值（fmt 转换）。

@@ -369,6 +369,9 @@ func buildChannelPaymentResponse(order *orderdomain.Order, payment *paymentdomai
 		if info.TokenID != "" {
 			resp["token_id"] = info.TokenID
 		}
+		if info.ChainDecimals > 0 {
+			resp["chain_decimals"] = info.ChainDecimals
+		}
 	}
 	if order != nil {
 		resp["order_no"] = order.OrderNo

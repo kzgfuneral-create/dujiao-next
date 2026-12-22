@@ -30,10 +30,12 @@ type CreatePaymentResp struct {
 	QRCode          string       `json:"qr_code,omitempty"`
 	WalletAddress   string       `json:"wallet_address,omitempty"`
 	ChainAmount     string       `json:"chain_amount,omitempty"`
-	Chain           string       `json:"chain,omitempty"`
-	TokenID         string       `json:"token_id,omitempty"`
-	ExpiresAt       *time.Time   `json:"expires_at,omitempty"`
-	ChannelName     string       `json:"channel_name,omitempty"`
+	// ChainDecimals 是链上最小单位精度（小数位数），0 表示未知。
+	ChainDecimals int        `json:"chain_decimals,omitempty"`
+	Chain         string     `json:"chain,omitempty"`
+	TokenID       string     `json:"token_id,omitempty"`
+	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
+	ChannelName   string     `json:"channel_name,omitempty"`
 }
 
 // CreatePaymentResultView 创建支付结果视图（供 HTTP 层构造响应，避免依赖 service）。
@@ -72,6 +74,7 @@ func NewCreatePaymentResp(result *CreatePaymentResultView) CreatePaymentResp {
 		)
 		resp.WalletAddress = info.Address
 		resp.ChainAmount = info.ChainAmount
+		resp.ChainDecimals = info.ChainDecimals
 		resp.Chain = info.Chain
 		resp.TokenID = info.TokenID
 	}
@@ -83,21 +86,23 @@ func NewCreatePaymentResp(result *CreatePaymentResultView) CreatePaymentResp {
 
 // LatestPaymentResp 最新待支付记录响应
 type LatestPaymentResp struct {
-	PaymentID       uint         `json:"payment_id"`
-	OrderNo         string       `json:"order_no"`
-	ChannelID       uint         `json:"channel_id"`
-	ChannelName     string       `json:"channel_name,omitempty"`
-	ProviderType    string       `json:"provider_type"`
-	ChannelType     string       `json:"channel_type"`
-	InteractionMode string       `json:"interaction_mode"`
-	PayURL          string       `json:"pay_url"`
-	QRCode          string       `json:"qr_code"`
-	WalletAddress   string       `json:"wallet_address,omitempty"`
-	ChainAmount     string       `json:"chain_amount,omitempty"`
-	Chain           string       `json:"chain,omitempty"`
-	TokenID         string       `json:"token_id,omitempty"`
-	ExpiresAt       *time.Time   `json:"expires_at"`
-	PayableAmount   money.Amount `json:"payable_amount"`
+	PaymentID       uint   `json:"payment_id"`
+	OrderNo         string `json:"order_no"`
+	ChannelID       uint   `json:"channel_id"`
+	ChannelName     string `json:"channel_name,omitempty"`
+	ProviderType    string `json:"provider_type"`
+	ChannelType     string `json:"channel_type"`
+	InteractionMode string `json:"interaction_mode"`
+	PayURL          string `json:"pay_url"`
+	QRCode          string `json:"qr_code"`
+	WalletAddress   string `json:"wallet_address,omitempty"`
+	ChainAmount     string `json:"chain_amount,omitempty"`
+	// ChainDecimals 是链上最小单位精度（小数位数），0 表示未知。
+	ChainDecimals int          `json:"chain_decimals,omitempty"`
+	Chain         string       `json:"chain,omitempty"`
+	TokenID       string       `json:"token_id,omitempty"`
+	ExpiresAt     *time.Time   `json:"expires_at"`
+	PayableAmount money.Amount `json:"payable_amount"`
 	// Currency 是 PayableAmount 的实际币种，见 CreatePaymentResp.Currency 注释。
 	Currency  string       `json:"currency"`
 	FeeAmount money.Amount `json:"fee_amount"`
@@ -119,6 +124,7 @@ func NewLatestPaymentResp(payment *paymentdomain.Payment, orderNo string) Latest
 		QRCode:          payment.QRCode,
 		WalletAddress:   info.Address,
 		ChainAmount:     info.ChainAmount,
+		ChainDecimals:   info.ChainDecimals,
 		Chain:           info.Chain,
 		TokenID:         info.TokenID,
 		ExpiresAt:       payment.ExpiredAt,

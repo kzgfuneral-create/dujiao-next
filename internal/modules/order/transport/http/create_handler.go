@@ -316,6 +316,9 @@ func (h *CreateHandler) respondCreateAndPay(c *gin.Context, order *orderdomain.O
 			if info.TokenID != "" {
 				resp["token_id"] = info.TokenID
 			}
+			if info.ChainDecimals > 0 {
+				resp["chain_decimals"] = info.ChainDecimals
+			}
 		}
 		resp["expires_at"] = result.Payment.ExpiredAt
 	}

@@ -220,6 +220,14 @@ type CallbackData struct {
 func (c *CallbackData) GetAmount() float64       { return toFloat(c.Amount) }
 func (c *CallbackData) GetActualAmount() float64 { return toFloat(c.ActualAmount) }
 
+// signAmount / signActualAmount 返回参与签名计算的金额值，保留原始 JSON 类型。
+//
+// 网关签名时用的是回调结构体里的原始字段（actual_amount 是 string），验签方若统一转成
+// float64，当金额带有超出 float64 最短表示的小数位时，签名串会不一致，
+// 导致合法回调被判为签名无效。
+func (c *CallbackData) signAmount() interface{}       { return c.Amount }
+func (c *CallbackData) signActualAmount() interface{} { return c.ActualAmount }
+
 func toFloat(v interface{}) float64 {
 	switch val := v.(type) {
 	case float64:
@@ -371,8 +379,8 @@ func VerifyCallback(cfg *Config, data *CallbackData) error {
 		"pid":                  data.PID,
 		"trade_id":             data.TradeID,
 		"order_id":             data.OrderID,
-		"amount":               data.GetAmount(),
-		"actual_amount":        data.GetActualAmount(),
+		"amount":               data.signAmount(),
+		"actual_amount":        data.signActualAmount(),
 		"receive_address":      data.ReceiveAddress,
 		"token":                data.Token,
 		"block_transaction_id": data.BlockTransactionID,

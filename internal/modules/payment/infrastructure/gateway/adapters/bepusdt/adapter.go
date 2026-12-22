@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	gatewaycommon "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/common"
@@ -188,6 +189,10 @@ func buildBepusdtCreatePayload(result *bepusdt.CreateResult, tradeType string, o
 	chain, tokenID := resolveBepusdtTradeLabels(tradeType)
 	setBepusdtPayloadString(data, "chain", chain)
 	setBepusdtPayloadString(data, "token_id", tokenID)
+	// 透传链上最小单位精度，前端据此展示精确整数金额（避免浮点换算导致金额不匹配）。
+	if decimals := bepusdt.TradeTypeDecimals(tradeType); decimals > 0 {
+		setBepusdtPayloadString(data, "decimals", strconv.Itoa(decimals))
+	}
 	return payload
 }
 
