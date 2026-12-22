@@ -41,6 +41,7 @@ type Repository interface {
 	ReserveManualStock(productID uint, quantity int) (int64, error)
 	ReleaseManualStock(productID uint, quantity int) (int64, error)
 	ConsumeManualStock(productID uint, quantity int) (int64, error)
+	RestoreManualStock(productID uint, quantity int) (int64, error)
 	QuickUpdate(id string, fields map[string]interface{}) error
 }
 
@@ -59,4 +60,5 @@ type SKURepository interface {
 	ReserveManualStock(skuID uint, quantity int) (int64, error)
 	ReleaseManualStock(skuID uint, quantity int) (int64, error)
 	ConsumeManualStock(skuID uint, quantity int) (int64, error)
+	RestoreManualStock(skuID uint, quantity int) (int64, error)
 }

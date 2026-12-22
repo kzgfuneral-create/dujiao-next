@@ -40,6 +40,31 @@ func ReleaseManualStock(db *gorm.DB, model interface{}, id uint, quantity int) (
 	return result.RowsAffected, nil
 }
 
+// RestoreManualStock 把已售出手动库存回补为可售库存。
+//
+// 与 ReleaseManualStock 的区别：
+//   - ReleaseManualStock 用于撤销「预占」，回补 total 的同时扣减 locked。
+//   - RestoreManualStock 用于退款场景：库存早已被 ConsumeManualStock 消耗
+//     （total 减少、locked 归零、sold 增加），此时没有占用需要释放，
+//     因此回补 total 的同时必须同步扣减 sold，否则该商品会永久少卖。
+//
+// 条件 manual_stock_sold >= quantity 保证不会把 sold 扣成负数。
+func RestoreManualStock(db *gorm.DB, model interface{}, id uint, quantity int) (int64, error) {
+	if id == 0 || quantity <= 0 {
+		return 0, errors.New("invalid manual stock restore params")
+	}
+	result := db.Model(model).
+		Where("id = ? AND deleted_at IS NULL AND manual_stock_total >= 0 AND manual_stock_sold >= ?", id, quantity).
+		Updates(map[string]interface{}{
+			"manual_stock_total": gorm.Expr("manual_stock_total + ?", quantity),
+			"manual_stock_sold":  gorm.Expr("manual_stock_sold - ?", quantity),
+		})
+	if result.Error != nil {
+		return 0, result.Error
+	}
+	return result.RowsAffected, nil
+}
+
 func ConsumeManualStock(db *gorm.DB, model interface{}, id uint, quantity int) (int64, error) {
 	if id == 0 || quantity <= 0 {
 		return 0, errors.New("invalid manual stock consume params")

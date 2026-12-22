@@ -66,6 +66,25 @@ func reserveManualStockByItems(productRepo productcontract.Repository, productSK
 	return applyManualStockByItems(productRepo, productSKURepo, items, skuOp, productOp, true)
 }
 
+// RestoreManualStockByItems 把已售出的手动库存回补为可售库存。
+//
+// 用于退款场景：订单支付成功时 ConsumeManualStockByItems 已把库存从 total 转成 sold，
+// 退款时必须把 total 加回并同步扣减 sold，否则该商品会永久少卖相应数量。
+//
+// 与 releaseManualStockByItems 的区别：后者撤销的是「预占」（扣 locked），
+// 而退款时库存早已被消耗、没有占用需要释放，所以不能复用。
+func RestoreManualStockByItems(productRepo productcontract.Repository, productSKURepo productcontract.SKURepository, items []orderdomain.OrderItem) error {
+	var skuOp func(uint, int) (int64, error)
+	if productSKURepo != nil {
+		skuOp = productSKURepo.RestoreManualStock
+	}
+	var productOp func(uint, int) (int64, error)
+	if productRepo != nil {
+		productOp = productRepo.RestoreManualStock
+	}
+	return applyManualStockByItems(productRepo, productSKURepo, items, skuOp, productOp, false)
+}
+
 func ConsumeManualStockByItems(productRepo productcontract.Repository, productSKURepo productcontract.SKURepository, items []orderdomain.OrderItem) error {
 	var skuOp func(uint, int) (int64, error)
 	if productSKURepo != nil {

@@ -154,6 +154,11 @@ func (r *SKUStore) ReleaseManualStock(skuID uint, quantity int) (int64, error) {
 	return gormutil.ReleaseManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)
 }
 
+// RestoreManualStock 回补已售出手动库存（退款场景：total 加回、sold 扣回）
+func (r *SKUStore) RestoreManualStock(skuID uint, quantity int) (int64, error) {
+	return gormutil.RestoreManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)
+}
+
 // ConsumeManualStock 消耗手动库存（支付成功后占用转已售）
 func (r *SKUStore) ConsumeManualStock(skuID uint, quantity int) (int64, error) {
 	return gormutil.ConsumeManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)

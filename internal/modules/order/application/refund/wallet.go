@@ -64,7 +64,7 @@ func (s *Service) AdminRefundToWallet(
 
 	err := s.orderStore.WithinTransaction(func(tx ordercontract.Transaction) error {
 		orderRepository := tx.Orders()
-		locked, err := orderRepository.GetByIDForUpdate(input.OrderID)
+		locked, err := orderRepository.GetByIDForUpdateWithChildren(input.OrderID)
 		if err != nil {
 			return err
 		}
@@ -134,6 +134,11 @@ func (s *Service) AdminRefundToWallet(
 			}
 		} else if _, err := orderapp.SyncParentStatus(orderRepository, *order.ParentID, now); err != nil {
 			return ErrOrderUpdateFailed
+		}
+		// 全额退款且货品尚未交付时，把支付时消耗掉的手工库存回补为可售库存。
+		// 不回补会导致该商品永久少卖相应数量（库存被 Consume 转成 sold 后再无恢复路径）。
+		if err := maybeRestoreStockOnRefund(tx, &order, markRefunded); err != nil {
+			return err
 		}
 		if s.affiliateRefund != nil {
 			if err := s.affiliateRefund.HandleOrderRefunded(

@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	. "github.com/dujiao-next/internal/modules/order/application/refund"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -62,6 +64,9 @@ func setupOrderRefundServiceTest(t *testing.T) (*Service, *gorm.DB) {
 		&orderdomain.OrderRefundRecord{},
 		&paymentdomain.Payment{},
 		&settingsstore.SettingRecord{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&cardsecretdomain.Secret{},
 	); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
 	}

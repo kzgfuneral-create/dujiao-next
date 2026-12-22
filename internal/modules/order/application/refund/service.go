@@ -287,7 +287,7 @@ func (s *Service) AdminManualRefund(input AdminManualRefundInput) (*orderdomain.
 
 	if err := s.orderStore.WithinTransaction(func(tx ordercontract.Transaction) error {
 		orders := tx.Orders()
-		locked, err := orders.GetByIDForUpdate(input.OrderID)
+		locked, err := orders.GetByIDForUpdateWithChildren(input.OrderID)
 		if err != nil {
 			return err
 		}
@@ -341,6 +341,11 @@ func (s *Service) AdminManualRefund(input AdminManualRefundInput) (*orderdomain.
 			if _, err := orderapp.SyncParentStatus(orders, *order.ParentID, now); err != nil {
 				return ErrOrderUpdateFailed
 			}
+		}
+		// 全额退款且货品尚未交付时，把支付时消耗掉的手工库存回补为可售库存。
+		// 不回补会导致该商品永久少卖相应数量（库存被 Consume 转成 sold 后再无恢复路径）。
+		if err := maybeRestoreStockOnRefund(tx, &order, markRefunded); err != nil {
+			return err
 		}
 		feeRefundedAmount := money.FromDecimal(decimal.Zero)
 		if input.PaymentFeeRefunded {

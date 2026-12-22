@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	. "github.com/dujiao-next/internal/modules/order/application/refund"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -64,6 +66,9 @@ func setupOrderRefundWalletTest(t *testing.T) (*Service, *gorm.DB) {
 		&orderdomain.OrderRefundRecord{},
 		&paymentdomain.Payment{},
 		&settingsstore.SettingRecord{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&cardsecretdomain.Secret{},
 	); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
 	}
@@ -326,7 +331,7 @@ func TestWalletServiceApplyAndReleaseOrderBalance(t *testing.T) {
 	}
 
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		deducted, err := orderapp.ApplyWalletBalance(walletServiceForTest(db), ordergormstore.UseTransaction(tx, "test-guest-credential-secret-with-32-bytes"), order, true)
+		deducted, err := orderapp.ApplyWalletBalance(walletServiceForTest(db), ordergormstore.UseTransaction(tx, "test-guest-credential-secret-with-32-bytes"), order, true, false)
 		if err != nil {
 			return err
 		}
@@ -689,5 +694,176 @@ func TestWalletServiceAdminRefundToWalletChildCountsAgainstParent(t *testing.T) 
 	}
 	if _, _, _, err := svc.AdminRefundToWallet(AdminRefundToWalletInput{OrderID: parent.ID, Amount: forty}); !errors.Is(err, walletcontract.ErrRefundExceeded) {
 		t.Fatalf("parent refund after full child refund must be rejected, got %v", err)
+	}
+}
+
+// createWalletRefundStockFixture 造一个"支付成功已消耗手工库存、但尚未交付"的订单。
+func createWalletRefundStockFixture(t *testing.T, db *gorm.DB, userID uint, orderNo string, total decimal.Decimal, stockTotal int, stockSold int) (*orderdomain.Order, *productdomain.ProductSKU) {
+	t.Helper()
+	now := time.Now()
+	product := &productdomain.Product{
+		Slug:             orderNo + "-product",
+		TitleJSON:        jsonmap.JSON{"zh-CN": "退款到钱包库存测试商品"},
+		PriceAmount:      money.FromDecimal(total),
+		PurchaseType:     "guest",
+		FulfillmentType:  constants.FulfillmentTypeManual,
+		ManualStockTotal: stockTotal,
+		ManualStockSold:  stockSold,
+		IsActive:         true,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := db.Create(product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+	sku := &productdomain.ProductSKU{
+		ProductID:        product.ID,
+		SKUCode:          orderNo + "-sku",
+		PriceAmount:      money.FromDecimal(total),
+		ManualStockTotal: stockTotal,
+		ManualStockSold:  stockSold,
+		IsActive:         true,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := db.Create(sku).Error; err != nil {
+		t.Fatalf("create sku failed: %v", err)
+	}
+
+	order := &orderdomain.Order{
+		OrderNo:          orderNo,
+		UserID:           userID,
+		Status:           constants.OrderStatusPaid,
+		Currency:         "CNY",
+		OriginalAmount:   money.FromDecimal(total),
+		DiscountAmount:   money.FromDecimal(decimal.Zero),
+		TotalAmount:      money.FromDecimal(total),
+		WalletPaidAmount: money.FromDecimal(decimal.Zero),
+		OnlinePaidAmount: money.FromDecimal(total),
+		RefundedAmount:   money.FromDecimal(decimal.Zero),
+		PaidAt:           &now,
+		CreatedAt:        now.Add(-time.Hour),
+		UpdatedAt:        now.Add(-time.Hour),
+	}
+	if err := db.Create(order).Error; err != nil {
+		t.Fatalf("create order failed: %v", err)
+	}
+	item := &orderdomain.OrderItem{
+		OrderID:         order.ID,
+		ProductID:       product.ID,
+		SKUID:           sku.ID,
+		TitleJSON:       jsonmap.JSON{"zh-CN": "退款到钱包库存测试商品"},
+		UnitPrice:       money.FromDecimal(total),
+		CostPrice:       money.FromDecimal(decimal.Zero),
+		Quantity:        1,
+		TotalPrice:      money.FromDecimal(total),
+		FulfillmentType: constants.FulfillmentTypeManual,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if err := db.Create(item).Error; err != nil {
+		t.Fatalf("create order item failed: %v", err)
+	}
+	return order, sku
+}
+
+func walletRefundSKUStock(t *testing.T, db *gorm.DB, skuID uint) (int, int, int) {
+	t.Helper()
+	var sku productdomain.ProductSKU
+	if err := db.First(&sku, skuID).Error; err != nil {
+		t.Fatalf("reload sku failed: %v", err)
+	}
+	return sku.ManualStockTotal, sku.ManualStockLocked, sku.ManualStockSold
+}
+
+// TestWalletServiceAdminRefundToWalletRestoresManualStock 验证退到钱包的全额退款同样回补手工库存。
+//
+// 回归背景：库存回补最初只接在 AdminManualRefund 上，AdminRefundToWallet 是另一条
+// 独立退款路径（退到用户余额），它同样把库存从 total 转成 sold 却从不恢复，
+// 会导致商品永久少卖。
+func TestWalletServiceAdminRefundToWalletRestoresManualStock(t *testing.T) {
+	svc, db := setupOrderRefundWalletTest(t)
+	createTestUser(t, db, 310)
+	order, sku := createWalletRefundStockFixture(t, db, 310, "DJWALLETSTOCK001", decimal.NewFromInt(100), 9, 1)
+
+	totalBefore, lockedBefore, soldBefore := walletRefundSKUStock(t, db, sku.ID)
+	if totalBefore != 9 || soldBefore != 1 {
+		t.Fatalf("unexpected initial stock: total=%d locked=%d sold=%d", totalBefore, lockedBefore, soldBefore)
+	}
+
+	if _, _, _, err := svc.AdminRefundToWallet(AdminRefundToWalletInput{
+		OrderID: order.ID,
+		Amount:  money.FromDecimal(decimal.NewFromInt(100)),
+	}); err != nil {
+		t.Fatalf("admin refund to wallet failed: %v", err)
+	}
+
+	totalAfter, lockedAfter, soldAfter := walletRefundSKUStock(t, db, sku.ID)
+	if totalAfter != totalBefore+1 {
+		t.Fatalf("stock total should be restored by 1: before=%d after=%d", totalBefore, totalAfter)
+	}
+	if soldAfter != soldBefore-1 {
+		t.Fatalf("stock sold should be decremented by 1: before=%d after=%d", soldBefore, soldAfter)
+	}
+	if lockedAfter != lockedBefore {
+		t.Fatalf("stock locked should not change on refund: before=%d after=%d", lockedBefore, lockedAfter)
+	}
+}
+
+// TestWalletServiceAdminRefundToWalletPartialDoesNotRestoreManualStock 验证退到钱包的部分退款不回补库存。
+func TestWalletServiceAdminRefundToWalletPartialDoesNotRestoreManualStock(t *testing.T) {
+	svc, db := setupOrderRefundWalletTest(t)
+	createTestUser(t, db, 311)
+	order, sku := createWalletRefundStockFixture(t, db, 311, "DJWALLETSTOCK002", decimal.NewFromInt(100), 9, 1)
+
+	totalBefore, _, soldBefore := walletRefundSKUStock(t, db, sku.ID)
+
+	if _, _, _, err := svc.AdminRefundToWallet(AdminRefundToWalletInput{
+		OrderID: order.ID,
+		Amount:  money.FromDecimal(decimal.NewFromInt(40)),
+	}); err != nil {
+		t.Fatalf("partial refund failed: %v", err)
+	}
+
+	totalAfter, _, soldAfter := walletRefundSKUStock(t, db, sku.ID)
+	if totalAfter != totalBefore || soldAfter != soldBefore {
+		t.Fatalf("partial refund must not restore stock: total %d->%d sold %d->%d",
+			totalBefore, totalAfter, soldBefore, soldAfter)
+	}
+}
+
+// TestWalletServiceAdminRefundToWalletDeliveredDoesNotRestoreManualStock 验证已交付订单退到钱包不回补库存。
+func TestWalletServiceAdminRefundToWalletDeliveredDoesNotRestoreManualStock(t *testing.T) {
+	svc, db := setupOrderRefundWalletTest(t)
+	createTestUser(t, db, 312)
+	order, sku := createWalletRefundStockFixture(t, db, 312, "DJWALLETSTOCK003", decimal.NewFromInt(100), 9, 1)
+
+	now := time.Now()
+	fulfillment := &fulfillmentdomain.Fulfillment{
+		OrderID:     order.ID,
+		Type:        constants.FulfillmentTypeManual,
+		Status:      constants.FulfillmentStatusDelivered,
+		Payload:     "MSISDN: 001",
+		DeliveredAt: &now,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	if err := db.Create(fulfillment).Error; err != nil {
+		t.Fatalf("create fulfillment failed: %v", err)
+	}
+
+	totalBefore, _, soldBefore := walletRefundSKUStock(t, db, sku.ID)
+
+	if _, _, _, err := svc.AdminRefundToWallet(AdminRefundToWalletInput{
+		OrderID: order.ID,
+		Amount:  money.FromDecimal(decimal.NewFromInt(100)),
+	}); err != nil {
+		t.Fatalf("admin refund to wallet failed: %v", err)
+	}
+
+	totalAfter, _, soldAfter := walletRefundSKUStock(t, db, sku.ID)
+	if totalAfter != totalBefore || soldAfter != soldBefore {
+		t.Fatalf("delivered order refund must not restore stock: total %d->%d sold %d->%d",
+			totalBefore, totalAfter, soldBefore, soldAfter)
 	}
 }
