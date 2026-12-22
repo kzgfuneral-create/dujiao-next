@@ -21,6 +21,7 @@ func ApplyWalletBalance(
 	tx ordercontract.Transaction,
 	order *orderdomain.Order,
 	useBalance bool,
+	requireFullAmount bool,
 ) (decimal.Decimal, error) {
 	if tx == nil {
 		return decimal.Zero, ErrOrderUpdateFailed
@@ -39,6 +40,9 @@ func ApplyWalletBalance(
 		WalletPaidAmount: order.WalletPaidAmount,
 		Currency:         order.Currency,
 		UseBalance:       useBalance,
+		// requireFullAmount 为真表示本次支付没有在线渠道兜底，
+		// 余额必须全额覆盖订单总额，否则应报余额不足而不是少扣。
+		RequireFullAmount: requireFullAmount,
 	})
 	if err != nil {
 		return decimal.Zero, err

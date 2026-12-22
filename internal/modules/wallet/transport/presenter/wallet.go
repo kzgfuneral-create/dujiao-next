@@ -13,12 +13,25 @@ import (
 // WalletAccountResp 钱包账户响应
 type WalletAccountResp struct {
 	Balance money.Amount `json:"balance"`
+	// CanRecharge 表示当前用户是否可自助充值余额。平台规则：余额充值仅对分销代理开放。
+	CanRecharge bool `json:"can_recharge"`
+	// CanPayWithBalance 表示当前用户是否可用余额支付订单。与充值资格同源：仅分销代理可用。
+	CanPayWithBalance bool `json:"can_pay_with_balance"`
 }
 
 // NewWalletAccountResp 从 walletdomain.Account 构造响应
 func NewWalletAccountResp(a *walletdomain.Account) WalletAccountResp {
 	return WalletAccountResp{
 		Balance: a.Balance,
+	}
+}
+
+// NewWalletAccountRespWithRecharge 构造带充值与余额支付资格的钱包账户响应。
+func NewWalletAccountRespWithRecharge(a *walletdomain.Account, canRecharge, canPayWithBalance bool) WalletAccountResp {
+	return WalletAccountResp{
+		Balance:           a.Balance,
+		CanRecharge:       canRecharge,
+		CanPayWithBalance: canPayWithBalance,
 	}
 }
 
@@ -114,11 +127,13 @@ type WalletRechargePaymentPayload struct {
 	QRCode          string              `json:"qr_code,omitempty"`
 	WalletAddress   string              `json:"wallet_address,omitempty"`
 	ChainAmount     string              `json:"chain_amount,omitempty"`
-	Chain           string              `json:"chain,omitempty"`
-	TokenID         string              `json:"token_id,omitempty"`
-	ExpiresAt       *time.Time          `json:"expires_at,omitempty"`
-	Status          string              `json:"status,omitempty"`
-	FeePolicy       string              `json:"fee_policy,omitempty"`
+	// ChainDecimals 是链上最小单位精度（小数位数），0 表示未知。
+	ChainDecimals int        `json:"chain_decimals,omitempty"`
+	Chain         string     `json:"chain,omitempty"`
+	TokenID       string     `json:"token_id,omitempty"`
+	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
+	Status        string     `json:"status,omitempty"`
+	FeePolicy     string     `json:"fee_policy,omitempty"`
 }
 
 // NewWalletRechargePaymentPayload 构造钱包充值支付响应
@@ -151,6 +166,7 @@ func NewWalletRechargePaymentPayload(recharge *walletdomain.RechargeOrder, payme
 		)
 		p.WalletAddress = info.Address
 		p.ChainAmount = info.ChainAmount
+		p.ChainDecimals = info.ChainDecimals
 		p.Chain = info.Chain
 		p.TokenID = info.TokenID
 	}

@@ -15,7 +15,7 @@ func TestPaymentServiceImplementationIsSplitByResponsibility(t *testing.T) {
 		"payment_service.go": {
 			"SetProcurementService", "SetDownstreamCallbackService", "SetMemberLevelService",
 			"NewPaymentService", "ListPayments", "GetPayment", "ListChannels", "GetChannel",
-			"paymentLogger",
+			"paymentLogger", "lockPaymentCreateScope", "currentGoroutineID",
 		},
 		"payment_service_create.go": {"hasProviderResult", "CreatePayment", "lockPaymentAttempt", "newerActivePaymentID", "takenOverResult"},
 		"payment_service_recharge.go": {
@@ -44,6 +44,7 @@ func TestPaymentServiceImplementationIsSplitByResponsibility(t *testing.T) {
 			"matchesChannelMemberLevel", "matchesChannelPaymentType",
 			"validateOrderChannelEligibility", "validateWalletChannelEligibility",
 			"FilterOrderEligibleChannels", "FilterWalletEligibleChannels",
+			"resolveWalletPaymentEligibility",
 		},
 	}
 

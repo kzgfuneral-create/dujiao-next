@@ -59,6 +59,12 @@ type SiteConfigRepository interface {
 	DeleteSiteConfigByResellerID(resellerID uint) error
 }
 
+// WalletEligibility 是钱包余额充值资格判定端口。
+// 平台规则：余额充值仅对分销代理开放，普通用户与游客只支持链上支付。
+type WalletEligibility interface {
+	IsWalletEligible(userID uint) (bool, error)
+}
+
 // ManagementStore 是入驻/审批/域名管理用例所需的持久化与事务端口。
 // WithinTransaction 不得向用例暴露具体数据库连接类型。
 type ManagementStore interface {

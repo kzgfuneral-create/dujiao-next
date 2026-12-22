@@ -230,6 +230,7 @@ func mapError(err error) error {
 		{paymentapp.ErrPaymentGatewayResponseInvalid, channeltransport.ErrPaymentGatewayResponseInvalid},
 		{paymentapp.ErrPaymentCurrencyMismatch, channeltransport.ErrPaymentCurrencyMismatch},
 		{walletcontract.ErrOnlyPaymentRequired, channeltransport.ErrWalletOnlyPaymentRequired},
+		{paymentapp.ErrWalletPaymentNotAllowed, channeltransport.ErrWalletPaymentNotAllowed},
 	} {
 		if errors.Is(err, mapping.source) {
 			mapped := fmt.Errorf("%w: %v", mapping.target, err)

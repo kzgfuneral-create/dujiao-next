@@ -5,6 +5,7 @@ import (
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
+	orderapp "github.com/dujiao-next/internal/modules/order/application"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
@@ -87,6 +88,25 @@ func (s *PaymentService) validateProductPaymentChannel(items []orderdomain.Order
 		}
 	}
 	return ErrPaymentChannelNotAllowedForProduct
+}
+
+// resolveWalletPaymentEligibility 判断订单所属用户是否可用余额支付。
+// 游客没有钱包账号，这里放行给钱包侧，由钱包返回 ErrNotSupportedForGuest，保持既有错误语义。
+func (s *PaymentService) resolveWalletPaymentEligibility(orderID uint) (bool, error) {
+	order, err := s.orderRepo.GetByID(orderID)
+	if err != nil {
+		return false, orderapp.ErrOrderFetchFailed
+	}
+	if order == nil {
+		return false, orderapp.ErrOrderNotFound
+	}
+	if order.UserID == 0 {
+		return true, nil
+	}
+	if s.walletEligibility == nil {
+		return false, nil
+	}
+	return s.walletEligibility.IsWalletEligible(order.UserID)
 }
 
 // validateWalletRechargeChannel 校验支付渠道是否被钱包充值设置允许
@@ -206,7 +226,22 @@ type AvailablePaymentChannelFilter struct {
 	PaymentType  string
 }
 
+// GetAvailableChannels 获取指定场景下可用的支付渠道。
 func (s *PaymentService) GetAvailableChannels(filter AvailablePaymentChannelFilter) ([]map[string]interface{}, error) {
+	if filter.PaymentType == constants.PaymentTypeWallet {
+		// 余额充值仅对分销代理开放；资格端口未装配时按拒绝处理，避免限制被静默绕过。
+		allowed := false
+		if s.walletEligibility != nil && filter.User != nil {
+			eligible, err := s.walletEligibility.IsWalletEligible(filter.User.ID)
+			if err != nil {
+				return nil, err
+			}
+			allowed = eligible
+		}
+		if !allowed {
+			return []map[string]interface{}{}, nil
+		}
+	}
 	channels, _, err := s.ListChannels(paymentcontract.ChannelListFilter{
 		Page: 1, PageSize: 200, ActiveOnly: true,
 	})
@@ -327,6 +362,18 @@ func (s *PaymentService) FilterOrderEligibleChannels(channels []paymentdomain.Pa
 
 // FilterWalletEligibleChannels 只保留该用户可用于钱包充值的渠道，规则与创建充值支付时的资格校验一致。
 func (s *PaymentService) FilterWalletEligibleChannels(channels []paymentdomain.PaymentChannel, userID uint) ([]paymentdomain.PaymentChannel, error) {
+	// 余额充值仅对分销代理开放；资格端口未装配时按拒绝处理，避免限制被静默绕过。
+	eligible := false
+	if s.walletEligibility != nil && userID != 0 {
+		allowed, err := s.walletEligibility.IsWalletEligible(userID)
+		if err != nil {
+			return nil, err
+		}
+		eligible = allowed
+	}
+	if !eligible {
+		return []paymentdomain.PaymentChannel{}, nil
+	}
 	user, err := s.userRepo.GetByID(userID)
 	if err != nil {
 		return nil, err

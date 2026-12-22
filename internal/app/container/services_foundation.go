@@ -5,6 +5,7 @@ import (
 	catalogproductbootstrap "github.com/dujiao-next/internal/bootstrap/catalogproduct"
 	mailbrandwiring "github.com/dujiao-next/internal/bootstrap/mailbrand"
 	telegramauthcache "github.com/dujiao-next/internal/bootstrap/telegramauthcache"
+	walletrecharge "github.com/dujiao-next/internal/bootstrap/walletrecharge"
 	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/logger"
 	affiliateapp "github.com/dujiao-next/internal/modules/affiliate/application"
@@ -50,6 +51,9 @@ func (c *Container) initPolicyAndSettingServices() {
 	c.ResellerDomainResolver = reseller.NewDomainResolver(c.ResellerStore, c.Config.Reseller)
 	c.ResellerPricingResolver = orderapp.NewResellerPricingResolver(c.ResellerStore)
 	c.ResellerManagementService = reseller.NewManagementService(c.ResellerStore, c.Config.Reseller)
+	// 分销代理资格：分销商资料审核通过（已建分销子站）。API 对接凭证只是进货鉴权手段，不单独构成钱包资格。
+	// 余额充值与余额支付共用同一资格，普通用户与游客一律只走链上支付。
+	c.WalletEligibility = walletrecharge.New(c.ResellerManagementService)
 	c.ResellerSiteConfigService = reseller.NewSiteConfigService(c.ResellerStore)
 	c.ResellerProductSettingService = reseller.NewProductSettingService(c.ResellerStore, c.ProductRepo)
 	c.ResellerAccountingQuery = reseller.NewAccountingQueryService(c.ResellerStore)

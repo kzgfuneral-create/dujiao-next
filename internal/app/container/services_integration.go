@@ -114,6 +114,8 @@ func (c *Container) initIntegrationServices() {
 		NotificationService:     c.NotificationService,
 		PaymentProviderRegistry: c.PaymentProviderRegistry,
 		ResellerAccounting:      c.ResellerAccountingLedger,
+		// 余额充值与余额支付仅对分销代理开放；分销商资料审核通过后即可自助充值进货。
+		WalletEligibility: c.WalletEligibility,
 	})
 	c.ProcurementOrderService = procurementapp.NewService(procurementapp.Options{
 		Repository:         c.ProcurementOrderRepo,

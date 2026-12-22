@@ -67,6 +67,19 @@ func (s *PaymentService) CreateWalletRechargePayment(input CreateWalletRechargeP
 	if err != nil {
 		return nil, ErrPaymentUpdateFailed
 	}
+	// 余额充值仅对分销代理开放；普通用户与游客只支持链上支付。
+	// 资格端口未装配时按拒绝处理，避免该限制被静默绕过。
+	eligible := false
+	if s.walletEligibility != nil {
+		allowed, eligibilityErr := s.walletEligibility.IsWalletEligible(input.UserID)
+		if eligibilityErr != nil {
+			return nil, eligibilityErr
+		}
+		eligible = allowed
+	}
+	if !eligible {
+		return nil, ErrWalletRechargeNotAllowed
+	}
 	if err := validateWalletChannelEligibility(*channel, user); err != nil {
 		return nil, err
 	}

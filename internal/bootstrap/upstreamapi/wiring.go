@@ -105,7 +105,9 @@ func (a paymentServiceAdapter) CreatePayment(input upstreamtransport.CreatePayme
 		OrderID: input.OrderID, UseBalance: input.UseBalance, ClientIP: input.ClientIP,
 	})
 	if err != nil || result == nil {
-		return nil, err
+		// 必须走 mapOrderError：下游要靠具体错误码区分"资格不足"与"余额不足"，
+		// 直接透传原始错误会让 transport 层错误永远匹配不上。
+		return nil, mapOrderError(err)
 	}
 	return &upstreamtransport.CreatePaymentResult{OrderPaid: result.OrderPaid}, nil
 }
@@ -121,6 +123,7 @@ func mapOrderError(err error) error {
 		{[]error{orderapp.ErrOrderNotFound}, upstreamtransport.ErrOrderNotFound},
 		{[]error{orderapp.ErrOrderCancelNotAllowed}, upstreamtransport.ErrOrderCancelNotAllowed},
 		{[]error{walletcontract.ErrInsufficientBalance}, upstreamtransport.ErrWalletInsufficient},
+		{[]error{paymentapp.ErrWalletPaymentNotAllowed}, upstreamtransport.ErrWalletPaymentNotAllowed},
 		{[]error{orderapp.ErrCardSecretInsufficient, orderapp.ErrManualStockInsufficient}, upstreamtransport.ErrStockInsufficient},
 		{[]error{orderapp.ErrProductNotAvailable, productcontract.ErrNotFound}, upstreamtransport.ErrProductUnavailable},
 		{[]error{orderapp.ErrProductSKUInvalid, orderapp.ErrProductSKURequired}, upstreamtransport.ErrSKUUnavailable},

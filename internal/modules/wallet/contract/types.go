@@ -72,6 +72,11 @@ type OrderBalanceInput struct {
 	WalletPaidAmount money.Amount
 	Currency         string
 	UseBalance       bool
+	// RequireFullAmount 表示本次支付必须由余额全额覆盖，不存在在线渠道兜底。
+	// 此时余额不足以覆盖订单总额会直接返回 ErrInsufficientBalance，
+	// 而不是少扣一部分、把缺口留给不存在的在线渠道。
+	// 允许「余额部分抵扣 + 差额在线支付」的场景必须保持 false。
+	RequireFullAmount bool
 }
 
 type OrderReleaseInput struct {

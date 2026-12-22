@@ -1,6 +1,7 @@
 package wallethttp
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/dujiao-next/internal/platform/http/channelresponse"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
+	"github.com/dujiao-next/internal/platform/http/response"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/gin-gonic/gin"
@@ -166,6 +168,10 @@ func (h *ChannelHandler) CreateWalletRecharge(c *gin.Context) {
 	})
 	if err != nil {
 		ginutil.RequestLog(c).Errorw("channel_wallet_recharge_create", "user_id", userID, "error", err)
+		if errors.Is(err, ErrWalletRechargeNotAllowed) {
+			channelresponse.Error(c, http.StatusForbidden, response.CodeForbidden, "wallet_recharge_not_allowed", "error.wallet_recharge_not_allowed", err)
+			return
+		}
 		channelresponse.Error(c, http.StatusBadRequest, 400, "payment_create_failed", "error.payment_create_failed", err)
 		return
 	}
@@ -195,6 +201,9 @@ func (h *ChannelHandler) CreateWalletRecharge(c *gin.Context) {
 		}
 		if info.TokenID != "" {
 			paymentBlock["token_id"] = info.TokenID
+		}
+		if info.ChainDecimals > 0 {
+			paymentBlock["chain_decimals"] = info.ChainDecimals
 		}
 	}
 

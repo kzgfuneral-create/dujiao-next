@@ -36,6 +36,7 @@ var (
 	ErrPaymentCurrencyMismatch          = errors.New("payment currency mismatch")
 	ErrPaymentChannelNotAllowedProduct  = errors.New("payment channel not allowed for product")
 	ErrPaymentChannelNotAllowedRecharge = errors.New("payment channel not allowed for wallet recharge")
+	ErrWalletRechargeNotAllowed         = errors.New("wallet recharge not allowed for this user")
 	ErrWalletOnlyPaymentRequired        = errors.New("wallet only payment required")
 	ErrPaymentStatusInvalid             = errors.New("payment status invalid")
 	ErrPaymentAmountMismatch            = errors.New("payment amount mismatch")
@@ -62,6 +63,12 @@ type PaymentService interface {
 // UserReader 用于读取支付渠道匹配需要的用户信息。
 type UserReader interface {
 	GetByID(id uint) (*userdomain.User, error)
+}
+
+// WalletEligibility 判断用户是否可自助充值钱包余额。
+// 平台规则：余额充值仅对分销代理开放，普通用户与游客只支持链上支付。
+type WalletEligibility interface {
+	IsWalletEligible(userID uint) (bool, error)
 }
 
 // SiteCurrencyReader 用于提供默认站点币种。
@@ -95,13 +102,14 @@ type UserHandler struct {
 	wallets  WalletService
 	payments PaymentService
 	users    UserReader
+	recharge WalletEligibility
 }
 
-func NewUserHandler(wallets WalletService, payments PaymentService, users UserReader) *UserHandler {
+func NewUserHandler(wallets WalletService, payments PaymentService, users UserReader, recharge WalletEligibility) *UserHandler {
 	if wallets == nil || payments == nil || users == nil {
 		panic("wallet user handler: required dependency is nil")
 	}
-	return &UserHandler{wallets: wallets, payments: payments, users: users}
+	return &UserHandler{wallets: wallets, payments: payments, users: users, recharge: recharge}
 }
 
 type walletRechargeRequest struct {
@@ -153,7 +161,17 @@ func (h *UserHandler) GetWallet(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
 		return
 	}
-	response.Success(c, walletpresenter.NewWalletAccountResp(account))
+	// 充值资格与余额支付资格同源：仅分销代理可用，普通用户与游客一律走链上支付。
+	eligible := false
+	if h.recharge != nil {
+		walletEligible, eligibilityErr := h.recharge.IsWalletEligible(uid)
+		if eligibilityErr != nil {
+			ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", eligibilityErr)
+			return
+		}
+		eligible = walletEligible
+	}
+	response.Success(c, walletpresenter.NewWalletAccountRespWithRecharge(account, eligible, eligible))
 }
 
 func (h *UserHandler) GetTransactions(c *gin.Context) {
@@ -195,6 +213,8 @@ func (h *UserHandler) Recharge(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		case errors.Is(err, ErrNotSupportedForGuest):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_invalid", nil)
+		case errors.Is(err, ErrWalletRechargeNotAllowed):
+			ginutil.RespondError(c, response.CodeForbidden, "error.wallet_recharge_not_allowed", nil)
 		default:
 			respondPaymentCreateError(c, err)
 		}

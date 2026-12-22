@@ -62,6 +62,12 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 		"channel_id", input.ChannelID,
 	)
 
+	// 串行化同一订单同一渠道的支付创建流程。
+	// 复用既有支付单要求它已经带上网关返回的 pay_url/qr_code，而这些字段只有在网关调用
+	// 返回之后才会写入；并发请求若不互斥，会各自向网关建单，产生多余的收款订单。
+	releaseScope := s.lockPaymentCreateScope(input.OrderID, input.ChannelID)
+	defer releaseScope()
+
 	var payment *paymentdomain.Payment
 	var order *orderdomain.Order
 	var channel *paymentdomain.PaymentChannel
@@ -80,6 +86,18 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 		input.UseBalance = true
 		if input.ChannelID != 0 {
 			return nil, walletcontract.ErrOnlyPaymentRequired
+		}
+	}
+
+	// 平台规则：除分销代理外，普通用户与游客不支持用余额支付订单。
+	// 资格端口未装配时按拒绝处理，避免限制被静默绕过。
+	if input.UseBalance {
+		eligible, err := s.resolveWalletPaymentEligibility(input.OrderID)
+		if err != nil {
+			return nil, err
+		}
+		if !eligible {
+			return nil, ErrWalletPaymentNotAllowed
 		}
 	}
 
@@ -158,7 +176,10 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 
 		if s.walletSvc != nil {
 			if input.UseBalance {
-				if _, err := orderapp.ApplyWalletBalance(s.walletSvc, tx, &lockedOrder, true); err != nil {
+				// 只有在没有在线渠道兜底时才要求余额全额覆盖：
+				// 有渠道时允许「余额部分抵扣 + 差额在线支付」的既有语义。
+				requireFullAmount := channel == nil
+				if _, err := orderapp.ApplyWalletBalance(s.walletSvc, tx, &lockedOrder, true, requireFullAmount); err != nil {
 					return err
 				}
 			} else if lockedOrder.WalletPaidAmount.Decimal.GreaterThan(decimal.Zero) {

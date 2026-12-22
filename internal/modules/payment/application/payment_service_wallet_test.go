@@ -16,6 +16,7 @@ import (
 	"github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/provider"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
 	"github.com/glebarez/sqlite"
 	"github.com/shopspring/decimal"
@@ -113,6 +114,8 @@ func setupPaymentServiceWalletTest(t *testing.T) (*PaymentService, *gorm.DB) {
 		SettingService:          settingsapp.NewService(settingsstore.New(db)),
 		ExpireMinutes:           15,
 		PaymentProviderRegistry: reg,
+		// 余额充值仅对分销代理开放；测试默认放行以聚焦被测行为。
+		WalletEligibility: walletEligibilityAllowedStub{},
 	})
 
 	return paymentSvc, db
@@ -1876,5 +1879,546 @@ func TestManualConfirmWalletRechargeValidatesPaymentAndRecordsProviderRef(t *tes
 			}
 			assertWalletRechargeSuccessState(t, db, payment.ID, recharge.ID, recharge.UserID, recharge.Amount.Decimal)
 		})
+	}
+}
+
+// walletEligibilityAllowedStub 模拟已审核通过的分销代理，默认可自助充值余额与余额支付。
+type walletEligibilityAllowedStub struct{}
+
+func (walletEligibilityAllowedStub) IsWalletEligible(userID uint) (bool, error) {
+	return userID != 0, nil
+}
+
+// walletEligibilityDeniedStub 模拟普通用户，无余额充值与余额支付资格。
+type walletEligibilityDeniedStub struct{}
+
+func (walletEligibilityDeniedStub) IsWalletEligible(userID uint) (bool, error) {
+	return false, nil
+}
+
+// TestWalletRechargeRequiresResellerAgent 锁定平台规则：
+// 余额充值仅对分销代理开放，普通用户与游客只支持链上支付。
+func TestWalletRechargeRequiresResellerAgent(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	user := &userdomain.User{Email: "wallet-recharge-eligibility@example.com", PasswordHash: "hash", Status: constants.UserStatusActive}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatal(err)
+	}
+	channel := &paymentdomain.PaymentChannel{
+		Name: "充值资格测试", ProviderType: constants.PaymentProviderBepusdt, ChannelType: constants.PaymentProviderBepusdt,
+		InteractionMode: constants.PaymentInteractionRedirect, IsActive: true, ConfigJSON: jsonmap.JSON{},
+	}
+	if err := db.Create(channel).Error; err != nil {
+		t.Fatal(err)
+	}
+	gatewayCalls := 0
+	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{onCreate: func(input paymentcontract.GatewayCreateInput) {
+		gatewayCalls++
+	}})
+
+	// 普通用户：无资格，直接拒绝，且不得触达网关或落库。
+	svc.walletEligibility = walletEligibilityDeniedStub{}
+	if _, err := svc.CreateWalletRechargePayment(CreateWalletRechargePaymentInput{
+		UserID: user.ID, ChannelID: channel.ID, Amount: money.FromDecimal(decimal.NewFromInt(10)), Currency: "CNY",
+	}); !errors.Is(err, ErrWalletRechargeNotAllowed) {
+		t.Fatalf("ordinary user recharge error = %v, want ErrWalletRechargeNotAllowed", err)
+	}
+	if gatewayCalls != 0 {
+		t.Fatalf("rejected recharge reached gateway: calls=%d", gatewayCalls)
+	}
+	for _, model := range []interface{}{&paymentdomain.Payment{}, &walletdomain.RechargeOrder{}} {
+		var count int64
+		if err := db.Model(model).Count(&count).Error; err != nil || count != 0 {
+			t.Fatalf("rejected recharge persisted %T: count=%d error=%v", model, count, err)
+		}
+	}
+
+	// 分销代理：资格通过后可正常创建充值单。
+	svc.walletEligibility = walletEligibilityAllowedStub{}
+	result, err := svc.CreateWalletRechargePayment(CreateWalletRechargePaymentInput{
+		UserID: user.ID, ChannelID: channel.ID, Amount: money.FromDecimal(decimal.NewFromInt(10)), Currency: "CNY",
+	})
+	if err != nil {
+		t.Fatalf("reseller agent recharge failed: %v", err)
+	}
+	if gatewayCalls != 1 || result.Recharge == nil || result.Payment == nil {
+		t.Fatalf("unexpected reseller agent recharge: calls=%d recharge=%v payment=%v", gatewayCalls, result.Recharge, result.Payment)
+	}
+}
+
+// TestWalletRechargeChannelsHiddenForOrdinaryUser 确认普通用户在渠道列表里也拿不到充值渠道。
+func TestWalletRechargeChannelsHiddenForOrdinaryUser(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	channel := &paymentdomain.PaymentChannel{
+		Name: "充值渠道测试", ProviderType: constants.PaymentProviderBepusdt, ChannelType: constants.PaymentProviderBepusdt,
+		InteractionMode: constants.PaymentInteractionRedirect, IsActive: true, ConfigJSON: jsonmap.JSON{},
+		PaymentTypes: jsonslice.Strings{constants.PaymentTypeWallet},
+	}
+	if err := db.Create(channel).Error; err != nil {
+		t.Fatal(err)
+	}
+	user := &userdomain.User{Email: "wallet-recharge-channels@example.com", PasswordHash: "hash", Status: constants.UserStatusActive}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatal(err)
+	}
+	amount := money.FromDecimal(decimal.NewFromInt(10))
+
+	svc.walletEligibility = walletEligibilityDeniedStub{}
+	channels, err := svc.GetAvailableChannels(AvailablePaymentChannelFilter{
+		TargetAmount: &amount, User: user, PaymentType: constants.PaymentTypeWallet,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(channels) != 0 {
+		t.Fatalf("ordinary user must not see wallet recharge channels, got %d", len(channels))
+	}
+
+	svc.walletEligibility = walletEligibilityAllowedStub{}
+	channels, err = svc.GetAvailableChannels(AvailablePaymentChannelFilter{
+		TargetAmount: &amount, User: user, PaymentType: constants.PaymentTypeWallet,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(channels) != 1 {
+		t.Fatalf("reseller agent should see wallet recharge channels, got %d", len(channels))
+	}
+}
+
+// walletEligibilityByUserStub 按用户 ID 返回钱包资格，用于区分普通用户与分销代理两类身份。
+type walletEligibilityByUserStub struct {
+	allowed map[uint]bool
+	err     error
+}
+
+func (s walletEligibilityByUserStub) IsWalletEligible(userID uint) (bool, error) {
+	if s.err != nil {
+		return false, s.err
+	}
+	return s.allowed[userID], nil
+}
+
+// createWalletPaymentOrderFixture 造一个待支付订单与带余额的钱包账户。
+func createWalletPaymentOrderFixture(t *testing.T, db *gorm.DB, email string, userID uint, total int64, balance int64) *orderdomain.Order {
+	t.Helper()
+	now := time.Now()
+	user := &userdomain.User{
+		Email: email, PasswordHash: "hash", Status: constants.UserStatusActive,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+	order := &orderdomain.Order{
+		OrderNo: fmt.Sprintf("DJWALLETGATE%d", now.UnixNano()), UserID: user.ID,
+		Status: constants.OrderStatusPendingPayment, Currency: "CNY",
+		OriginalAmount: money.FromDecimal(decimal.NewFromInt(total)), TotalAmount: money.FromDecimal(decimal.NewFromInt(total)),
+		DiscountAmount: money.FromDecimal(decimal.Zero), PromotionDiscountAmount: money.FromDecimal(decimal.Zero),
+		WalletPaidAmount: money.FromDecimal(decimal.Zero), OnlinePaidAmount: money.FromDecimal(decimal.NewFromInt(total)),
+		RefundedAmount: money.FromDecimal(decimal.Zero), CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(order).Error; err != nil {
+		t.Fatalf("create order failed: %v", err)
+	}
+	if err := db.Create(&walletdomain.Account{
+		UserID: user.ID, Balance: money.FromDecimal(decimal.NewFromInt(balance)),
+		CreatedAt: now, UpdatedAt: now,
+	}).Error; err != nil {
+		t.Fatalf("create wallet account failed: %v", err)
+	}
+	return order
+}
+
+// TestCreatePaymentRejectsWalletPaymentForOrdinaryUser 锁定平台规则：
+// 普通用户彻底不能用余额支付订单，服务端硬拦截且不得有任何副作用。
+func TestCreatePaymentRejectsWalletPaymentForOrdinaryUser(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	order := createWalletPaymentOrderFixture(t, db, "ordinary-wallet-pay@example.com", 0, 50, 100)
+	svc.walletEligibility = walletEligibilityByUserStub{allowed: map[uint]bool{}}
+
+	if _, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: 0, UseBalance: true}); !errors.Is(err, ErrWalletPaymentNotAllowed) {
+		t.Fatalf("ordinary user wallet payment error = %v, want ErrWalletPaymentNotAllowed", err)
+	}
+
+	// 不得落支付单，也不得扣余额或推进订单状态。
+	var paymentCount int64
+	if err := db.Model(&paymentdomain.Payment{}).Count(&paymentCount).Error; err != nil || paymentCount != 0 {
+		t.Fatalf("rejected wallet payment created payments: count=%d error=%v", paymentCount, err)
+	}
+	if got := walletBalance(t, db, order.UserID); got != "100.00" {
+		t.Fatalf("wallet balance want 100.00 got %s", got)
+	}
+	var txnCount int64
+	if err := db.Model(&walletdomain.Transaction{}).Where("user_id = ?", order.UserID).Count(&txnCount).Error; err != nil || txnCount != 0 {
+		t.Fatalf("rejected wallet payment created wallet transactions: count=%d error=%v", txnCount, err)
+	}
+	var refreshedOrder orderdomain.Order
+	if err := db.First(&refreshedOrder, order.ID).Error; err != nil {
+		t.Fatalf("reload order failed: %v", err)
+	}
+	if refreshedOrder.Status != constants.OrderStatusPendingPayment || refreshedOrder.WalletPaidAmount.Decimal.GreaterThan(decimal.Zero) {
+		t.Fatalf("rejected wallet payment changed order: %+v", refreshedOrder)
+	}
+}
+
+// TestCreatePaymentRejectsWalletPaymentWhenEligibilityUnavailable 确认资格端口未装配或查询失败时默认拒绝，
+// 避免限制被静默绕过。
+func TestCreatePaymentRejectsWalletPaymentWhenEligibilityUnavailable(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		stub  walletEligibilityByUserStub
+		unset bool
+	}{
+		{name: "资格端口未装配", unset: true},
+		{name: "资格查询失败", stub: walletEligibilityByUserStub{err: fmt.Errorf("eligibility store unavailable")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, db := setupPaymentServiceWalletTest(t)
+			sqlDB, err := db.DB()
+			if err != nil {
+				t.Fatal(err)
+			}
+			sqlDB.SetMaxOpenConns(1)
+			t.Cleanup(func() { _ = sqlDB.Close() })
+
+			order := createWalletPaymentOrderFixture(t, db, "eligibility-unavailable@example.com", 0, 50, 100)
+			if tc.unset {
+				svc.walletEligibility = nil
+			} else {
+				svc.walletEligibility = tc.stub
+			}
+
+			if _, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: 0, UseBalance: true}); err == nil {
+				t.Fatalf("wallet payment must be denied when eligibility is unavailable")
+			}
+			if got := walletBalance(t, db, order.UserID); got != "100.00" {
+				t.Fatalf("wallet balance want 100.00 got %s", got)
+			}
+			var paymentCount int64
+			if err := db.Model(&paymentdomain.Payment{}).Count(&paymentCount).Error; err != nil || paymentCount != 0 {
+				t.Fatalf("denied wallet payment created payments: count=%d error=%v", paymentCount, err)
+			}
+		})
+	}
+}
+
+// TestCreatePaymentGuestWalletPaymentKeepsGuestSemantics 确认游客走余额支付时仍返回既有的游客错误，
+// 不会因为新闸门而变成分销代理专属错误。
+func TestCreatePaymentGuestWalletPaymentKeepsGuestSemantics(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	now := time.Now()
+	order := &orderdomain.Order{
+		OrderNo: fmt.Sprintf("DJGUESTWALLET%d", now.UnixNano()), UserID: 0,
+		Status: constants.OrderStatusPendingPayment, Currency: "CNY",
+		OriginalAmount: money.FromDecimal(decimal.NewFromInt(50)), TotalAmount: money.FromDecimal(decimal.NewFromInt(50)),
+		DiscountAmount: money.FromDecimal(decimal.Zero), PromotionDiscountAmount: money.FromDecimal(decimal.Zero),
+		WalletPaidAmount: money.FromDecimal(decimal.Zero), OnlinePaidAmount: money.FromDecimal(decimal.NewFromInt(50)),
+		RefundedAmount: money.FromDecimal(decimal.Zero), CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(order).Error; err != nil {
+		t.Fatalf("create guest order failed: %v", err)
+	}
+	svc.walletEligibility = walletEligibilityByUserStub{allowed: map[uint]bool{}}
+
+	if _, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: 0, UseBalance: true}); !errors.Is(err, walletcontract.ErrNotSupportedForGuest) {
+		t.Fatalf("guest wallet payment error = %v, want ErrNotSupportedForGuest", err)
+	}
+	var paymentCount int64
+	if err := db.Model(&paymentdomain.Payment{}).Count(&paymentCount).Error; err != nil || paymentCount != 0 {
+		t.Fatalf("guest wallet payment created payments: count=%d error=%v", paymentCount, err)
+	}
+}
+
+// TestCreatePaymentAllowsWalletPaymentForResellerAgent 确认分销代理仍可用余额支付订单。
+func TestCreatePaymentAllowsWalletPaymentForResellerAgent(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	order := createWalletPaymentOrderFixture(t, db, "reseller-wallet-pay@example.com", 0, 50, 100)
+	svc.walletEligibility = walletEligibilityByUserStub{allowed: map[uint]bool{order.UserID: true}}
+
+	result, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: 0, UseBalance: true})
+	if err != nil {
+		t.Fatalf("reseller agent wallet payment failed: %v", err)
+	}
+	if !result.OrderPaid || !result.WalletPaidAmount.Decimal.Equal(decimal.NewFromInt(50)) {
+		t.Fatalf("unexpected reseller wallet payment result: %+v", result)
+	}
+	if got := walletBalance(t, db, order.UserID); got != "50.00" {
+		t.Fatalf("wallet balance want 50.00 got %s", got)
+	}
+}
+
+// seedWalletPaymentOrder 建一个待支付订单与指定余额的钱包账户。
+func seedWalletPaymentOrder(t *testing.T, db *gorm.DB, orderNo, email string, total int64, balance int64) (*userdomain.User, *orderdomain.Order) {
+	t.Helper()
+	now := time.Now()
+
+	user := &userdomain.User{
+		Email:        email,
+		PasswordHash: "hash",
+		Status:       constants.UserStatusActive,
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+
+	order := &orderdomain.Order{
+		OrderNo:                 orderNo,
+		UserID:                  user.ID,
+		Status:                  constants.OrderStatusPendingPayment,
+		Currency:                "CNY",
+		OriginalAmount:          money.FromDecimal(decimal.NewFromInt(total)),
+		DiscountAmount:          money.FromDecimal(decimal.Zero),
+		PromotionDiscountAmount: money.FromDecimal(decimal.Zero),
+		TotalAmount:             money.FromDecimal(decimal.NewFromInt(total)),
+		WalletPaidAmount:        money.FromDecimal(decimal.Zero),
+		OnlinePaidAmount:        money.FromDecimal(decimal.NewFromInt(total)),
+		RefundedAmount:          money.FromDecimal(decimal.Zero),
+		CreatedAt:               now,
+		UpdatedAt:               now,
+	}
+	if err := db.Create(order).Error; err != nil {
+		t.Fatalf("create order failed: %v", err)
+	}
+
+	account := &walletdomain.Account{
+		UserID:    user.ID,
+		Balance:   money.FromDecimal(decimal.NewFromInt(balance)),
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	if err := db.Create(account).Error; err != nil {
+		t.Fatalf("create wallet account failed: %v", err)
+	}
+	return user, order
+}
+
+// TestCreatePaymentWalletOnlyWithInsufficientBalanceReportsInsufficient
+// 无在线渠道兜底时，余额不足以覆盖订单总额必须报 ErrInsufficientBalance，
+// 不能落进 channel==nil 的 ErrPaymentInvalid 分支（历史上返回 payment invalid）。
+func TestCreatePaymentWalletOnlyWithInsufficientBalanceReportsInsufficient(t *testing.T) {
+	for i, tc := range []struct {
+		name    string
+		balance int64
+	}{
+		{name: "余额为0", balance: 0},
+		{name: "余额小于订单总额", balance: 30},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, db := setupPaymentServiceWalletTest(t)
+			orderNo := "DJINSUFF" + string(rune('A'+i)) + "001"
+			user, order := seedWalletPaymentOrder(t, db, orderNo, "insuff-"+orderNo+"@example.com", 50, tc.balance)
+
+			_, err := svc.CreatePayment(CreatePaymentInput{
+				OrderID:    order.ID,
+				ChannelID:  0, // 无在线渠道兜底 → 余额必须全额覆盖
+				UseBalance: true,
+			})
+			if err == nil {
+				t.Fatalf("期望余额不足错误，实际成功")
+			}
+			if !errors.Is(err, walletcontract.ErrInsufficientBalance) {
+				t.Fatalf("期望 ErrInsufficientBalance，实际 %v", err)
+			}
+			if errors.Is(err, ErrPaymentInvalid) {
+				t.Fatalf("错误被归为 ErrPaymentInvalid：下游无法区分余额不足与支付无效")
+			}
+
+			// 失败时不得扣款，余额与钱包流水保持不变。
+			var account walletdomain.Account
+			if err := db.First(&account, "user_id = ?", user.ID).Error; err != nil {
+				t.Fatalf("read wallet account failed: %v", err)
+			}
+			if !account.Balance.Decimal.Equal(decimal.NewFromInt(tc.balance)) {
+				t.Fatalf("失败后余额被改动：期望 %d，实际 %s", tc.balance, account.Balance.Decimal)
+			}
+			var txnCount int64
+			db.Model(&walletdomain.Transaction{}).Where("user_id = ?", user.ID).Count(&txnCount)
+			if txnCount != 0 {
+				t.Fatalf("失败后仍产生了 %d 条钱包流水", txnCount)
+			}
+		})
+	}
+}
+
+// TestCreatePaymentWalletWithChannelKeepsPartialDeduction
+// 有在线渠道兜底时，保留「余额部分抵扣 + 差额在线支付」的既有语义，
+// 不能因为 RequireFullAmount 引入而误报余额不足。
+func TestCreatePaymentWalletWithChannelKeepsPartialDeduction(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	user, order := seedWalletPaymentOrder(t, db, "DJPARTIAL001", "partial@example.com", 50, 30)
+
+	channel := &paymentdomain.PaymentChannel{
+		Name: "部分抵扣测试渠道", ProviderType: constants.PaymentProviderOfficial,
+		ChannelType: constants.PaymentChannelTypeWechat, InteractionMode: constants.PaymentInteractionQR,
+		FeeRate: money.FromDecimal(decimal.Zero), IsActive: true,
+		ConfigJSON: jsonmap.JSON{
+			"notify_url": "https://api.example.com/api/v1/payments/callback",
+		},
+	}
+	if err := db.Create(channel).Error; err != nil {
+		t.Fatalf("create channel failed: %v", err)
+	}
+	registerTestGateway(t, svc, constants.PaymentProviderOfficial, constants.PaymentChannelTypeWechat, emptyProviderRefProvider{})
+
+	_, err := svc.CreatePayment(CreatePaymentInput{
+		OrderID:    order.ID,
+		ChannelID:  channel.ID,
+		UseBalance: true,
+	})
+	if err != nil {
+		t.Fatalf("部分抵扣场景不应报错：%v", err)
+	}
+
+	var account walletdomain.Account
+	if err := db.First(&account, "user_id = ?", user.ID).Error; err != nil {
+		t.Fatalf("read wallet account failed: %v", err)
+	}
+	if !account.Balance.Decimal.Equal(decimal.Zero) {
+		t.Fatalf("期望余额被扣 30 后归零，实际 %s", account.Balance.Decimal)
+	}
+}
+
+// TestCreatePaymentWalletOnlySufficientBalanceSucceeds
+// 余额充足时余额支付必须正常成功，确认新分支不会误伤。
+func TestCreatePaymentWalletOnlySufficientBalanceSucceeds(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	user, order := seedWalletPaymentOrder(t, db, "DJSUFFICIENT001", "sufficient@example.com", 50, 100)
+
+	result, err := svc.CreatePayment(CreatePaymentInput{
+		OrderID:    order.ID,
+		ChannelID:  0,
+		UseBalance: true,
+	})
+	if err != nil {
+		t.Fatalf("余额充足时应成功：%v", err)
+	}
+	if result == nil || !result.OrderPaid {
+		t.Fatalf("期望订单已支付，实际 %+v", result)
+	}
+
+	var account walletdomain.Account
+	if err := db.First(&account, "user_id = ?", user.ID).Error; err != nil {
+		t.Fatalf("read wallet account failed: %v", err)
+	}
+	if !account.Balance.Decimal.Equal(decimal.NewFromInt(50)) {
+		t.Fatalf("期望余额被扣 50 后剩 50，实际 %s", account.Balance.Decimal)
+	}
+}
+
+// TestConcurrentCreatePaymentForSameOrderChannelCallsGatewayOnce
+// 同一订单同一渠道并发创建支付时，网关侧最多只能收到一次建单请求。
+// 回归背景：复用既有支付单要求它已带上网关返回的 pay_url/qr_code，
+// 而这些字段只有在网关调用返回后才写入；没有互斥时并发请求会各自向网关建单。
+func TestConcurrentCreatePaymentForSameOrderChannelCallsGatewayOnce(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	now := time.Now()
+
+	user := &userdomain.User{
+		Email: "concurrent@example.com", PasswordHash: "hash", Status: constants.UserStatusActive,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+
+	channel := &paymentdomain.PaymentChannel{
+		Name: "Concurrent Gateway", ProviderType: constants.PaymentProviderOfficial,
+		ChannelType:     constants.PaymentChannelTypeWechat,
+		InteractionMode: constants.PaymentInteractionQR,
+		FeeRate:         money.FromDecimal(decimal.Zero), FixedFee: money.FromDecimal(decimal.Zero),
+		ConfigJSON: jsonmap.JSON{}, IsActive: true, CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(channel).Error; err != nil {
+		t.Fatalf("create payment channel failed: %v", err)
+	}
+
+	var gatewayMu sync.Mutex
+	gatewayCalls := 0
+	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{onCreate: func(paymentcontract.GatewayCreateInput) {
+		gatewayMu.Lock()
+		gatewayCalls++
+		gatewayMu.Unlock()
+	}})
+
+	order := createUnderpaidOrder(t, db, "DJCONCURRENT001", user.ID, 10)
+
+	const workers = 5
+	results := make([]*CreatePaymentResult, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			results[idx], errs[idx] = svc.CreatePayment(CreatePaymentInput{
+				OrderID: order.ID, ChannelID: channel.ID, Context: context.Background(),
+			})
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	gatewayMu.Lock()
+	calls := gatewayCalls
+	gatewayMu.Unlock()
+	if calls != 1 {
+		t.Fatalf("gateway create calls = %d, want exactly 1", calls)
+	}
+
+	var paymentCount int64
+	if err := db.Model(&paymentdomain.Payment{}).Where("order_id = ?", order.ID).Count(&paymentCount).Error; err != nil {
+		t.Fatalf("count payments failed: %v", err)
+	}
+	if paymentCount != 1 {
+		t.Fatalf("persisted payments for order = %d, want 1", paymentCount)
+	}
+
+	for i := 0; i < workers; i++ {
+		if errs[i] != nil {
+			t.Fatalf("worker %d returned error: %v", i, errs[i])
+		}
+		if results[i] == nil || results[i].Payment == nil {
+			t.Fatalf("worker %d returned no payment: %+v", i, results[i])
+		}
 	}
 }

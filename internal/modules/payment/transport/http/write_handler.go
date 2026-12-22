@@ -34,6 +34,7 @@ var (
 	ErrPaymentChannelNotAllowedForProduct  = errors.New("payment channel not allowed for product")
 	ErrPaymentChannelNotAllowedForRecharge = errors.New("payment channel not allowed for wallet recharge")
 	ErrWalletOnlyPaymentRequired           = errors.New("wallet only payment required")
+	ErrWalletPaymentNotAllowed             = errors.New("wallet balance payment not allowed for this user")
 	ErrPaymentStatusInvalid                = errors.New("payment status invalid")
 	ErrPaymentAmountMismatch               = errors.New("payment amount mismatch")
 )
@@ -349,6 +350,7 @@ var paymentCreateErrorRules = concatMappedErrors(
 		{target: ErrPaymentChannelNotAllowedForProduct, code: response.CodeBadRequest, key: "error.payment_channel_not_allowed_for_product"},
 		{target: ErrPaymentChannelNotAllowedForRecharge, code: response.CodeBadRequest, key: "error.payment_channel_not_allowed_for_recharge"},
 		{target: ErrWalletOnlyPaymentRequired, code: response.CodeBadRequest, key: "error.wallet_only_payment_required"},
+		{target: ErrWalletPaymentNotAllowed, code: response.CodeForbidden, key: "error.wallet_payment_not_allowed"},
 	},
 )
 

@@ -71,6 +71,23 @@ func (s *ManagementService) GetUserManagementSnapshot(userID uint) (*resellerdom
 	return profile, domains, canApply, nil
 }
 
+// IsWalletEligible 判断用户是否具备钱包余额充值资格。
+// 仅已审核通过（active）的分销代理可以自助充值余额并用于进货；
+// 普通用户与游客只支持链上支付，余额需要由后台人工调整。
+func (s *ManagementService) IsWalletEligible(userID uint) (bool, error) {
+	if s == nil || s.store == nil || userID == 0 {
+		return false, nil
+	}
+	profile, err := s.store.GetProfileByUserID(userID)
+	if err != nil {
+		return false, err
+	}
+	if profile == nil {
+		return false, nil
+	}
+	return profile.Status == resellerdomain.ProfileStatusActive, nil
+}
+
 // Matches the precision of the decimal(10,2) profile column.
 var defaultMarkupFormat = regexp.MustCompile(`^[0-9]{1,8}(\.[0-9]{1,2})?$`)
 

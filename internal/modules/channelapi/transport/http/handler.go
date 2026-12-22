@@ -60,6 +60,7 @@ var (
 	ErrPaymentGatewayResponseInvalid = errors.New("payment gateway response invalid")
 	ErrPaymentCurrencyMismatch       = errors.New("payment currency mismatch")
 	ErrWalletOnlyPaymentRequired     = errors.New("wallet only payment required")
+	ErrWalletPaymentNotAllowed       = errors.New("wallet balance payment not allowed for this user")
 )
 
 type TelegramIdentityInput struct {

@@ -185,12 +185,20 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 			logger.Warnw("upstream_cancel_unpaid_order_failed", "order_id", order.ID, "error", cancelErr)
 		}
 		// 钱包余额不足或支付失败，返回 200 + ok:false 让 A 站正确解析错误码
+		errorCode := "payment_failed"
+		switch {
+		case errors.Is(payErr, ErrWalletPaymentNotAllowed):
+			// 资格不足（未建分销子站）与余额不足要分开报，否则下游会误判成"多充值点就行"。
+			errorCode = "wallet_payment_not_allowed"
+		case errors.Is(payErr, ErrWalletInsufficient):
+			errorCode = "insufficient_balance"
+		}
 		c.JSON(http.StatusOK, gin.H{
 			"ok":            false,
 			"order_id":      order.ID,
 			"order_no":      order.OrderNo,
 			"status":        constants.OrderStatusCanceled,
-			"error_code":    "payment_failed",
+			"error_code":    errorCode,
 			"error_message": fmt.Sprintf("wallet payment failed: %s", payErr.Error()),
 		})
 		return
@@ -355,6 +363,8 @@ func mapOrderErrorToResponse(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrWalletInsufficient):
 		errorResponse(c, http.StatusPaymentRequired, "insufficient_balance", "wallet balance is insufficient")
+	case errors.Is(err, ErrWalletPaymentNotAllowed):
+		errorResponse(c, http.StatusForbidden, "wallet_payment_not_allowed", "wallet balance payment is only available to resellers")
 	case errors.Is(err, ErrStockInsufficient):
 		errorResponse(c, http.StatusConflict, "insufficient_stock", "product stock is insufficient")
 	case errors.Is(err, ErrProductUnavailable):

@@ -39,6 +39,11 @@ func (s *Service) ApplyOrderBalance(tx walletcontract.Transaction, input walletc
 		return money.Amount{}, err
 	}
 	available := account.Balance.Decimal.Round(2)
+	// 要求余额全额覆盖订单总额时，余额不足必须显式报错，不能静默少扣：
+	// 调用方要靠这个错误区分"余额不足"与"无资格使用余额支付"。
+	if input.RequireFullAmount && available.LessThan(total) {
+		return money.Amount{}, walletcontract.ErrInsufficientBalance
+	}
 	if available.LessThanOrEqual(decimal.Zero) {
 		return money.FromDecimal(decimal.Zero), nil
 	}

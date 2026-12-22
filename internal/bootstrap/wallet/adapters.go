@@ -150,6 +150,7 @@ func mapWalletTransportError(err error) error {
 		{paymentapp.ErrPaymentCurrencyMismatch, wallettransport.ErrPaymentCurrencyMismatch},
 		{paymentapp.ErrPaymentChannelNotAllowedForProduct, wallettransport.ErrPaymentChannelNotAllowedProduct},
 		{paymentapp.ErrPaymentChannelNotAllowedForRecharge, wallettransport.ErrPaymentChannelNotAllowedRecharge},
+		{paymentapp.ErrWalletRechargeNotAllowed, wallettransport.ErrWalletRechargeNotAllowed},
 		{walletcontract.ErrOnlyPaymentRequired, wallettransport.ErrWalletOnlyPaymentRequired},
 		{paymentapp.ErrPaymentStatusInvalid, wallettransport.ErrPaymentStatusInvalid},
 		{paymentapp.ErrPaymentAmountMismatch, wallettransport.ErrPaymentAmountMismatch},

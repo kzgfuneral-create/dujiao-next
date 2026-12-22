@@ -2,6 +2,7 @@ package container
 
 import (
 	"github.com/dujiao-next/internal/authz"
+	walletrecharge "github.com/dujiao-next/internal/bootstrap/walletrecharge"
 	"github.com/dujiao-next/internal/config"
 	adproxyapp "github.com/dujiao-next/internal/modules/adproxy/application"
 	affiliateapp "github.com/dujiao-next/internal/modules/affiliate/application"
@@ -160,6 +161,7 @@ type Container struct {
 	SitemapService                *sitemapapp.Service
 	CartService                   *cartapp.Service
 	WalletService                 *walletapp.Service
+	WalletEligibility             *walletrecharge.Eligibility
 	OrderRefundService            *orderrefund.Service
 	OrderService                  *orderapp.OrderService
 	FulfillmentService            *fulfillmentapp.Service

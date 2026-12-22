@@ -83,6 +83,7 @@ var channelPaymentCreateErrorRules = []mappedChannelError{
 	channelErrorRule(ErrPaymentGatewayResponseInvalid, http.StatusBadRequest, response.CodeBadRequest, "payment_create_failed", "error.payment_gateway_response_invalid"),
 	channelErrorRule(ErrPaymentCurrencyMismatch, http.StatusBadRequest, response.CodeBadRequest, "payment_create_failed", "error.payment_currency_mismatch"),
 	channelErrorRule(ErrWalletOnlyPaymentRequired, http.StatusBadRequest, response.CodeBadRequest, "wallet_only_payment_required", "error.wallet_only_payment_required"),
+	channelErrorRule(ErrWalletPaymentNotAllowed, http.StatusForbidden, response.CodeForbidden, "wallet_payment_not_allowed", "error.wallet_payment_not_allowed"),
 }
 
 func respondChannelSuccess(c *gin.Context, data interface{}) {

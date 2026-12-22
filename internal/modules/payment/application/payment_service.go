@@ -2,6 +2,10 @@ package application
 
 import (
 	"errors"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/logger"
@@ -40,6 +44,8 @@ var (
 	ErrPaymentGatewayResponseInvalid       = errors.New("payment gateway response invalid")
 	ErrPaymentChannelNotAllowedForProduct  = errors.New("payment channel not allowed for product")
 	ErrPaymentChannelNotAllowedForRecharge = errors.New("payment channel not allowed for wallet recharge")
+	ErrWalletRechargeNotAllowed            = errors.New("wallet recharge not allowed for this user")
+	ErrWalletPaymentNotAllowed             = errors.New("wallet balance payment not allowed for this user")
 	ErrProductFetchFailed                  = errors.New("product fetch failed")
 	ErrQueueUnavailable                    = errors.New("queue unavailable")
 	ErrPaymentUnderpaidCredited            = errors.New("payment underpaid already credited to wallet")
@@ -68,6 +74,80 @@ type PaymentService struct {
 	memberLevelSvc          MemberLevelProgressor
 	paymentProviderRegistry paymentcontract.GatewayRegistry
 	resellerAccounting      resellerAccountingTransactions
+	walletEligibility       resellercontract.WalletEligibility
+	paymentScopeMu          sync.Mutex
+	paymentScopes           map[string]*paymentCreateScope
+}
+
+// paymentCreateScope 是「同一订单 + 同一渠道」支付创建流程的串行化作用域。
+// 复用既有支付单的前提是它已经带上网关返回的 pay_url/qr_code，
+// 而这些字段只有在网关调用返回之后才会写入；因此互斥必须覆盖到网关调用返回，
+// 只锁数据库事务不足以避免并发请求重复向网关建单。
+//
+// 该锁必须是可重入的：网关回调内部可能重入同一个订单同一渠道的支付创建流程，
+// 不可重入的互斥会在这种路径上自锁死。
+type paymentCreateScope struct {
+	cond  *sync.Cond
+	owner uint64
+	depth int
+	refs  int
+}
+
+// lockPaymentCreateScope 串行化同一订单同一渠道的支付创建流程，返回释放函数。
+// 同一 goroutine 重入时直接放行（可重入），不同 goroutine 之间保持串行。
+func (s *PaymentService) lockPaymentCreateScope(orderID, channelID uint) func() {
+	key := strconv.FormatUint(uint64(orderID), 10) + ":" + strconv.FormatUint(uint64(channelID), 10)
+	gid := currentGoroutineID()
+
+	s.paymentScopeMu.Lock()
+	if s.paymentScopes == nil {
+		s.paymentScopes = make(map[string]*paymentCreateScope)
+	}
+	scope, ok := s.paymentScopes[key]
+	if !ok {
+		scope = &paymentCreateScope{cond: sync.NewCond(&s.paymentScopeMu)}
+		s.paymentScopes[key] = scope
+	}
+	scope.refs++
+	for scope.owner != 0 && scope.owner != gid {
+		scope.cond.Wait()
+	}
+	if scope.owner == 0 {
+		scope.owner = gid
+	}
+	scope.depth++
+	s.paymentScopeMu.Unlock()
+
+	return func() {
+		s.paymentScopeMu.Lock()
+		scope.depth--
+		if scope.depth <= 0 {
+			scope.owner = 0
+			scope.depth = 0
+			scope.cond.Broadcast()
+		}
+		scope.refs--
+		if scope.refs <= 0 {
+			delete(s.paymentScopes, key)
+		}
+		s.paymentScopeMu.Unlock()
+	}
+}
+
+// currentGoroutineID 返回当前 goroutine 的标识，用于实现可重入的互斥。
+// Go 运行时未导出 goroutine ID，这里从 goroutine 栈头部解析。
+func currentGoroutineID() uint64 {
+	var buf [64]byte
+	n := runtime.Stack(buf[:], false)
+	fields := strings.Fields(string(buf[:n]))
+	if len(fields) < 2 || fields[0] != "goroutine" {
+		return 0
+	}
+	id, err := strconv.ParseUint(fields[1], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 type MemberLevelProgressor interface {
@@ -127,6 +207,9 @@ type PaymentServiceOptions struct {
 	NotificationService     notificationcontract.NotificationEnqueuer
 	PaymentProviderRegistry paymentcontract.GatewayRegistry
 	ResellerAccounting      resellerAccountingTransactions
+	// WalletEligibility 判定用户是否可自助充值钱包余额。
+	// 平台规则：余额充值仅对分销代理开放，普通用户与游客只支持链上支付。
+	WalletEligibility resellercontract.WalletEligibility
 }
 
 // NewPaymentService 创建支付服务
@@ -149,6 +232,7 @@ func NewPaymentService(opts PaymentServiceOptions) *PaymentService {
 		notificationSvc:         opts.NotificationService,
 		paymentProviderRegistry: opts.PaymentProviderRegistry,
 		resellerAccounting:      opts.ResellerAccounting,
+		walletEligibility:       opts.WalletEligibility,
 	}
 }
 

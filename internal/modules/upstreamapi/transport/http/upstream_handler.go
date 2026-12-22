@@ -37,15 +37,16 @@ const (
 )
 
 var (
-	ErrProductNotFound       = errors.New("product not found")
-	ErrOrderNotFound         = errors.New("order not found")
-	ErrOrderCancelNotAllowed = errors.New("order cancel not allowed")
-	ErrWalletInsufficient    = errors.New("wallet insufficient balance")
-	ErrStockInsufficient     = errors.New("stock insufficient")
-	ErrProductUnavailable    = errors.New("product unavailable")
-	ErrSKUUnavailable        = errors.New("sku unavailable")
-	ErrInvalidOrderItem      = errors.New("invalid order item")
-	ErrManualFormInvalid     = errors.New("manual form invalid")
+	ErrProductNotFound         = errors.New("product not found")
+	ErrOrderNotFound           = errors.New("order not found")
+	ErrOrderCancelNotAllowed   = errors.New("order cancel not allowed")
+	ErrWalletInsufficient      = errors.New("wallet insufficient balance")
+	ErrWalletPaymentNotAllowed = errors.New("wallet balance payment not allowed for this user")
+	ErrStockInsufficient       = errors.New("stock insufficient")
+	ErrProductUnavailable      = errors.New("product unavailable")
+	ErrSKUUnavailable          = errors.New("sku unavailable")
+	ErrInvalidOrderItem        = errors.New("invalid order item")
+	ErrManualFormInvalid       = errors.New("manual form invalid")
 )
 
 type CreateOrderItem struct {
