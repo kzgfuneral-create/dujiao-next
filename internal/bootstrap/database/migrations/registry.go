@@ -13,6 +13,7 @@ import (
 	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
 	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	facetdomain "github.com/dujiao-next/internal/modules/catalog/product/facet/domain"
 	channelclientdomain "github.com/dujiao-next/internal/modules/channelclient/domain"
 	contentdomain "github.com/dujiao-next/internal/modules/content/domain"
 	coupondomain "github.com/dujiao-next/internal/modules/coupon/domain"
@@ -80,6 +81,9 @@ func AutoMigrate() error {
 		&categorydomain.Category{},
 		&productdomain.Product{},
 		&productdomain.ProductSKU{},
+		&facetdomain.Facet{},
+		&facetdomain.FacetValue{},
+		&facetdomain.ProductFacetValue{},
 		&contentdomain.Post{},
 		&contentdomain.PostProduct{},
 		&contentdomain.PostCategory{},
@@ -140,6 +144,9 @@ func AutoMigrate() error {
 		return err
 	}
 	if err := ensureProductAffiliateRateMigration(); err != nil {
+		return err
+	}
+	if err := ensureFacetSeedMigration(); err != nil {
 		return err
 	}
 	if err := ensureCartForeignKeyConstraints(); err != nil {

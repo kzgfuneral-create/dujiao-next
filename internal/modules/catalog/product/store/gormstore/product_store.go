@@ -73,6 +73,16 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
 	if len(filter.ExcludeProductIDs) > 0 {
 		query = query.Where("products.id NOT IN ?", filter.ExcludeProductIDs)
 	}
+	// 维度筛选：每组取值内部 OR，组与组之间 AND。
+	for _, group := range filter.FacetValueGroups {
+		if len(group) == 0 {
+			continue
+		}
+		query = query.Where(
+			"EXISTS (SELECT 1 FROM product_facet_values pfv WHERE pfv.product_id = products.id AND pfv.facet_value_id IN ?)",
+			group,
+		)
+	}
 	if fulfillmentType := strings.TrimSpace(filter.FulfillmentType); fulfillmentType != "" {
 		query = query.Where("fulfillment_type = ?", fulfillmentType)
 	}

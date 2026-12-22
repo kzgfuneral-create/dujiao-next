@@ -109,6 +109,7 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		ContentJSON:          jsonmap.JSON(input.ContentJSON),
 		InstructionsJSON:     jsonmap.JSON(input.InstructionsJSON),
 		ManualFormSchemaJSON: jsonmap.JSON{},
+		ProductInfoJSON:      jsonmap.JSON(input.ProductInfoJSON),
 		PriceAmount:          money.FromDecimal(priceAmount),
 		CostPriceAmount:      money.FromDecimal(costPriceAmount),
 		WholesalePrices:      productdomain.WholesalePriceTiers{},
@@ -164,6 +165,13 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 			}
 			product.WholesalePrices = wholesalePrices
 			if err := productRepo.QuickUpdate(strconv.FormatUint(uint64(product.ID), 10), map[string]interface{}{"wholesale_prices": wholesalePrices}); err != nil {
+				return err
+			}
+		}
+		if input.FacetValueIDs != nil {
+			// 关联写入必须和商品写入落在同一事务里：否则筛选关联与商品行会出现
+			// 两段提交，失败时留下悬空关联。
+			if err := s.replaceFacetValues(s.facetRepository(repositories.Facets), product.ID, *input.FacetValueIDs); err != nil {
 				return err
 			}
 		}

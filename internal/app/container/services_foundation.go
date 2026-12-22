@@ -142,8 +142,10 @@ func (c *Container) initIdentityAndCatalogServices() {
 		ProductMappings:   c.ProductMappingRepo,
 		Orders:            c.OrderStore,
 		PaymentChannels:   c.PaymentChannelStore,
+		Facets:            c.FacetRepo,
 	})
 	c.ProductReadService = productServices.Read
 	c.ProductAdminService = productServices.Admin
 	c.ProductWriteService = productServices.Write
+	c.FacetService = productServices.Facet
 }

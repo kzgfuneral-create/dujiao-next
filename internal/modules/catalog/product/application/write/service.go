@@ -43,11 +43,24 @@ type CardSecretStockRepository interface {
 	CountByProduct(productID, skuID uint) (int64, int64, int64, error)
 }
 
+// ProductFacetValueRepository 是商品与筛选取值关联的写入端口。
+//
+// 语义：全量替换。传空列表 = 清空所有关联；不传（nil）= 保持原值。
+type ProductFacetValueRepository interface {
+	// ValidateFacetValueIDs 校验筛选取值 ID 是否都存在，返回去重后的有效 ID 列表。
+	ValidateFacetValueIDs(valueIDs []uint) ([]uint, error)
+	// ReplaceProductValues 全量替换商品挂的筛选取值。
+	ReplaceProductValues(productID uint, valueIDs []uint) error
+}
+
 // TransactionRepositories 是一次商品写事务内绑定的仓储集合。
 type TransactionRepositories struct {
 	Products    ProductRepository
 	SKUs        SKURepository
 	CardSecrets CardSecretStockRepository
+	// Facets 是筛选取值关联的写入端口，绑定到同一事务。
+	// 为 nil 时写入用例退回应用服务上绑定的默认端口（不在事务内）。
+	Facets ProductFacetValueRepository
 }
 
 // UnitOfWork 隐藏具体数据库和事务对象，不向 Application 暴露 GORM。
@@ -61,6 +74,7 @@ type Options struct {
 	SKUs            SKURepository
 	Categories      CategoryRepository
 	PaymentChannels PaymentChannelStoresitory
+	Facets          ProductFacetValueRepository
 	Transactions    UnitOfWork
 }
 
@@ -70,6 +84,7 @@ type WriteService struct {
 	skus            SKURepository
 	categories      CategoryRepository
 	paymentChannels PaymentChannelStoresitory
+	facets          ProductFacetValueRepository
 	transactions    UnitOfWork
 }
 
@@ -80,6 +95,7 @@ func NewWriteService(options Options) *WriteService {
 		skus:            options.SKUs,
 		categories:      options.Categories,
 		paymentChannels: options.PaymentChannels,
+		facets:          options.Facets,
 		transactions:    options.Transactions,
 	}
 }
@@ -113,8 +129,15 @@ type CreateProductInput struct {
 	AffiliateRatePercent *money.Amount
 	// AffiliateRatePercentSet 表示请求是否携带了 AffiliateRatePercent 字段（含显式 null）。
 	AffiliateRatePercentSet bool
-	IsActive                *bool
-	SortOrder               int
+	// ProductInfoJSON 是商品信息（多语言对象）。nil 表示未携带字段（更新时保持原值）。
+	ProductInfoJSON map[string]interface{}
+	// ProductInfoSet 表示请求是否携带了 product_info 字段。
+	ProductInfoSet bool
+	// FacetValueIDs 是关联的筛选取值 ID。nil 表示未携带字段（保持原值）；
+	// 非 nil（含空数组）表示全量替换。
+	FacetValueIDs *[]uint
+	IsActive      *bool
+	SortOrder     int
 }
 
 // ProductSKUInput 描述商品 SKU 的完整写入值。
@@ -134,6 +157,18 @@ type ProductSKUInput struct {
 	AffiliateRatePercentSet bool
 	IsActive                *bool
 	SortOrder               int
+}
+
+// facetRepository 选择本次写入要用的筛选取值端口。
+//
+// 事务内绑定的端口优先：它和商品写入共享同一个数据库事务，避免关联行与商品行
+// 分两段提交。事务内没有绑定端口时（例如调用方没有装配筛选模块），退回应用服务
+// 上的默认端口。
+func (s *WriteService) facetRepository(transactional ProductFacetValueRepository) ProductFacetValueRepository {
+	if transactional != nil {
+		return transactional
+	}
+	return s.facets
 }
 
 func (s *WriteService) filterAvailablePaymentChannelIDs(ids []uint) ([]uint, error) {

@@ -81,6 +81,7 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 		Title:                v.Product.TitleJSON,
 		Description:          v.Product.DescriptionJSON,
 		Content:              v.Product.ContentJSON,
+		ProductInfo:          v.Product.ProductInfoJSON,
 		PriceAmount:          v.Product.PriceAmount,
 		WholesalePrices:      productpresenter.WholesalePrices(v.Product.WholesalePrices),
 		Images:               v.Product.Images,

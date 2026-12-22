@@ -19,4 +19,6 @@ var (
 	ErrProductHasStock              = errors.New("product has stock")
 	ErrProductHasOrderRecord        = errors.New("product has order record")
 	ErrResellerProductNotListed     = errors.New("reseller product not listed")
+	// ErrProductFacetValueInvalid 表示提交的筛选取值 ID 不存在。
+	ErrProductFacetValueInvalid = errors.New("product facet value invalid")
 )

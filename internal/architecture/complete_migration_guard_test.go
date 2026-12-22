@@ -263,7 +263,8 @@ func TestDatabaseBootstrapIsSeparatedFromPlatformConnection(t *testing.T) {
 	assertFileDeclaresFunctions(t, filepath.Join(connectionRoot, "db.go"), []string{"InitDB"})
 	assertFileDeclaresFunctions(t, filepath.Join(migrationRoot, "registry.go"), []string{"AutoMigrate"})
 	assertDirectoryGoFileBudget(t, connectionRoot, 2)
-	assertDirectoryGoFileBudget(t, migrationRoot, 4)
+	// migrations 包现在额外持有筛选维度的幂等种子迁移文件与其测试。
+	assertDirectoryGoFileBudget(t, migrationRoot, 6)
 }
 
 func TestNoNewCompatibilityOrLegacyProductionFiles(t *testing.T) {

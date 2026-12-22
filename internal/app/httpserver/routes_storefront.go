@@ -11,6 +11,7 @@ import (
 	captchatransport "github.com/dujiao-next/internal/modules/captcha/transport/http"
 	carttransport "github.com/dujiao-next/internal/modules/cart/transport/http"
 	categoryhttp "github.com/dujiao-next/internal/modules/catalog/category/transport/http"
+	facethttp "github.com/dujiao-next/internal/modules/catalog/product/facet/transport/http"
 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
 	contenttransport "github.com/dujiao-next/internal/modules/content/transport/http"
 	giftcardtransport "github.com/dujiao-next/internal/modules/giftcard/transport/http"
@@ -34,6 +35,7 @@ func registerStorefrontRoutes(
 	publicContentHandler *contenttransport.PublicHandler,
 	publicCatalogHandler *producthttp.PublicHandler,
 	publicCategoryHandler *categoryhttp.PublicHandler,
+	publicCatalogFacetHandler *facethttp.PublicHandler,
 	userResellerHandler *resellertransport.UserHandler,
 	userResellerProductSettingHandler *resellertransport.UserProductSettingHandler,
 	userResellerFinanceHandler *resellertransport.UserFinanceHandler,
@@ -78,6 +80,7 @@ func registerStorefrontRoutes(
 		publicconfigtransport.RegisterPublicRoutes(public, publicConfigHandler)
 		producthttp.RegisterPublicRoutes(public, publicCatalogHandler)
 		categoryhttp.RegisterPublicRoutes(public, publicCategoryHandler)
+		facethttp.RegisterPublicRoutes(public, publicCatalogFacetHandler)
 		contenttransport.RegisterPublicRoutes(public, publicContentHandler)
 		captchatransport.RegisterPublicRoutes(public, captchatransport.NewPublicHandler(c.CaptchaService))
 		affiliatetransport.RegisterPublicRoutes(public, affiliateHandler)

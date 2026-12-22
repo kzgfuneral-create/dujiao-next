@@ -9,6 +9,7 @@ import (
 	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
 
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
+	facetcontract "github.com/dujiao-next/internal/modules/catalog/product/facet/contract"
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/i18n"
@@ -28,6 +29,7 @@ type ProductQueries interface {
 	ListAdmin(categoryID, search, fulfillmentType, stockStatus string, hasWholesalePrices, isActive *bool, lowStockThreshold int, page, pageSize int) ([]productdomain.Product, int64, error)
 	GetAdminByID(id string) (*productdomain.Product, error)
 	ApplyAutoStockCounts(products []productdomain.Product) error
+	AttachFacetValueIDs(products []productdomain.Product) error
 }
 
 // ProductWriter 是商品创建与完整更新用例。
@@ -137,6 +139,12 @@ func (h *AdminProductHandler) GetAdminProducts(c *gin.Context) {
 
 	h.applyUpstreamDisplayTypes(products)
 
+	// 后台列表带上 facet_value_ids，站长在列表里就能看归属。
+	if err := h.products.AttachFacetValueIDs(products); err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
+		return
+	}
+
 	pagination := response.BuildPagination(page, pageSize, total)
 	response.SuccessWithPage(c, products, pagination)
 }
@@ -188,6 +196,15 @@ func (h *AdminProductHandler) GetAdminProduct(c *gin.Context) {
 
 	h.applyUpstreamDisplayTypes(temp)
 	*product = temp[0]
+
+	// 后台详情带上 facet_value_ids（前端编辑弹窗需要回填已选取值）。
+	// 注意：AttachFacetValueIDs 原地改写切片元素，这里必须回写指针指向的商品。
+	detail := []productdomain.Product{*product}
+	if err := h.products.AttachFacetValueIDs(detail); err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
+		return
+	}
+	*product = detail[0]
 
 	response.Success(c, product)
 }
@@ -242,8 +259,14 @@ type CreateProductRequest struct {
 	// IsAffiliateEnabled 是已废弃的旧开关，仅在未携带 affiliate_rate_percent 时生效：
 	// 升级前打开、未刷新的后台页面和旧 API 脚本只会发它，直接忽略会让「关闭返利」静默失效。
 	IsAffiliateEnabled *bool `json:"is_affiliate_enabled"`
-	IsActive           *bool `json:"is_active"`
-	SortOrder          int   `json:"sort_order"`
+	// FacetValueIDs 是关联的筛选取值 ID：全量替换语义。
+	// 不传（nil）= 保持原值；传空数组 = 清空所有关联。
+	FacetValueIDs *[]uint `json:"facet_value_ids"`
+	// ProductInfo 是商品信息（多语言对象）：全量替换语义。
+	// 不传 = 保持原值。
+	ProductInfo json.RawMessage `json:"product_info"`
+	IsActive    *bool           `json:"is_active"`
+	SortOrder   int             `json:"sort_order"`
 }
 
 // optionalRate 解析可空的比例字段，区分「未携带」「显式 null」与具体数值。
@@ -314,6 +337,26 @@ func toProductSKUInputs(items []ProductSKURequest) ([]productwrite.ProductSKUInp
 	return result, nil
 }
 
+// parseOptionalProductInfo 解析可空的 product_info 字段，区分「未携带」与「显式携带」。
+//
+// 未携带时返回 set=false（更新时保持原值）；显式携带时返回解析后的多语言对象。
+func parseOptionalProductInfo(raw json.RawMessage) (map[string]interface{}, bool, error) {
+	if len(raw) == 0 {
+		return nil, false, nil
+	}
+	if strings.TrimSpace(string(raw)) == "null" {
+		return map[string]interface{}{}, true, nil
+	}
+	var value map[string]interface{}
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return nil, false, err
+	}
+	if value == nil {
+		value = map[string]interface{}{}
+	}
+	return value, true, nil
+}
+
 // toCreateProductInput 把请求体转换为写入用例输入。
 func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProductInput, error) {
 	rate, err := parseOptionalRate(req.AffiliateRatePercent)
@@ -329,6 +372,10 @@ func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProduct
 		}
 	}
 	skus, err := toProductSKUInputs(req.SKUs)
+	if err != nil {
+		return productwrite.CreateProductInput{}, err
+	}
+	productInfo, productInfoSet, err := parseOptionalProductInfo(req.ProductInfo)
 	if err != nil {
 		return productwrite.CreateProductInput{}, err
 	}
@@ -356,6 +403,9 @@ func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProduct
 		PaymentChannelIDs:       req.PaymentChannelIDs,
 		AffiliateRatePercent:    rate.amount,
 		AffiliateRatePercentSet: rate.set,
+		ProductInfoJSON:         productInfo,
+		ProductInfoSet:          productInfoSet,
+		FacetValueIDs:           req.FacetValueIDs,
 		IsActive:                req.IsActive,
 		SortOrder:               req.SortOrder,
 	}, nil
@@ -427,6 +477,10 @@ func (h *AdminProductHandler) CreateProduct(c *gin.Context) {
 		}
 		if errors.Is(err, productcontract.ErrProductSKUHasCardSecretStock) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.product_sku_has_card_secret_stock", nil)
+			return
+		}
+		if errors.Is(err, facetcontract.ErrValueNotFound) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.facet_invalid", nil)
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.product_create_failed", err)
@@ -508,6 +562,10 @@ func (h *AdminProductHandler) UpdateProduct(c *gin.Context) {
 		}
 		if errors.Is(err, productcontract.ErrProductSKUHasCardSecretStock) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.product_sku_has_card_secret_stock", nil)
+			return
+		}
+		if errors.Is(err, facetcontract.ErrValueNotFound) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.facet_invalid", nil)
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.product_update_failed", err)

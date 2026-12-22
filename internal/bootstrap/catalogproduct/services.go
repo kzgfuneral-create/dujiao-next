@@ -15,6 +15,9 @@ import (
 	productapplication "github.com/dujiao-next/internal/modules/catalog/product/application"
 	productadmin "github.com/dujiao-next/internal/modules/catalog/product/application/admin"
 	productwrite "github.com/dujiao-next/internal/modules/catalog/product/application/write"
+	facetapp "github.com/dujiao-next/internal/modules/catalog/product/facet/application"
+	facetcontract "github.com/dujiao-next/internal/modules/catalog/product/facet/contract"
+	facetdomain "github.com/dujiao-next/internal/modules/catalog/product/facet/domain"
 
 	"gorm.io/gorm"
 )
@@ -58,6 +61,14 @@ type OrderReader interface {
 	CountOrderItemsByProduct(productID uint) (int64, error)
 }
 
+// FacetStore 是筛选维度的读写端口：装配层同时把它交给查询与写入两侧。
+type FacetStore interface {
+	facetcontract.Repository
+	facetcontract.ProductValueRepository
+	// ValidateFacetValueIDs 校验筛选取值 ID 是否都存在，返回去重后的有效 ID 列表。
+	ValidateFacetValueIDs(valueIDs []uint) ([]uint, error)
+}
+
 // Dependencies 是 Product 三组应用用例的装配依赖。
 type Dependencies struct {
 	Products          ProductStore
@@ -71,6 +82,7 @@ type Dependencies struct {
 	ProductMappings   MappingStore
 	Orders            OrderReader
 	PaymentChannels   paymentcontract.ChannelStore
+	Facets            FacetStore
 }
 
 // Services 是 Product 查询、管理和写入用例的显式集合。
@@ -78,24 +90,28 @@ type Services struct {
 	Read  *productapplication.Service
 	Admin *productadmin.AdminService
 	Write *productwrite.WriteService
+	Facet *facetapp.Service
 }
 
 // productWriteUnitOfWork 将 Product Application 所需端口绑定到同一事务。
 type productWriteUnitOfWork struct {
-	products    ProductStore
-	skus        SKUStore
-	cardSecrets CardSecretStore
+	products      ProductStore
+	skus          SKUStore
+	cardSecrets   CardSecretStore
+	productFacets FacetStore
 }
 
 func newProductWriteUnitOfWork(
 	products ProductStore,
 	skus SKUStore,
 	cardSecrets CardSecretStore,
+	productFacets FacetStore,
 ) productwrite.UnitOfWork {
 	return &productWriteUnitOfWork{
-		products:    products,
-		skus:        skus,
-		cardSecrets: cardSecrets,
+		products:      products,
+		skus:          skus,
+		cardSecrets:   cardSecrets,
+		productFacets: productFacets,
 	}
 }
 
@@ -115,10 +131,17 @@ func (unit *productWriteUnitOfWork) WithinTransaction(fn func(repositories produ
 		if unit.cardSecrets != nil {
 			cardSecrets = unit.cardSecrets.BindTx(tx)
 		}
+		// 筛选关联必须和商品写入共享同一事务：否则关联行与商品行会分两段提交，
+		// 中途失败时留下悬空关联。
+		var productFacets productwrite.ProductFacetValueRepository
+		if unit.productFacets != nil {
+			productFacets = bindFacetWriteTx(unit.productFacets, tx)
+		}
 		return fn(productwrite.TransactionRepositories{
 			Products:    unit.products.BindTx(tx),
 			SKUs:        skus,
 			CardSecrets: cardSecrets,
+			Facets:      productFacets,
 		})
 	})
 }
@@ -133,6 +156,7 @@ type productAdminUnitOfWork struct {
 	userPrices        memberLevelPriceCleaner
 	carts             *cartgormstore.Store
 	productMappings   MappingStore
+	productFacets     FacetStore
 }
 
 func newProductAdminUnitOfWork(
@@ -144,6 +168,7 @@ func newProductAdminUnitOfWork(
 	userPrices memberLevelPriceCleaner,
 	carts *cartgormstore.Store,
 	productMappings MappingStore,
+	productFacets FacetStore,
 ) productadmin.UnitOfWork {
 	return &productAdminUnitOfWork{
 		products:          products,
@@ -154,6 +179,7 @@ func newProductAdminUnitOfWork(
 		userPrices:        userPrices,
 		carts:             carts,
 		productMappings:   productMappings,
+		productFacets:     productFacets,
 	}
 }
 
@@ -166,14 +192,15 @@ func (unit *productAdminUnitOfWork) WithinTransaction(fn func(productadmin.Delet
 	}
 	return unit.products.Transaction(func(tx *gorm.DB) error {
 		return fn(productadmin.DeleteRepositories{
-			Products:          unit.products.BindTx(tx),
-			CardSecrets:       unit.cardSecrets.BindTx(tx),
-			CardSecretBatches: unit.cardSecretBatches.BindTx(tx),
-			SKUs:              unit.productSKUs.BindTx(tx),
-			MemberLevelPrices: priceDeleteAdapter{tx: tx, cleaner: unit.memberLevelPrices},
-			UserPrices:        priceDeleteAdapter{tx: tx, cleaner: unit.userPrices},
-			Carts:             unit.carts.WithTx(tx),
-			ProductMappings:   bindMappingDeleteTx(unit.productMappings, tx),
+			Products:           unit.products.BindTx(tx),
+			CardSecrets:        unit.cardSecrets.BindTx(tx),
+			CardSecretBatches:  unit.cardSecretBatches.BindTx(tx),
+			SKUs:               unit.productSKUs.BindTx(tx),
+			MemberLevelPrices:  priceDeleteAdapter{tx: tx, cleaner: unit.memberLevelPrices},
+			UserPrices:         priceDeleteAdapter{tx: tx, cleaner: unit.userPrices},
+			Carts:              unit.carts.WithTx(tx),
+			ProductMappings:    bindMappingDeleteTx(unit.productMappings, tx),
+			ProductFacetValues: bindFacetValueDeleteTx(unit.productFacets, tx),
 		})
 	})
 }
@@ -183,6 +210,64 @@ func bindMappingDeleteTx(repo MappingStore, tx *gorm.DB) productadmin.ProductMap
 		return nil
 	}
 	return repo.BindTx(tx)
+}
+
+// bindFacetWriteTx 把筛选关联写入端口绑定到调用方事务。
+//
+// 绑定后 ReplaceProductValues 复用外层事务，不会再开嵌套事务
+// （嵌套事务在 SQLite 上会与外层写锁互相等待）。
+func bindFacetWriteTx(repo FacetStore, tx *gorm.DB) productwrite.ProductFacetValueRepository {
+	if repo == nil {
+		return nil
+	}
+	return facetWriteTxAdapter{tx: tx, repo: repo}
+}
+
+// facetWriteTxAdapter 在事务内读写商品的筛选取值关联。
+type facetWriteTxAdapter struct {
+	tx   *gorm.DB
+	repo FacetStore
+}
+
+func (adapter facetWriteTxAdapter) ValidateFacetValueIDs(valueIDs []uint) ([]uint, error) {
+	return adapter.repo.ValidateFacetValueIDs(valueIDs)
+}
+
+func (adapter facetWriteTxAdapter) ReplaceProductValues(productID uint, valueIDs []uint) error {
+	// 复用事务内的库句柄：直接删+插，不再开新事务。
+	if err := adapter.tx.Where("product_id = ?", productID).
+		Delete(&facetdomain.ProductFacetValue{}).Error; err != nil {
+		return err
+	}
+	if len(valueIDs) == 0 {
+		return nil
+	}
+	rows := make([]facetdomain.ProductFacetValue, 0, len(valueIDs))
+	for _, valueID := range valueIDs {
+		rows = append(rows, facetdomain.ProductFacetValue{
+			ProductID:    productID,
+			FacetValueID: valueID,
+		})
+	}
+	return adapter.tx.Create(&rows).Error
+}
+
+// bindFacetValueDeleteTx 把筛选关联清理适配成商品级联删除所需的窄端口。
+func bindFacetValueDeleteTx(repo FacetStore, tx *gorm.DB) productadmin.ProductFacetValueDeleteRepository {
+	if repo == nil {
+		return nil
+	}
+	return facetTxAdapter{tx: tx, repo: repo}
+}
+
+// facetTxAdapter 在事务内清理商品的筛选取值关联。
+type facetTxAdapter struct {
+	tx   *gorm.DB
+	repo FacetStore
+}
+
+func (adapter facetTxAdapter) DeleteByProduct(productID uint) error {
+	return adapter.tx.Where("product_id = ?", productID).Delete(&facetdomain.ProductFacetValue{}).Error
 }
 
 // priceDeleteAdapter 把「事务内删除某商品的价格行」适配成商品级联删除所需的窄端口。
@@ -198,24 +283,40 @@ func (adapter priceDeleteAdapter) DeleteByProduct(productID uint) error {
 
 // New 显式装配 Product 查询、管理和写入用例。
 func New(dependencies Dependencies) Services {
+	// 筛选维度应用服务同时满足商品侧的筛选解析与关联读写需求。
+	var facetService *facetapp.Service
+	if dependencies.Facets != nil {
+		facetService = facetapp.NewService(dependencies.Facets, dependencies.Facets)
+	}
+	var facetSelector productapplication.FacetSelector
+	var facetReader productapplication.FacetValueReader
+	var facetWriter productwrite.ProductFacetValueRepository
+	if facetService != nil {
+		facetSelector = facetService
+		facetReader = facetService
+		facetWriter = facetService
+	}
 	read := productapplication.NewService(productapplication.Options{
-		Products:   dependencies.Products,
-		Categories: dependencies.Categories,
-		Stock:      dependencies.CardSecrets,
+		Products:    dependencies.Products,
+		Categories:  dependencies.Categories,
+		Stock:       dependencies.CardSecrets,
+		Facets:      facetSelector,
+		FacetValues: facetReader,
 	})
 	admin := productadmin.NewAdminService(productadmin.Options{
 		Products:     dependencies.Products,
 		Categories:   dependencies.Categories,
 		CardSecrets:  dependencies.CardSecrets,
 		Orders:       dependencies.Orders,
-		Transactions: newProductAdminUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets, dependencies.CardSecretBatches, dependencies.MemberLevelPrices, dependencies.UserPrices, dependencies.Carts, dependencies.ProductMappings),
+		Transactions: newProductAdminUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets, dependencies.CardSecretBatches, dependencies.MemberLevelPrices, dependencies.UserPrices, dependencies.Carts, dependencies.ProductMappings, dependencies.Facets),
 	})
 	write := productwrite.NewWriteService(productwrite.Options{
 		Products:        dependencies.Products,
 		SKUs:            dependencies.SKUs,
 		Categories:      dependencies.Categories,
 		PaymentChannels: dependencies.PaymentChannels,
-		Transactions:    newProductWriteUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets),
+		Facets:          facetWriter,
+		Transactions:    newProductWriteUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets, dependencies.Facets),
 	})
-	return Services{Read: read, Admin: admin, Write: write}
+	return Services{Read: read, Admin: admin, Write: write, Facet: facetService}
 }

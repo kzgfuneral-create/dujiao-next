@@ -37,27 +37,56 @@ type StockCounter interface {
 	CountStockByProductIDs(productIDs []uint) ([]cardsecretcontract.SKUStockCount, error)
 }
 
+// FacetSelector 是维度筛选解析所需的最小端口。
+//
+// ResolveValueGroups 返回的每个分组是一组取值 ID（组内 OR），多个分组之间是 AND。
+type FacetSelector interface {
+	ResolveValueGroupsFromRaw(raw string) ([][]uint, error)
+}
+
+// FacetValueReader 是读取商品关联筛选取值的最小端口。
+type FacetValueReader interface {
+	ListValueIDsByProductIDs(productIDs []uint) (map[uint][]uint, error)
+}
+
 // Options 描述 Product 读取应用服务的端口和领域错误。
 type Options struct {
-	Products   ProductRepository
-	Categories CategoryRepository
-	Stock      StockCounter
+	Products    ProductRepository
+	Categories  CategoryRepository
+	Stock       StockCounter
+	Facets      FacetSelector
+	FacetValues FacetValueReader
 }
 
 // Service 编排商品查询、租户可见性和库存聚合。
 type Service struct {
-	products   ProductRepository
-	categories CategoryRepository
-	stock      StockCounter
+	products    ProductRepository
+	categories  CategoryRepository
+	stock       StockCounter
+	facets      FacetSelector
+	facetValues FacetValueReader
 }
 
 // NewService 创建 Product 读取应用服务。
 func NewService(options Options) *Service {
 	return &Service{
-		products:   options.Products,
-		categories: options.Categories,
-		stock:      options.Stock,
+		products:    options.Products,
+		categories:  options.Categories,
+		stock:       options.Stock,
+		facets:      options.Facets,
+		facetValues: options.FacetValues,
 	}
+}
+
+// resolveFacetGroups 解析维度筛选条件。
+//
+// 未传 facets 参数（或参数为空 / 全部非法）时返回 nil，表示不按维度筛选，
+// 此时公开商品列表的结果与改造前完全一致。
+func (s *Service) resolveFacetGroups(facetsQuery string) ([][]uint, error) {
+	if s.facets == nil {
+		return nil, nil
+	}
+	return s.facets.ResolveValueGroupsFromRaw(facetsQuery)
 }
 
 // ListPublic 获取公开商品列表
@@ -101,6 +130,66 @@ func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRep
 		CategoryID:        categoryID,
 		CategoryIDs:       categoryIDs,
 		Search:            search,
+		OnlyActive:        true,
+		WithCategory:      true,
+		ExcludeProductIDs: hiddenIDs,
+	}
+	return s.products.List(filter)
+}
+
+// ListPublicWithFacets 获取带维度筛选的公开商品列表（主站）。
+//
+// facetsQuery 形如 `type:roaming,region:us`：同维度内 OR、跨维度 AND，
+// 与 category_id / search 叠加。参数非法时静默忽略，不报错。
+func (s *Service) ListPublicWithFacets(categoryID, search, facetsQuery string, page, pageSize int) ([]productdomain.Product, int64, error) {
+	categoryIDs, err := expandPublicCategoryIDs(s.categories, categoryID)
+	if err != nil {
+		return nil, 0, err
+	}
+	facetGroups, err := s.resolveFacetGroups(facetsQuery)
+	if err != nil {
+		return nil, 0, err
+	}
+	filter := productcontract.ListFilter{
+		Page:             page,
+		PageSize:         pageSize,
+		CategoryID:       categoryID,
+		CategoryIDs:      categoryIDs,
+		Search:           search,
+		FacetValueGroups: facetGroups,
+		OnlyActive:       true,
+		WithCategory:     true,
+	}
+	return s.products.List(filter)
+}
+
+// ListPublicForTenantWithFacets 获取带维度筛选的租户上下文公开商品列表。
+func (s *Service) ListPublicForTenantWithFacets(tenant reseller.TenantContext, resellerRepo HiddenProductRepository, categoryID, search, facetsQuery string, page, pageSize int) ([]productdomain.Product, int64, error) {
+	if !tenant.IsReseller() {
+		return s.ListPublicWithFacets(categoryID, search, facetsQuery, page, pageSize)
+	}
+	if tenant.ResellerID == nil || resellerRepo == nil {
+		return nil, 0, productcontract.ErrResellerProductNotListed
+	}
+	categoryIDs, err := expandPublicCategoryIDs(s.categories, categoryID)
+	if err != nil {
+		return nil, 0, err
+	}
+	hiddenIDs, err := resellerRepo.ListHiddenProductIDs(*tenant.ResellerID)
+	if err != nil {
+		return nil, 0, err
+	}
+	facetGroups, err := s.resolveFacetGroups(facetsQuery)
+	if err != nil {
+		return nil, 0, err
+	}
+	filter := productcontract.ListFilter{
+		Page:              page,
+		PageSize:          pageSize,
+		CategoryID:        categoryID,
+		CategoryIDs:       categoryIDs,
+		Search:            search,
+		FacetValueGroups:  facetGroups,
 		OnlyActive:        true,
 		WithCategory:      true,
 		ExcludeProductIDs: hiddenIDs,
@@ -201,6 +290,27 @@ func (s *Service) GetAdminByID(id string) (*productdomain.Product, error) {
 		return nil, productcontract.ErrNotFound
 	}
 	return item, nil
+}
+
+// AttachFacetValueIDs 批量填充商品的关联筛选取值 ID。
+//
+// 后台商品列表与详情需要带上 facet_value_ids，让站长在列表里就能看归属。
+func (s *Service) AttachFacetValueIDs(products []productdomain.Product) error {
+	if s.facetValues == nil || len(products) == 0 {
+		return nil
+	}
+	productIDs := make([]uint, 0, len(products))
+	for index := range products {
+		productIDs = append(productIDs, products[index].ID)
+	}
+	mapping, err := s.facetValues.ListValueIDsByProductIDs(productIDs)
+	if err != nil {
+		return err
+	}
+	for index := range products {
+		products[index].FacetValueIDs = mapping[products[index].ID]
+	}
+	return nil
 }
 
 func normalizeStockStatus(raw string) string {

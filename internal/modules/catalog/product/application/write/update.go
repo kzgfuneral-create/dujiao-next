@@ -46,6 +46,11 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	product.DescriptionJSON = jsonmap.JSON(input.DescriptionJSON)
 	product.ContentJSON = jsonmap.JSON(input.ContentJSON)
 	product.InstructionsJSON = jsonmap.JSON(input.InstructionsJSON)
+	// 商品信息同样是「显式携带才覆盖」：未携带 product_info 字段时保留原值，
+	// 避免只改价格的局部更新静默清空已配的套餐/资费信息。
+	if productInfo, ok := normalizeProductInfo(input.ProductInfoSet, input.ProductInfoJSON); ok {
+		product.ProductInfoJSON = productInfo
+	}
 	// 对接商品的交付表单由上游同步维护，后台编辑不得清空。
 	if !product.IsMapped {
 		product.ManualFormSchemaJSON = jsonmap.JSON{}
@@ -191,6 +196,14 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 		}
 		if err := productRepo.Update(product); err != nil {
 			return err
+		}
+		// 筛选取值是全量替换语义：传空数组 = 清空所有关联；不传（nil）= 保持原值。
+		if input.FacetValueIDs != nil {
+			// 关联写入必须和商品写入落在同一事务里：否则筛选关联与商品行会出现
+			// 两段提交，失败时留下悬空关联。
+			if err := s.replaceFacetValues(s.facetRepository(repositories.Facets), product.ID, *input.FacetValueIDs); err != nil {
+				return err
+			}
 		}
 		return nil
 	}); err != nil {

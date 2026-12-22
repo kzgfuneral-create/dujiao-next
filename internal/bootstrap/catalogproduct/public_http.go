@@ -35,6 +35,14 @@ func (adapter publicProductAdapter) ListPublicForTenant(
 	return adapter.products.ListPublicForTenant(tenant, adapter.hidden, categoryID, search, page, pageSize)
 }
 
+func (adapter publicProductAdapter) ListPublicForTenantWithFacets(
+	tenant reseller.TenantContext,
+	categoryID, search, facetsQuery string,
+	page, pageSize int,
+) ([]productdomain.Product, int64, error) {
+	return adapter.products.ListPublicForTenantWithFacets(tenant, adapter.hidden, categoryID, search, facetsQuery, page, pageSize)
+}
+
 func (adapter publicProductAdapter) GetPublicBySlugForTenant(
 	tenant reseller.TenantContext,
 	slug string,

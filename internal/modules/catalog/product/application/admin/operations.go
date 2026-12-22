@@ -63,6 +63,11 @@ func (s *AdminService) Delete(id string) error {
 		if err := repositories.ProductMappings.DeleteByLocalProduct(product.ID); err != nil {
 			return err
 		}
+		if repositories.ProductFacetValues != nil {
+			if err := repositories.ProductFacetValues.DeleteByProduct(product.ID); err != nil {
+				return err
+			}
+		}
 		return repositories.Products.Delete(id)
 	})
 }

@@ -54,16 +54,22 @@ type ProductMappingDeleteRepository interface {
 	DeleteByLocalProduct(productID uint) error
 }
 
+// ProductFacetValueDeleteRepository 清理某商品挂的筛选取值关联。
+type ProductFacetValueDeleteRepository interface {
+	DeleteByProduct(productID uint) error
+}
+
 // DeleteRepositories 是一次商品级联删除事务中绑定的全部窄端口。
 type DeleteRepositories struct {
-	Products          ProductDeleteRepository
-	CardSecrets       CardSecretDeleteRepository
-	CardSecretBatches CardSecretBatchDeleteRepository
-	SKUs              SKUDeleteRepository
-	MemberLevelPrices MemberLevelPriceDeleteRepository
-	UserPrices        MemberLevelPriceDeleteRepository
-	Carts             CartDeleteRepository
-	ProductMappings   ProductMappingDeleteRepository
+	Products           ProductDeleteRepository
+	CardSecrets        CardSecretDeleteRepository
+	CardSecretBatches  CardSecretBatchDeleteRepository
+	SKUs               SKUDeleteRepository
+	MemberLevelPrices  MemberLevelPriceDeleteRepository
+	UserPrices         MemberLevelPriceDeleteRepository
+	Carts              CartDeleteRepository
+	ProductMappings    ProductMappingDeleteRepository
+	ProductFacetValues ProductFacetValueDeleteRepository
 }
 
 // UnitOfWork 隔离应用层与具体数据库事务实现。

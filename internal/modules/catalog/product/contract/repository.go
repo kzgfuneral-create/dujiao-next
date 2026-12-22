@@ -11,11 +11,14 @@ import (
 // IsActive 与 OnlyActive 都是上架状态条件，分工不同：OnlyActive 是公开侧强制的
 // 「必须上架」开关；IsActive 是后台可选的三态筛选，nil 不限、true 仅已上架、false 仅已下架。
 type ListFilter struct {
-	Page               int
-	PageSize           int
-	CategoryID         string
-	CategoryIDs        []uint
-	ExcludeProductIDs  []uint
+	Page              int
+	PageSize          int
+	CategoryID        string
+	CategoryIDs       []uint
+	ExcludeProductIDs []uint
+	// FacetValueGroups 是维度筛选条件：每个分组是一组取值 ID（组内 OR），
+	// 多个分组之间是 AND。nil 或空表示不按维度筛选（与改造前行为完全一致）。
+	FacetValueGroups   [][]uint
 	Search             string
 	FulfillmentType    string
 	StockStatus        string

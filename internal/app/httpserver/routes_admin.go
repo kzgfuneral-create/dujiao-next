@@ -14,6 +14,7 @@ import (
 	cardsecrettransport "github.com/dujiao-next/internal/modules/cardsecret/transport/http"
 	categoryhttp "github.com/dujiao-next/internal/modules/catalog/category/transport/http"
 	mappinghttp "github.com/dujiao-next/internal/modules/catalog/mapping/transport/http"
+	facethttp "github.com/dujiao-next/internal/modules/catalog/product/facet/transport/http"
 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
 	channelclienthttp "github.com/dujiao-next/internal/modules/channelclient/transport/http"
 	compliancetransport "github.com/dujiao-next/internal/modules/compliance/transport/http"
@@ -67,6 +68,7 @@ func registerAdminRoutes(
 	adminAuditLogHandler *auditlogtransport.AdminHandler,
 	adminCardSecretHandler *cardsecrettransport.AdminHandler,
 	adminCatalogCategoryHandler *categoryhttp.AdminCategoryHandler,
+	adminCatalogFacetHandler *facethttp.AdminFacetHandler,
 	adminCatalogProductHandler *producthttp.AdminProductHandler,
 	adminCatalogProductMappingHandler *mappinghttp.AdminHandler,
 	adminCouponHandler *coupontransport.AdminHandler,
@@ -118,6 +120,7 @@ func registerAdminRoutes(
 	producthttp.RegisterAdminRoutes(authorized, adminCatalogProductHandler)
 	contenttransport.RegisterAdminRoutes(authorized, adminContentHandler)
 	categoryhttp.RegisterAdminRoutes(authorized, adminCatalogCategoryHandler)
+	facethttp.RegisterAdminRoutes(authorized, adminCatalogFacetHandler)
 
 	// 设置管理
 	settingstransport.RegisterAdminRoutes(authorized, adminSettingsHandler)

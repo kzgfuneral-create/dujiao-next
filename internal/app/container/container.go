@@ -23,6 +23,8 @@ import (
 	productapplication "github.com/dujiao-next/internal/modules/catalog/product/application"
 	productadmin "github.com/dujiao-next/internal/modules/catalog/product/application/admin"
 	productwrite "github.com/dujiao-next/internal/modules/catalog/product/application/write"
+	facetapp "github.com/dujiao-next/internal/modules/catalog/product/facet/application"
+	facetgormstore "github.com/dujiao-next/internal/modules/catalog/product/facet/store/gormstore"
 	productgormstore "github.com/dujiao-next/internal/modules/catalog/product/store/gormstore"
 	channelclientapp "github.com/dujiao-next/internal/modules/channelclient/application"
 	channelclientcontract "github.com/dujiao-next/internal/modules/channelclient/contract"
@@ -113,6 +115,7 @@ type Container struct {
 	PromotionRepo          *promotiongormstore.Store
 	WalletRepo             *walletgormstore.Store
 	CategoryRepo           categorycontract.Repository
+	FacetRepo              *facetgormstore.Store
 	SettingRepo            settingscontract.Store
 	UserLoginLogRepo       auditlogcontract.UserLoginRepository
 	AuthzAuditLogRepo      auditlogcontract.AuthzRepository
@@ -157,6 +160,7 @@ type Container struct {
 	ContentBannerService          *contentapp.BannerService
 	ContentMediaService           *contentapp.MediaService
 	CategoryService               *categoryapp.Service
+	FacetService                  *facetapp.Service
 	SettingService                *settingsapp.Service
 	SitemapService                *sitemapapp.Service
 	CartService                   *cartapp.Service
