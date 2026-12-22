@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -170,6 +171,110 @@ func TestRateLimitMiddlewareFallsBackLocallyWhenRedisIsUnavailable(t *testing.T)
 	r.ServeHTTP(second, httptest.NewRequest(http.MethodGet, "/ping", nil))
 	if second.Code != http.StatusTooManyRequests {
 		t.Fatalf("second fallback request status = %d, want 429", second.Code)
+	}
+}
+
+// TestRateLimitResetOnSuccessOnlyCountsFailures 锁定「登录限流只对失败计数」：
+// 登录成功后计数必须清零，否则正常用户反复登录会被封；
+// 失败则继续累计，达到上限后被限流。
+func TestRateLimitResetOnSuccessOnlyCountsFailures(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.Use(RateLimitMiddleware(nil, RateLimitRule{
+		WindowSeconds:     60,
+		MaxRequests:       2,
+		BlockSeconds:      60,
+		CountFailuresOnly: true,
+	}, KeyByIP))
+	r.POST("/login", func(c *gin.Context) {
+		if c.Request.FormValue("ok") == "1" {
+			// 成功路径不写 response_status_code
+			c.JSON(http.StatusOK, gin.H{"ok": true})
+			return
+		}
+		// 失败路径写入非 0 业务码
+		c.Set("response_status_code", 401)
+		c.JSON(http.StatusOK, gin.H{"status_code": 401})
+	})
+
+	post := func(ok bool) int {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/login", nil)
+		if ok {
+			req.Form = url.Values{"ok": {"1"}}
+		}
+		r.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	// 连续 5 次成功登录不应被限流
+	for i := 0; i < 5; i++ {
+		if code := post(true); code != http.StatusOK {
+			t.Fatalf("successful login %d must not be limited, got %d", i+1, code)
+		}
+	}
+
+	// 连续失败会累计：两次在额度内，第三次触发限流
+	post(false)
+	post(false)
+	if code := post(false); code != http.StatusTooManyRequests {
+		t.Fatalf("third failure must be limited, got %d", code)
+	}
+}
+
+// TestRateLimitResetOnSuccessClearsFailureCounter 验证「成功登录把失败计数清零」：
+// 失败 1 次后一次成功登录，计数归零，后续失败重新从 1 开始算。
+// 这是登录限流只针对失败的关键：用户输错一次密码后正确登录，不该被继续累计。
+func TestRateLimitResetOnSuccessClearsFailureCounter(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.Use(RateLimitMiddleware(nil, RateLimitRule{
+		WindowSeconds:     60,
+		MaxRequests:       2,
+		BlockSeconds:      60,
+		CountFailuresOnly: true,
+	}, KeyByIP))
+	r.POST("/login", func(c *gin.Context) {
+		if c.Request.FormValue("ok") == "1" {
+			c.JSON(http.StatusOK, gin.H{"ok": true})
+			return
+		}
+		c.Set("response_status_code", 401)
+		c.JSON(http.StatusOK, gin.H{"status_code": 401})
+	})
+
+	post := func(ok bool) int {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/login", nil)
+		if ok {
+			req.Form = url.Values{"ok": {"1"}}
+		}
+		r.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	// 1 次失败（计数 1，未达上限）
+	if code := post(false); code != http.StatusOK {
+		t.Fatalf("first failure must be allowed, got %d", code)
+	}
+
+	// 一次成功登录：计数未达上限所以请求进得去，成功后计数清零
+	if code := post(true); code != http.StatusOK {
+		t.Fatalf("successful login must not be limited, got %d", code)
+	}
+
+	// 计数已归零：接下来两次失败都还在额度内（若未清零，第二次就会被拦）
+	if code := post(false); code != http.StatusOK {
+		t.Fatalf("first failure after success must not be limited, got %d", code)
+	}
+	if code := post(false); code != http.StatusOK {
+		t.Fatalf("second failure after success must not be limited, got %d", code)
+	}
+	// 失败次数达到上限（2 次）后进入封锁期
+	if code := post(false); code != http.StatusTooManyRequests {
+		t.Fatalf("request after reaching failure limit must be limited, got %d", code)
 	}
 }
 

@@ -182,19 +182,23 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 		redisPrefix = constants.RedisPrefixDefault
 	}
 	redisClient := cache.Client()
+	// 登录限流只针对失败尝试：登录成功后清零计数。
+	// 否则正常用户反复登录（换设备、token 过期重登）也会被封 15 分钟。
 	loginRule := middleware.RateLimitRule{
-		Prefix:        fmt.Sprintf("%s:rate:login", redisPrefix),
-		WindowSeconds: cfg.Security.LoginRateLimit.WindowSeconds,
-		MaxRequests:   cfg.Security.LoginRateLimit.MaxAttempts,
-		BlockSeconds:  cfg.Security.LoginRateLimit.BlockSeconds,
-		MessageKey:    "error.login_too_many",
+		Prefix:            fmt.Sprintf("%s:rate:login", redisPrefix),
+		WindowSeconds:     cfg.Security.LoginRateLimit.WindowSeconds,
+		MaxRequests:       cfg.Security.LoginRateLimit.MaxAttempts,
+		BlockSeconds:      cfg.Security.LoginRateLimit.BlockSeconds,
+		MessageKey:        "error.login_too_many",
+		CountFailuresOnly: true,
 	}
 	adminLoginRule := middleware.RateLimitRule{
-		Prefix:        fmt.Sprintf("%s:rate:admin_login", redisPrefix),
-		WindowSeconds: cfg.Security.LoginRateLimit.WindowSeconds,
-		MaxRequests:   cfg.Security.LoginRateLimit.MaxAttempts,
-		BlockSeconds:  cfg.Security.LoginRateLimit.BlockSeconds,
-		MessageKey:    "error.login_too_many",
+		Prefix:            fmt.Sprintf("%s:rate:admin_login", redisPrefix),
+		WindowSeconds:     cfg.Security.LoginRateLimit.WindowSeconds,
+		MaxRequests:       cfg.Security.LoginRateLimit.MaxAttempts,
+		BlockSeconds:      cfg.Security.LoginRateLimit.BlockSeconds,
+		MessageKey:        "error.login_too_many",
+		CountFailuresOnly: true,
 	}
 	guestReadRule := middleware.RateLimitRule{
 		Prefix:        fmt.Sprintf("%s:rate:guest_orders:read", redisPrefix),
