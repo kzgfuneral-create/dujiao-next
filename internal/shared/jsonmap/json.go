@@ -7,6 +7,7 @@ package jsonmap
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"fmt"
 )
 
 // JSON is a JSON object with database/sql serialization support.
@@ -21,14 +22,36 @@ func (value JSON) Value() (driver.Value, error) {
 }
 
 // Scan implements sql.Scanner.
+//
+// 数据库驱动返回的原始类型取决于该列的存储类别：SQLite 对 BLOB 存储返回
+// []byte，对 TEXT 存储返回 string。若只接受 []byte，遇到 TEXT 存储的 JSON 会
+// 静默丢弃数据（返回 nil 且目标保持零值），表现为配置读出来是空的。
+// 这里统一兼容 string / []byte / json.RawMessage，并对无法解析的类型报错，
+// 避免静默丢数据。
 func (value *JSON) Scan(source interface{}) error {
 	if source == nil {
 		*value = make(JSON)
 		return nil
 	}
-	bytes, ok := source.([]byte)
-	if !ok {
+	var raw []byte
+	switch typed := source.(type) {
+	case []byte:
+		raw = typed
+	case string:
+		raw = []byte(typed)
+	case json.RawMessage:
+		raw = typed
+	default:
+		return fmt.Errorf("jsonmap: unsupported scan source type %T", source)
+	}
+	if len(raw) == 0 {
+		*value = make(JSON)
 		return nil
 	}
-	return json.Unmarshal(bytes, value)
+	decoded := make(JSON)
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return fmt.Errorf("jsonmap: decode json: %w", err)
+	}
+	*value = decoded
+	return nil
 }
