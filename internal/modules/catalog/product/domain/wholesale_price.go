@@ -3,6 +3,7 @@ package productdomain
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"fmt"
 
 	"github.com/dujiao-next/internal/shared/money"
 )
@@ -28,20 +29,26 @@ func (w WholesalePriceTiers) Value() (driver.Value, error) {
 	return json.Marshal(w)
 }
 
-// Scan 实现 sql.Scanner 接口。
+// Scan 实现 sql.Scanner 接口，兼容驱动返回的 []byte / string 两种 JSON 存储形态。
 func (w *WholesalePriceTiers) Scan(value interface{}) error {
 	if value == nil {
 		*w = WholesalePriceTiers{}
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
+	var data []byte
+	switch typed := value.(type) {
+	case []byte:
+		data = typed
+	case string:
+		data = []byte(typed)
+	case json.RawMessage:
+		data = typed
+	default:
+		return fmt.Errorf("wholesale price tiers: unsupported scan source type %T", value)
+	}
+	if len(data) == 0 {
 		*w = WholesalePriceTiers{}
 		return nil
 	}
-	if len(bytes) == 0 {
-		*w = WholesalePriceTiers{}
-		return nil
-	}
-	return json.Unmarshal(bytes, w)
+	return json.Unmarshal(data, w)
 }
