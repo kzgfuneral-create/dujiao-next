@@ -54,6 +54,16 @@ func (adapter publicProductAdapter) ApplyAutoStockCounts(products []productdomai
 	return adapter.products.ApplyAutoStockCounts(products)
 }
 
+// ResolveCategoryPath 返回商品所属类目的面包屑链（根→当前）。
+func (adapter publicProductAdapter) ResolveCategoryPath(categoryID uint) ([]productapplication.CategoryPathItem, error) {
+	return adapter.products.ResolveCategoryPath(categoryID)
+}
+
+// ListFacetValueIDs 返回商品命中的筛选取值 ID 列表。
+func (adapter publicProductAdapter) ListFacetValueIDs(productID uint) ([]uint, error) {
+	return adapter.products.ListFacetValueIDs(productID)
+}
+
 // NewPublicHTTP 装配公开 Product HTTP Handler。
 func NewPublicHTTP(dependencies PublicHTTPDependencies) *producthttp.PublicHandler {
 	var promotions producthttp.ProductPromotionDecorator

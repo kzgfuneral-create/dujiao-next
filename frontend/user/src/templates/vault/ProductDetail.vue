@@ -42,6 +42,7 @@
 
         <!-- 购买区 -->
         <div>
+          <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
           <span v-if="categoryName" class="block truncate text-[13px] font-semibold text-muted-foreground">{{ categoryName }}</span>
           <h1 class="my-2 mb-3 text-[32px] font-extrabold">{{ getLocalizedText(product.title) }}</h1>
 
@@ -281,6 +282,7 @@ import ProductPackageCards from '../../components/product/ProductPackageCards.vu
 import ProductTariffTable from '../../components/product/ProductTariffTable.vue'
 import ProductRenewalBlock from '../../components/product/ProductRenewalBlock.vue'
 import ProductNoticeBlock from '../../components/product/ProductNoticeBlock.vue'
+import ProductTaxonomy from '../../components/product/ProductTaxonomy.vue'
 import { hasProductInfoContent } from '../../utils/productInfo'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
 
@@ -322,6 +324,7 @@ const {
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
+  categoryPath, productFacetGroups,
   backToListTo,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,

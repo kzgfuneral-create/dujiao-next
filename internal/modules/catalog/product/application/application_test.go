@@ -148,3 +148,84 @@ func TestApplyAutoStockCountsAssignsLegacyStockToOneSKU(t *testing.T) {
 		t.Fatalf("DEFAULT SKU available want 5 got %d", products[0].SKUs[1].AutoStockAvailable)
 	}
 }
+
+// TestResolveCategoryPathReturnsRootToLeafChain 校验面包屑链按根→当前排序。
+func TestResolveCategoryPathReturnsRootToLeafChain(t *testing.T) {
+	service := NewService(Options{
+		Categories: categoryRepositoryStub{
+			rows: []categorydomain.Category{
+				{ID: 1, ParentID: 0, Slug: "sim-cards"},
+				{ID: 2, ParentID: 1, Slug: "esim"},
+				{ID: 3, ParentID: 2, Slug: "data"},
+			},
+		},
+	})
+
+	path, err := service.ResolveCategoryPath(3)
+	if err != nil {
+		t.Fatalf("ResolveCategoryPath returned error: %v", err)
+	}
+	if len(path) != 3 {
+		t.Fatalf("path length want 3 got %d (%+v)", len(path), path)
+	}
+	want := []string{"sim-cards", "esim", "data"}
+	for i, slug := range want {
+		if path[i].Slug != slug {
+			t.Fatalf("path[%d] want %s got %s", i, slug, path[i].Slug)
+		}
+	}
+}
+
+// TestResolveCategoryPathHandlesBrokenParent 校验父链断裂时只返回可解析部分。
+func TestResolveCategoryPathHandlesBrokenParent(t *testing.T) {
+	service := NewService(Options{
+		Categories: categoryRepositoryStub{
+			rows: []categorydomain.Category{
+				{ID: 7, ParentID: 99, Slug: "orphan"},
+			},
+		},
+	})
+
+	path, err := service.ResolveCategoryPath(7)
+	if err != nil {
+		t.Fatalf("ResolveCategoryPath returned error: %v", err)
+	}
+	if len(path) != 1 || path[0].Slug != "orphan" {
+		t.Fatalf("path want single orphan node got %+v", path)
+	}
+}
+
+// TestResolveCategoryPathReturnsNilForUnknownCategory 校验类目不存在时返回 nil。
+func TestResolveCategoryPathReturnsNilForUnknownCategory(t *testing.T) {
+	service := NewService(Options{
+		Categories: categoryRepositoryStub{rows: []categorydomain.Category{}},
+	})
+
+	path, err := service.ResolveCategoryPath(42)
+	if err != nil {
+		t.Fatalf("ResolveCategoryPath returned error: %v", err)
+	}
+	if path != nil {
+		t.Fatalf("path want nil got %+v", path)
+	}
+}
+
+// TestResolveCategoryPathStopsOnCycle 校验数据异常成环时不会死循环。
+func TestResolveCategoryPathStopsOnCycle(t *testing.T) {
+	service := NewService(Options{
+		Categories: categoryRepositoryStub{
+			rows: []categorydomain.Category{
+				{ID: 1, ParentID: 2, Slug: "a"},
+				{ID: 2, ParentID: 1, Slug: "b"},
+			},
+		},
+	})
+
+	path, err := service.ResolveCategoryPath(1)
+	if err != nil {
+		t.Fatalf("ResolveCategoryPath returned error: %v", err)
+	}
+	if len(path) < 1 || len(path) > 2 {
+		t.Fatalf("path length want 1..2 got %d (%+v)", len(path), path)
+	}
+}

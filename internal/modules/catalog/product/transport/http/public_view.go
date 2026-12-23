@@ -39,6 +39,10 @@ type publicProductView struct {
 	AutoStockAvailable   int64
 	StockStatus          string
 	IsSoldOut            bool
+	// FacetValueIDs 是该商品命中的筛选取值 ID（来自 product_facet_values）。
+	FacetValueIDs []uint
+	// CategoryPath 是从根类目到当前类目的面包屑链。
+	CategoryPath []productpresenter.CategoryPathItem
 }
 
 // toProductResp 将内部计算结构转换为公共 DTO
@@ -102,6 +106,8 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 		IsSoldOut:            v.IsSoldOut,
 		PaymentChannelIDs:    productdomain.DecodePaymentChannelIDs(v.Product.PaymentChannelIDs),
 		Category:             categorypresenter.New(&v.Product.Category),
+		CategoryPath:         v.CategoryPath,
+		FacetValueIDs:        v.FacetValueIDs,
 		SKUs:                 skus,
 		PromotionID:          v.PromotionID,
 		PromotionName:        v.PromotionName,
@@ -234,6 +240,30 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 	}
 
 	return item.toProductResp(), nil
+}
+
+// enrichProductTaxonomy 为商品详情补齐类目面包屑链与命中的筛选取值。
+//
+// 这些信息只用于详情页展示归属与可筛选属性，读取失败不应阻断详情渲染，
+// 因此吞掉错误并保持字段为空。
+func (h *PublicHandler) enrichProductTaxonomy(resp *productpresenter.Product, product *productdomain.Product) {
+	if h == nil || h.products == nil || resp == nil || product == nil {
+		return
+	}
+	if path, err := h.products.ResolveCategoryPath(product.CategoryID); err == nil && len(path) > 0 {
+		chain := make([]productpresenter.CategoryPathItem, 0, len(path))
+		for _, node := range path {
+			chain = append(chain, productpresenter.CategoryPathItem{
+				ID:   node.ID,
+				Slug: node.Slug,
+				Name: node.Name,
+			})
+		}
+		resp.CategoryPath = chain
+	}
+	if ids, err := h.products.ListFacetValueIDs(product.ID); err == nil && len(ids) > 0 {
+		resp.FacetValueIDs = ids
+	}
 }
 
 func (h *PublicHandler) decoratePublicProductForTenant(

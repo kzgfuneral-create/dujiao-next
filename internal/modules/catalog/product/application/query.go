@@ -47,6 +47,7 @@ type FacetSelector interface {
 // FacetValueReader 是读取商品关联筛选取值的最小端口。
 type FacetValueReader interface {
 	ListValueIDsByProductIDs(productIDs []uint) (map[uint][]uint, error)
+	ListValueIDsByProduct(productID uint) ([]uint, error)
 }
 
 // Options 描述 Product 读取应用服务的端口和领域错误。

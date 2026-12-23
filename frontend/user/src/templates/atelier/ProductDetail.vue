@@ -48,6 +48,7 @@
 
                 <!-- 标题、简介与真实属性芯片 -->
                 <div class="min-w-0 flex-1">
+                  <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
                   <div class="flex flex-wrap items-center gap-2">
                     <span
                       v-if="categoryName"
@@ -492,6 +493,7 @@ import { splitPrice } from './utils/price'
 import { useProductDetail } from '../../composables/useProductDetail'
 import AtelierProductStage from './components/AtelierProductStage.vue'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
+import ProductTaxonomy from '../../components/product/ProductTaxonomy.vue'
 import ProductCoreInfoTable from '../../components/product/ProductCoreInfoTable.vue'
 import ProductPackageCards from '../../components/product/ProductPackageCards.vue'
 import ProductTariffTable from '../../components/product/ProductTariffTable.vue'
@@ -541,6 +543,7 @@ const {
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
+  categoryPath, productFacetGroups,
   backToListTo,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,

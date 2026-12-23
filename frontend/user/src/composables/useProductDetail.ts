@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { useAppStore } from '../stores/app'
-import { productAPI } from '../api'
+import { productAPI, facetAPI } from '../api'
 import { getImageUrl } from '../utils/image'
 import { useCartStore } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
@@ -12,6 +12,7 @@ import { useUserProfileStore } from '../stores/userProfile'
 import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { resolveProductInfo } from '../utils/productInfo'
+import { groupFacetValuesById, type Facet, type FacetValueGroup } from '../utils/facets'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
@@ -67,6 +68,56 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     { productId: () => Number(product.value?.id || 0), skuId: () => selectedSkuId.value },
   )
   const relatedPosts = computed<any[]>(() => product.value?.related_posts || [])
+  // 类目面包屑链（根→当前）：后端在详情响应里给出 category_path，父链断裂时只含可解析部分
+  const categoryPath = computed<any[]>(() => {
+    const path = product.value?.category_path
+    return Array.isArray(path) ? path.filter((node: any) => node && node.id) : []
+  })
+  // 商品命中的筛选取值 ID：后端只给 ID，可读文案由 /public/facets 字典还原
+  const facetValueIDs = computed<number[]>(() => {
+    const raw = product.value?.facet_value_ids
+    if (!Array.isArray(raw)) return []
+    return raw.map((value: any) => Number(value)).filter((value: number) => Number.isFinite(value) && value > 0)
+  })
+  // 维度字典缓存：详情页要把 facet_value_ids 还原成可读文案，需要 /public/facets
+  const facetDictionary = ref<Facet[]>([])
+  const productFacetGroups = computed<FacetValueGroup[]>(() =>
+    groupFacetValuesById(facetDictionary.value, facetValueIDs.value),
+  )
+
+  // 拉取维度字典（仅当商品确实命中了取值时才需要，避免多余请求）
+  const loadFacetDictionary = async () => {
+    if (facetDictionary.value.length > 0) return
+    try {
+      const response = await facetAPI.list()
+      const data = response?.data?.data
+      const rows = Array.isArray(data?.facets) ? data.facets : Array.isArray(data) ? data : []
+      facetDictionary.value = rows
+        .filter((row: any) => Boolean(row?.slug))
+        .map((row: any) => ({
+          id: row.id,
+          slug: String(row.slug),
+          name: row.name,
+          icon: row.icon,
+          sort_order: row.sort_order,
+          values: Array.isArray(row.values)
+            ? row.values
+                .filter((value: any) => Boolean(value?.slug))
+                .map((value: any) => ({
+                  id: value.id,
+                  slug: String(value.slug),
+                  name: value.name,
+                  sort_order: value.sort_order,
+                  product_count: Number(value.product_count || 0),
+                }))
+            : [],
+        }))
+    } catch (error) {
+      // 维度接口不可用时不影响商品主体展示，静默降级
+      console.error('Failed to load facet dictionary:', error)
+      facetDictionary.value = []
+    }
+  }
   // 商品信息（核心信息 / 套餐 / 资费 / 续费 / 提醒）——多语言对象，按当前 locale 取
   const productInfo = computed(() => resolveProductInfo(product.value?.product_info, appStore.locale))
   const formatRelatedPostDate = (dateString: string) => {
@@ -569,6 +620,9 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       const slug = route.params.slug as string
       const response = await productAPI.detail(slug)
       product.value = response.data.data || null
+      if (facetValueIDs.value.length > 0) {
+        await loadFacetDictionary()
+      }
       if (images.value.length > 0) {
         currentImage.value = images.value[0] || ''
       }
@@ -733,6 +787,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     // 购买能力
     purchaseType, requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
     categoryName, images,
+    // 类目层级与筛选维度（面包屑 + 命中属性）
+    categoryPath, facetValueIDs, productFacetGroups,
     backToListTo,
     // 动作
     addToCart, buyNow, goLogin, loadProduct,

@@ -11,6 +11,7 @@ import (
 
 	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
 
+	productapplication "github.com/dujiao-next/internal/modules/catalog/product/application"
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	productpresenter "github.com/dujiao-next/internal/modules/catalog/product/transport/presenter"
@@ -33,6 +34,10 @@ type PublicProductQueries interface {
 	ListPublicForTenantWithFacets(tenant reseller.TenantContext, categoryID, search, facetsQuery string, page, pageSize int) ([]productdomain.Product, int64, error)
 	GetPublicBySlugForTenant(tenant reseller.TenantContext, slug string) (*productdomain.Product, error)
 	ApplyAutoStockCounts(products []productdomain.Product) error
+	// ResolveCategoryPath 返回商品所属类目的面包屑链（根→当前）。
+	ResolveCategoryPath(categoryID uint) ([]productapplication.CategoryPathItem, error)
+	// ListFacetValueIDs 返回商品命中的筛选取值 ID 列表。
+	ListFacetValueIDs(productID uint) ([]uint, error)
 }
 
 // ResellerDisplayPricer 是分销站展示价解析端口。
@@ -205,6 +210,9 @@ func (h *PublicHandler) GetProductBySlug(c *gin.Context) {
 	if posts, relatedErr := h.loadRelatedPostCards(c.Request.Context(), product.ID); relatedErr == nil {
 		decorated.RelatedPosts = posts
 	}
+
+	// 详情页补齐类目面包屑链与命中的筛选取值（仅详情，列表不逐条查库）。
+	h.enrichProductTaxonomy(&decorated, product)
 
 	response.Success(c, decorated)
 }

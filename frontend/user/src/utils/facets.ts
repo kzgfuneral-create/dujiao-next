@@ -110,3 +110,59 @@ export const isFacetValueSelected = (selection: FacetSelection, facetSlug: strin
 /** 选中的取值总数（用于「已选 N 项」这类提示） */
 export const countSelectedFacetValues = (selection: FacetSelection): number =>
     Object.keys(selection).reduce((total, key) => total + (selection[key]?.length ?? 0), 0)
+
+/**
+ * 把商品命中的取值 ID（后端 `facet_value_ids`）还原成可展示的「维度 → 取值」分组。
+ *
+ * 详情接口只返回取值 ID 列表，避免重复携带整套维度字典；
+ * 前端拿 /public/facets 的字典做 ID → (维度, 取值) 的映射。
+ *
+ * 口径：
+ *   - 字典里找不到的 ID 直接忽略（维度可能被停用或下线）
+ *   - 同一维度内保持字典顺序，取值按传入 ID 的顺序去重
+ *   - 维度按字典 sort_order 升序，保证三套模板展示顺序一致
+ */
+export interface FacetValueGroup {
+    slug: string
+    name?: Record<string, string>
+    values: FacetValue[]
+}
+
+export const groupFacetValuesById = (facets: Facet[], valueIds: number[]): FacetValueGroup[] => {
+    if (!Array.isArray(facets) || facets.length === 0) return []
+    if (!Array.isArray(valueIds) || valueIds.length === 0) return []
+
+    const wanted = new Set<number>()
+    for (const raw of valueIds) {
+        const id = Number(raw)
+        if (Number.isFinite(id) && id > 0) wanted.add(id)
+    }
+    if (wanted.size === 0) return []
+
+    const groups: FacetValueGroup[] = []
+    for (const facet of facets) {
+        if (!facet?.slug || !Array.isArray(facet.values)) continue
+        const matched: FacetValue[] = []
+        for (const value of facet.values) {
+            const id = Number(value?.id)
+            if (!Number.isFinite(id) || !wanted.has(id)) continue
+            if (matched.some((item) => Number(item.id) === id)) continue
+            matched.push(value)
+        }
+        if (matched.length === 0) continue
+        groups.push({ slug: facet.slug, name: facet.name, values: matched })
+    }
+
+    const order = new Map<number, number>()
+    facets.forEach((facet, index) => {
+        const sortOrder = Number(facet?.sort_order)
+        order.set(index, Number.isFinite(sortOrder) ? sortOrder : index)
+    })
+    groups.sort((a, b) => {
+        const left = order.get(facets.findIndex((f) => f.slug === a.slug)) ?? 0
+        const right = order.get(facets.findIndex((f) => f.slug === b.slug)) ?? 0
+        if (left !== right) return left - right
+        return a.slug.localeCompare(b.slug)
+    })
+    return groups
+}

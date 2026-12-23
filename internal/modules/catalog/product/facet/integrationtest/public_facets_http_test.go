@@ -47,6 +47,14 @@ func (q publicFacetProductQueries) GetPublicBySlugForTenant(_ reseller.TenantCon
 
 func (publicFacetProductQueries) ApplyAutoStockCounts([]productdomain.Product) error { return nil }
 
+func (publicFacetProductQueries) ResolveCategoryPath(uint) ([]productapplication.CategoryPathItem, error) {
+	return nil, nil
+}
+
+func (publicFacetProductQueries) ListFacetValueIDs(uint) ([]uint, error) {
+	return nil, nil
+}
+
 // TestPublicProductsEndpointHonoursFacetsQueryParam 校验公开商品列表的 facets 端到端生效。
 func TestPublicProductsEndpointHonoursFacetsQueryParam(t *testing.T) {
 	gin.SetMode(gin.TestMode)

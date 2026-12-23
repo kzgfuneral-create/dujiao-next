@@ -44,7 +44,15 @@ type Product struct {
 	PaymentChannelIDs []uint `json:"payment_channel_ids,omitempty"`
 
 	Category categorypresenter.Category `json:"category,omitempty"`
-	SKUs     []SKU                      `json:"skus,omitempty"`
+	// CategoryPath 是从根类目到当前类目的面包屑链，用于详情页展示层级归属。
+	// 元素按根→当前排序，当前类目在最后；无父链时只含当前类目。
+	CategoryPath []CategoryPathItem `json:"category_path,omitempty"`
+	// FacetValueIDs 是该商品命中的筛选取值 ID 列表。
+	//
+	// 前端可结合 /public/facets（维度与取值字典）还原可展示的维度取值文案，
+	// 避免商品详情接口重复携带整套维度定义。
+	FacetValueIDs []uint `json:"facet_value_ids,omitempty"`
+	SKUs          []SKU  `json:"skus,omitempty"`
 
 	PromotionID          *uint              `json:"promotion_id,omitempty"`
 	PromotionName        string             `json:"promotion_name,omitempty"`
@@ -54,6 +62,13 @@ type Product struct {
 	MemberPrices         []MemberLevelPrice `json:"member_prices,omitempty"`
 
 	RelatedPosts []RelatedPost `json:"related_posts,omitempty"`
+}
+
+// CategoryPathItem 是商品详情面包屑链上的一个类目节点。
+type CategoryPathItem struct {
+	ID   uint         `json:"id"`
+	Slug string       `json:"slug"`
+	Name jsonmap.JSON `json:"name"`
 }
 
 // RelatedPost 是商品详情中的关联文章轻量响应。
