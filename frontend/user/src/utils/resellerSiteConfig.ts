@@ -52,6 +52,27 @@ export const normalizeFooterLinksForForm = (
           }))
         : []
 
+/**
+ * 解析自定义页脚链接的显示文案。
+ *
+ * site_config.footer_links 的元素形如：
+ *   { "name_json": { "zh-CN": "物流查询", "zh-TW": "物流查詢", "en-US": "Tracking" },
+ *     "url": "https://t.17track.net/zh-cn", "name": "物流查询" }
+ *
+ * 优先按当前 locale 从 name_json 取文案（多语言），取不到再回落到旧的 name 字段
+ * （老数据/主站配置里 name 可能本身就是字符串，也可能本身是多语言对象）。
+ */
+export const resolveFooterLinkName = (
+    item: { name?: unknown; name_json?: unknown } | null | undefined,
+    locale: string,
+): string => {
+    if (!item) return ''
+    const fromNameJson = getLocalizedText(item.name_json as Record<string, string>, locale)
+    if (fromNameJson) return fromNameJson
+    if (typeof item.name === 'string') return item.name.trim()
+    return getLocalizedText(item.name as Record<string, string>, locale)
+}
+
 export const canEditResellerSiteConfig = (
     snapshot?: { opened?: boolean; can_edit?: boolean } | null,
 ) => snapshot?.opened === true && snapshot?.can_edit === true

@@ -419,7 +419,7 @@
             </RouterLink>
             <a
               v-for="link in footerLinks"
-              :key="link.name"
+              :key="link.key"
               :href="link.url || 'javascript:void(0)'"
               :target="link.url ? '_blank' : undefined"
               rel="noopener noreferrer"

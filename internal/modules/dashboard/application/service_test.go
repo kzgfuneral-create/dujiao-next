@@ -220,5 +220,47 @@ func TestDashboardProfitCombinesRefundCostReversalAndPaymentFees(t *testing.T) {
 	}
 }
 
+func TestDashboardProfitOmitsMarginWhenCostNotRecorded(t *testing.T) {
+	service := NewService(dashboardServiceRepoStub{
+		overview: dashboardcontract.OverviewRow{Currency: "CNY"},
+		profitOverview: dashboardcontract.ProfitOverviewRow{
+			TotalRevenue: 100,
+			TotalCost:    0,
+		},
+	}, nil)
+
+	response, err := service.GetOverview(context.Background(), reportingdomain.Query{
+		Range:    "today",
+		Timezone: "Asia/Shanghai",
+	})
+	if err != nil {
+		t.Fatalf("get overview failed: %v", err)
+	}
+	if response.KPI.ProfitMargin != "" {
+		t.Fatalf("profit margin want empty got %s", response.KPI.ProfitMargin)
+	}
+}
+
+func TestDashboardProfitMarginIsZeroWithoutRevenue(t *testing.T) {
+	service := NewService(dashboardServiceRepoStub{
+		overview: dashboardcontract.OverviewRow{Currency: "CNY"},
+		profitOverview: dashboardcontract.ProfitOverviewRow{
+			TotalRevenue: 0,
+			TotalCost:    10,
+		},
+	}, nil)
+
+	response, err := service.GetOverview(context.Background(), reportingdomain.Query{
+		Range:    "today",
+		Timezone: "Asia/Shanghai",
+	})
+	if err != nil {
+		t.Fatalf("get overview failed: %v", err)
+	}
+	if response.KPI.ProfitMargin != "0.00" {
+		t.Fatalf("profit margin want 0.00 got %s", response.KPI.ProfitMargin)
+	}
+}
+
 var _ dashboardcontract.Repository = dashboardServiceRepoStub{}
 var _ dashboardcontract.SettingReader = dashboardSettingReaderStub{}

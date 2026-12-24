@@ -29,6 +29,12 @@ func (r *Store) GetOverview(startAt, endAt time.Time) (dashboard.OverviewRow, er
 		constants.OrderStatusDelivered,
 	}
 	processingIn := quotedStatusList(processingStatuses)
+	// 完成口径：生产使用 delivered，老数据可能仍为 completed，两者都计入已完成
+	completedStatuses := []string{
+		constants.OrderStatusDelivered,
+		constants.OrderStatusCompleted,
+	}
+	completedIn := quotedStatusList(completedStatuses)
 
 	var orderAgg struct {
 		OrdersTotal          int64   `gorm:"column:orders_total"`
@@ -41,11 +47,11 @@ func (r *Store) GetOverview(startAt, endAt time.Time) (dashboard.OverviewRow, er
 	orderSelectSQL := fmt.Sprintf(`
 		COUNT(*) as orders_total,
 		COALESCE(SUM(CASE WHEN status IN (%s) THEN 1 ELSE 0 END), 0) as paid_orders,
-		COALESCE(SUM(CASE WHEN status = '%s' THEN 1 ELSE 0 END), 0) as completed_orders,
+		COALESCE(SUM(CASE WHEN status IN (%s) THEN 1 ELSE 0 END), 0) as completed_orders,
 		COALESCE(SUM(CASE WHEN status = '%s' THEN 1 ELSE 0 END), 0) as pending_payment_orders,
 		COALESCE(SUM(CASE WHEN status IN (%s) THEN 1 ELSE 0 END), 0) as processing_orders,
 		COALESCE(SUM(CASE WHEN status IN (%s) THEN total_amount ELSE 0 END), 0) as gmv_paid
-	`, paidIn, constants.OrderStatusCompleted, constants.OrderStatusPendingPayment, processingIn, paidIn)
+	`, paidIn, completedIn, constants.OrderStatusPendingPayment, processingIn, paidIn)
 
 	timeWhere, timeArgs := timeRangeQuery(r.db, "created_at", startAt, endAt)
 	if err := r.db.Model(&orderdomain.Order{}).

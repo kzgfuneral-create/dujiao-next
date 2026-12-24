@@ -3,7 +3,7 @@ import { Bell, Home, Info, LayoutGrid, Newspaper } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { useNavConfig } from './useNavConfig'
 import { getImageUrl } from '../utils/image'
-import { getLocalizedText } from '../utils/resellerSiteConfig'
+import { resolveFooterLinkName } from '../utils/resellerSiteConfig'
 
 /**
  * 站点页脚与品牌共享配置（classic Footer 与 atelier Layout 共用）。
@@ -28,6 +28,8 @@ export interface FooterContact {
 export interface FooterCustomLink {
   name: string
   url: string
+  /** 渲染用的稳定唯一 key（同名链接可能重复，不能直接用 name） */
+  key: string
 }
 
 export interface UseFooterConfigOptions {
@@ -89,13 +91,18 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
   const footerLinks = computed<FooterCustomLink[]>(() => {
     const links = config.value?.footer_links
     if (!Array.isArray(links)) return []
+    const usedKeys = new Map<string, number>()
     return links
-      .map((item: { name?: unknown; url?: unknown }) => ({
-        name: typeof item?.name === 'string'
-          ? item.name.trim()
-          : getLocalizedText(item?.name as Record<string, string>, appStore.locale),
-        url: String(item?.url || '').trim(),
-      }))
+      .map((item: { name?: unknown; name_json?: unknown; url?: unknown }) => {
+        const name = resolveFooterLinkName(item, appStore.locale)
+        const url = String(item?.url || '').trim()
+        // key 以 url 为主（同名链接不会撞 key），url 为空时退回 name；
+        // 真有重复时再追加序号，保证 key 唯一。
+        const base = url || name
+        const seen = usedKeys.get(base) || 0
+        usedKeys.set(base, seen + 1)
+        return { name, url, key: seen > 0 ? `${base}-${seen}` : base }
+      })
       .filter((item) => item.name)
   })
 

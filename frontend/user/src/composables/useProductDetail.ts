@@ -17,6 +17,7 @@ import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, t
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
+import { hasExistingProductJsonLd, PRODUCT_JSON_LD_KEY } from '../utils/productJsonLd'
 
 /**
  * 商品详情页的全部业务逻辑（数据加载、SKU/数量、促销/会员/批发定价、库存约束、
@@ -614,14 +615,21 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     router.push(`/auth/login?redirect=${encodeURIComponent(route.fullPath)}`)
   }
 
+  // 请求序号：SPA 路由切换商品时并发请求可能乱序返回，只有最新一次的结果才允许写入 state
+  let loadToken = 0
+
   const loadProduct = async () => {
+    const token = ++loadToken
+    const slug = String(route.params.slug || '')
     loading.value = true
     try {
-      const slug = route.params.slug as string
       const response = await productAPI.detail(slug)
+      // 已有更新的请求发出，本次响应作废（避免旧商品数据覆盖新商品）
+      if (token !== loadToken) return
       product.value = response.data.data || null
       if (facetValueIDs.value.length > 0) {
         await loadFacetDictionary()
+        if (token !== loadToken) return
       }
       if (images.value.length > 0) {
         currentImage.value = images.value[0] || ''
@@ -629,17 +637,38 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       syncSelectedSku()
       loading.value = false
       await nextTick()
+      if (token !== loadToken) return
       options.onLoaded?.()
     } catch (error) {
+      if (token !== loadToken) return
       console.error('Failed to load product:', error)
       product.value = null
       selectedSkuId.value = 0
     } finally {
-      loading.value = false
+      if (token === loadToken) {
+        loading.value = false
+      }
     }
   }
 
   const debouncedLoadProduct = debounceAsync(loadProduct, 300)
+
+  // 路由切换商品（SPA 内 /products/:slug → 另一个 slug）时重新加载。
+  // 不监听 slug 的话页面会一直沿用上一个商品的数据（标题/描述/图片全部串台）。
+  watch(
+    () => route.params.slug,
+    (slug, previousSlug) => {
+      if (!slug || slug === previousSlug) return
+      // 立即清空上一个商品的数据，避免新商品加载期间渲染旧商品的文案/图片
+      product.value = null
+      currentImage.value = ''
+      selectedSkuId.value = 0
+      quantity.value = 1
+      purchaseWarning.value = ''
+      loading.value = true
+      void debouncedLoadProduct()
+    },
+  )
 
   const canonicalUrl = computed(() => {
     if (!product.value?.slug) return ''
@@ -648,8 +677,23 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     return `${base}/products/${product.value.slug}`
   })
 
+  /**
+   * 商品为空（加载中 / 加载失败）时的标题回落值。
+   *
+   * unhead 的 title 是唯一标签，本 composable 的 title 会覆盖全局标题；
+   * 如果这里返回空串，标题会一直停在“上一个商品”的标题上（路由切换竞态）。
+   * 因此回落到站点标题（与 appStore 的全局逻辑一致）。
+   */
+  const fallbackTitle = computed(() => {
+    const seo = appStore.config?.seo
+    const localized = getLocalizedText(seo?.title)
+    if (localized) return localized
+    return String(appStore.config?.brand?.site_name || '').trim() || 'Dujiao-Next'
+  })
+
   useHead({
-    title: () => product.value ? getLocalizedText(product.value.title) : '',
+    // product 为空时回落到站点标题，避免沿用上一个商品的标题
+    title: () => product.value ? getLocalizedText(product.value.title) : fallbackTitle.value,
     link: () => {
       if (!canonicalUrl.value) return []
       return [{ rel: 'canonical', href: canonicalUrl.value }]
@@ -693,6 +737,9 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     },
     script: () => {
       if (!product.value) return []
+      // 预渲染的静态 HTML 里已经带了一份 Product JSON-LD（给不执行 JS 的抓取器用），
+      // 已存在时不再注入第二份，避免页面出现重复的 Product 结构化数据。
+      if (hasExistingProductJsonLd()) return []
       const title = getLocalizedText(product.value.title)
       const seoMeta = product.value.seo_meta || {}
       const description = getLocalizedText(seoMeta.description) || (typeof seoMeta.description === 'string' ? seoMeta.description : '')
@@ -720,6 +767,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       }
 
       return [{
+        key: PRODUCT_JSON_LD_KEY,
         type: 'application/ld+json',
         innerHTML: JSON.stringify(jsonLd),
       }]

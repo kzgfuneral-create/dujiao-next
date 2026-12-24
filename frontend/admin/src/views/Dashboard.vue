@@ -124,6 +124,15 @@ const loadingRankings = ref(false)
 const loadingInventoryAlerts = ref(false)
 const dashboardError = ref('')
 const overview = ref<DashboardOverview | null>(null)
+
+// 利润率：后端在「有收入但成本未录入」时返回空字符串（无法计算真实利润率）。
+// 空字符串不是 null/undefined，所以不能用 ?? 兜底，否则会渲染出光秃秃的 "%"。
+const profitMarginText = computed(() => {
+  const raw = overview.value?.kpi.profit_margin
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (!text) return '—'
+  return `${text}%`
+})
 const trends = ref<DashboardTrends | null>(null)
 const rankings = ref<DashboardRankings | null>(null)
 const inventoryAlerts = ref<AdminDashboardInventoryAlert[]>([])
@@ -478,7 +487,7 @@ onMounted(() => {
           <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.profit_margin ?? '0.00' }}%</div>
+          <div class="text-2xl font-semibold">{{ profitMarginText }}</div>
         </CardContent>
       </Card>
 

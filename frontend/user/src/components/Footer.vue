@@ -113,7 +113,7 @@
           <div v-if="footerLinks.length" class="flex flex-wrap items-center gap-x-4 gap-y-1 justify-center md:justify-end">
             <a
               v-for="link in footerLinks"
-              :key="link.name"
+              :key="link.key"
               :href="link.url || 'javascript:void(0)'"
               :target="link.url ? '_blank' : undefined"
               rel="noopener noreferrer"

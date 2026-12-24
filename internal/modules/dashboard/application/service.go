@@ -79,9 +79,12 @@ func (s *Service) GetOverview(ctx context.Context, input reportingdomain.Query) 
 
 	totalCost := effectiveDashboardCost(profitOverview.TotalCost, profitOverview.RefundedCost, setting.Accounting.RefundReversesCost) + profitOverview.PaymentFee
 	totalProfit := profitOverview.TotalRevenue - totalCost
-	profitMargin := 0.0
-	if profitOverview.TotalRevenue > 0 {
-		profitMargin = totalProfit / profitOverview.TotalRevenue * 100
+	// 利润率：收入>0 但成本未录入（<=0）时无法计算真实利润率，输出空字符串避免 100% 误导
+	profitMargin := ""
+	if profitOverview.TotalRevenue > 0 && totalCost > 0 {
+		profitMargin = formatPercentValue((profitOverview.TotalRevenue - totalCost) / profitOverview.TotalRevenue * 100)
+	} else if profitOverview.TotalRevenue <= 0 {
+		profitMargin = formatPercentValue(0)
 	}
 
 	paymentSuccessRate := 0.0
@@ -115,7 +118,7 @@ func (s *Service) GetOverview(ctx context.Context, input reportingdomain.Query) 
 			TotalCost:            formatMoneyValue(totalCost),
 			PaymentFee:           formatMoneyValue(profitOverview.PaymentFee),
 			TotalProfit:          formatMoneyValue(totalProfit),
-			ProfitMargin:         formatPercentValue(profitMargin),
+			ProfitMargin:         profitMargin,
 			PaymentsTotal:        overview.PaymentsTotal,
 			PaymentsSuccess:      overview.PaymentsSuccess,
 			PaymentsFailed:       overview.PaymentsFailed,
