@@ -33,6 +33,27 @@ code() { curl -s -o /dev/null -m 25 -w '%{http_code}' "$1"; }
 loc()  { curl -sI -m 25 "$1" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}'; }
 ctype(){ curl -sI -m 25 "$1" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Tt]ype: *//p' | head -1; }
 
+# get <url> —— 取页面正文。
+# 验收脚本会在很短时间内连打几十个请求，nginx 的 taij_general 限流
+# （40r/s, burst 120）偶尔会把某次请求挡成 429/空响应，
+# 表现为同一套断言两次运行结果不一致（假失败）。
+# 这里对非 200 响应和空正文重试，最多 3 次，每次间隔 1 秒。
+get() {
+  local url="$1" body="" code=""
+  local i
+  for i in 1 2 3; do
+    body=$(curl -s -m 25 -w '\n%{http_code}' "$url")
+    code=$(printf '%s' "$body" | tail -n 1)
+    body=$(printf '%s' "$body" | sed '$d')
+    if [ "$code" = "200" ] && [ -n "$body" ]; then
+      printf '%s' "$body"
+      return 0
+    fi
+    sleep 1
+  done
+  printf '%s' "$body"
+}
+
 hr; echo "== 1. HTTP 状态码 =="
 ok "首页 200"                    200 "$(code https://0xsim.shop/)"
 ok "商品中心 200"                200 "$(code https://0xsim.shop/products)"
@@ -78,7 +99,7 @@ ok "/health 200"                 200 "$(code https://0xsim.shop/health)"
 ok "/llms.txt 是 text/plain"     "text/plain; charset=utf-8" "$(ctype https://0xsim.shop/llms.txt)"
 
 hr; echo "== 5. 预渲染 SEO 标签 =="
-home_html=$(curl -s -m 25 https://0xsim.shop/)
+home_html=$(get https://0xsim.shop/)
 ok "首页有非空 title"            "yes" "$([ -n "$(printf '%s' "$home_html" | grep -oE '<title>[^<]+' | head -1)" ] && echo yes || echo no)"
 ok "首页有 meta description"     "yes" "$(printf '%s' "$home_html" | grep -qE 'name="description" content="[^"]+"' && echo yes || echo no)"
 ok "首页有 canonical"            "yes" "$(printf '%s' "$home_html" | grep -qE 'rel="canonical" href="https://0xsim.shop/"' && echo yes || echo no)"
@@ -89,7 +110,7 @@ ok "首页有 JSON-LD"              "yes" "$(printf '%s' "$home_html" | grep -qE
 ok "首页正文在 #app 内"          "yes" "$(printf '%s' "$home_html" | grep -qE '<div id="app">.*<h1' && echo yes || echo no)"
 
 for slug in cmhk-ai-sim ctexcel-uk-europe tmobile-us-sim; do
-  ph=$(curl -s -m 25 "https://0xsim.shop/products/$slug")
+  ph=$(get "https://0xsim.shop/products/$slug")
   ok "$slug 有 title"            "yes" "$(printf '%s' "$ph" | grep -qE '<title>[^<]+' && echo yes || echo no)"
   ok "$slug 有 description"       "yes" "$(printf '%s' "$ph" | grep -qE 'name="description" content="[^"]+"' && echo yes || echo no)"
   ok "$slug 有 canonical"        "yes" "$(printf '%s' "$ph" | grep -qE "rel=\"canonical\" href=\"https://0xsim.shop/products/$slug\"" && echo yes || echo no)"
@@ -98,7 +119,7 @@ for slug in cmhk-ai-sim ctexcel-uk-europe tmobile-us-sim; do
 done
 
 hr; echo "== 6. sitemap 只含有内容的地址 =="
-sm=$(curl -s -m 25 https://0xsim.shop/sitemap.xml | grep -oE '<loc>[^<]*' | sed 's|<loc>||')
+sm=$(get https://0xsim.shop/sitemap.xml | grep -oE '<loc>[^<]*' | sed 's|<loc>||')
 ok "sitemap 无 /blog"            "yes" "$(printf '%s' "$sm" | grep -q '/blog' && echo no || echo yes)"
 ok "sitemap 无 /notice"          "yes" "$(printf '%s' "$sm" | grep -q '/notice' && echo no || echo yes)"
 ok "sitemap 无泰国分类"         "yes" "$(printf '%s' "$sm" | grep -q 'thailand' && echo no || echo yes)"
@@ -130,13 +151,13 @@ for f in (d.get('facets') or []):
 " 2>/dev/null
 
 hr; echo "== 9. 关于页不宣传无商品的地区 =="
-about=$(curl -s -m 25 https://0xsim.shop/about)
+about=$(get https://0xsim.shop/about)
 ok "关于页不提日本"              "yes" "$(printf '%s' "$about" | grep -q '日本' && echo no || echo yes)"
 ok "关于页不提韩国"              "yes" "$(printf '%s' "$about" | grep -q '韩国' && echo no || echo yes)"
 ok "关于页不提泰国"              "yes" "$(printf '%s' "$about" | grep -q '泰国' && echo no || echo yes)"
 
 hr; echo "== 10. 美国卡页面不得出现香港卡内容 =="
-us=$(curl -s -m 25 https://0xsim.shop/products/tmobile-us-sim)
+us=$(get https://0xsim.shop/products/tmobile-us-sim)
 ok "美国卡无 20GB"               "yes" "$(printf '%s' "$us" | grep -q '20GB' && echo no || echo yes)"
 ok "美国卡无 365天/365 天"       "yes" "$(printf '%s' "$us" | grep -qE '365 ?天' && echo no || echo yes)"
 ok "美国卡无香港卡专有教程"      "yes" "$(printf '%s' "$us" | grep -q '香港' && echo no || echo yes)"
