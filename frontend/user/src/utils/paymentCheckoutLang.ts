@@ -58,7 +58,7 @@ export function toBepusdtLang(locale: string): string {
  */
 export function isBepusdtCheckout(url: string): boolean {
     try {
-        const parsed = new URL(url, window.location.origin)
+        const parsed = new URL(url, 'https://0xsim.shop')
         const host = parsed.hostname.toLowerCase()
         return host === 'pay.0xsim.shop' || host.endsWith('.0xsim.shop')
     } catch {
@@ -73,7 +73,7 @@ export function isBepusdtCheckout(url: string): boolean {
 export function withBepusdtLang(url: string, locale?: string): string {
     if (!url || !isBepusdtCheckout(url)) return url
     try {
-        const parsed = new URL(url, window.location.origin)
+        const parsed = new URL(url, 'https://0xsim.shop')
         const lang = toBepusdtLang(locale || currentStoreLocale())
         parsed.searchParams.set('lang', lang)
         return parsed.toString()
