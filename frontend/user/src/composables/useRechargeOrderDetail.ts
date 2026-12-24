@@ -6,13 +6,14 @@ import { walletAPI } from '../api/wallet'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { copyText } from '../utils/clipboard'
 import { isCustomerSurchargePayment, resolvePaymentLinkNavigationTarget, resolvePaymentPresentationMode, shouldAutoOpenPaymentLink } from '../utils/paymentResumePolicy'
+import { withBepusdtLang } from '../utils/paymentCheckoutLang'
 import type { BadgeTone } from '../utils/status'
 
 /**
  * 充值订单详情逻辑（classic + vault 共用，含二维码渲染与轮询）。
  */
 export function useRechargeOrderDetail() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const route = useRoute()
   const telegramMiniAppStore = useTelegramMiniAppStore()
 
@@ -34,6 +35,8 @@ export function useRechargeOrderDetail() {
   })
 
   const payLink = computed(() => String(payment.value?.pay_url || '').trim())
+  // 收银台语言跟随商店当前语言（仅对识别 ?lang= 的收银台生效）
+  const payLinkWithLang = computed(() => withBepusdtLang(payLink.value, String(locale.value || '')))
   const interactionMode = computed(() => String(payment.value?.interaction_mode || '').trim().toLowerCase())
   const paymentPresentationMode = computed(() => resolvePaymentPresentationMode(interactionMode.value))
   const isTelegramMiniApp = computed(() => telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady)
@@ -217,16 +220,17 @@ export function useRechargeOrderDetail() {
 
   const openPayLinkInCompatibleWindow = (automatic: boolean) => {
     if (!payLink.value) return
+    const target = payLinkWithLang.value
     if (isTelegramMiniApp.value) {
       try {
-        window.Telegram?.WebApp?.openLink?.(payLink.value)
+        window.Telegram?.WebApp?.openLink?.(target)
       } catch {
-        window.open(payLink.value, '_blank')
+        window.open(target, '_blank')
       }
     } else if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
-      window.location.assign(payLink.value)
+      window.location.assign(target)
     } else {
-      window.open(payLink.value, '_blank')
+      window.open(target, '_blank')
     }
   }
 

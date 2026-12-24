@@ -22,6 +22,7 @@ import {
   shouldAutoOpenPaymentLink,
   type PaymentResetReason,
 } from '../utils/paymentResumePolicy'
+import { withBepusdtLang } from '../utils/paymentCheckoutLang'
 import QRCode from 'qrcode'
 import { type PageAlert } from '../utils/alerts'
 import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
@@ -35,7 +36,7 @@ export function usePayment() {
   const router = useRouter()
   const appStore = useAppStore()
   const telegramMiniAppStore = useTelegramMiniAppStore()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
 
   const loading = ref(true)
   const submitting = ref(false)
@@ -216,6 +217,8 @@ export function usePayment() {
   ))
 
   const payLink = computed(() => String(paymentResult.value?.pay_url || '').trim())
+  // 收银台语言跟随商店当前语言（仅对识别 ?lang= 的收银台生效）
+  const payLinkWithLang = computed(() => withBepusdtLang(payLink.value, String(locale.value || '')))
   const qrCodeContent = computed(() => String(paymentResult.value?.qr_code || '').trim())
   const cryptoWalletAddress = computed(() => String(paymentResult.value?.wallet_address || '').trim())
   const cryptoChainAmount = computed(() => String(paymentResult.value?.chain_amount || '').trim())
@@ -808,12 +811,13 @@ export function usePayment() {
 
   const openPayLinkInCompatibleWindow = (automatic = false) => {
     if (!payLink.value) return
+    const target = payLinkWithLang.value
     if (isTelegramMiniApp.value) {
-      telegramMiniAppStore.openLink(payLink.value)
+      telegramMiniAppStore.openLink(target)
     } else if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
       // 支付请求返回后已脱离原始点击事件，浏览器通常会拦截此时创建的新窗口。
       // 自动收银台跳转使用当前标签页，既可靠也能保留当前 sessionStorage。
-      window.location.assign(payLink.value)
+      window.location.assign(target)
       return
     } else {
       // 先创建同源空白页，让浏览器按规范复制当前标签页的 sessionStorage；
@@ -822,7 +826,7 @@ export function usePayment() {
       const paymentWindow = window.open('', '_blank')
       if (!paymentWindow) return
       paymentWindow.opener = null
-      paymentWindow.location.replace(payLink.value)
+      paymentWindow.location.replace(target)
     }
     openedPayWindow.value = true
   }
