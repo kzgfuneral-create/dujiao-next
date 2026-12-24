@@ -4,24 +4,25 @@
  * BEpusdt 收银台的 detectLanguage() 优先级为：
  *   URL ?lang=  >  localStorage['bepusdt-cashier-lang']  >  navigator.language
  *
- * 它认识的语言码是 zh / zh-Hant / en / ru / vi / tr / ja / ko，
+ * 它实际发布的语言包只有 zh.json / en.json（zh-Hant.json 实测 404），
  * 与商店的 zh-CN / zh-TW / en-US 不是同一套，因此需要显式映射。
  *
  * 简体  -> zh        （BEpusdt 完整语言包）
- * 繁体  -> zh-Hant   （BEpusdt 自带繁体包；个别缺失 key 由其内部回退到简体 zh）
+ * 繁体  -> zh        （BEpusdt 无繁体包，按站长拍板回退简体；不改其自带语言包）
  * 英文  -> en        （BEpusdt 英文包）
  *
  * 外部支付网关（含 dujiaopay 等不识别 ?lang= 的网关）不能被污染，
  * 因此只对已知支持该参数的收银台域名追加。
  */
 
-/** BEpusdt 支持的语言码 */
-const BEPLUSDT_LANGS = ['zh', 'zh-Hant', 'en', 'ru', 'vi', 'tr', 'ja', 'ko'] as const
+/** BEpusdt 实际提供语言包的语言码 */
+const BEPLUSDT_LANGS = ['zh', 'en'] as const
 
 /** 商店 locale -> BEpusdt 语言码 */
 const LOCALE_TO_BEPUSDT_LANG: Record<string, string> = {
     'zh-CN': 'zh',
-    'zh-TW': 'zh-Hant',
+    // 繁体：BEpusdt 没有繁体语言包，统一回退简体（不修改其自带语言包）
+    'zh-TW': 'zh',
     'en-US': 'en',
 }
 
@@ -84,20 +85,14 @@ export function withBepusdtLang(url: string, locale?: string): string {
 
 /**
  * 供收银台页面（pay.js）使用的语言码。
- * 与 BEpusdt 的 normalizeLanguage 语义保持一致：zh-* 归 zh，繁体归 zh-Hant。
+ * 与 BEpusdt 的 normalizeLanguage 语义保持一致：所有 zh-* 归 zh，
+ * 繁体因无对应语言包同样归 zh。
  */
 export function resolveBepusdtLang(raw: string | null | undefined): string {
     const value = String(raw || '').toLowerCase()
     if (!value) return 'zh'
-    if (value === 'tw' || value === 'hk' || value === 'mo') return 'zh-Hant'
-    if (
-        value.indexOf('zh-tw') === 0 ||
-        value.indexOf('zh-hk') === 0 ||
-        value.indexOf('zh-mo') === 0 ||
-        value.indexOf('zh-hant') === 0
-    ) {
-        return 'zh-Hant'
-    }
+    if (value === 'tw' || value === 'hk' || value === 'mo') return 'zh'
+    if (value.indexOf('zh-') === 0) return 'zh'
     if (value.indexOf('en') === 0) return 'en'
     if (value.indexOf('zh') === 0 || value.indexOf('cn') === 0) return 'zh'
     const matched = BEPLUSDT_LANGS.find((lang) => value.indexOf(lang) === 0)

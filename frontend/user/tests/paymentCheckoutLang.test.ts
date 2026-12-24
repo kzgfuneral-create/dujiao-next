@@ -21,7 +21,7 @@ function stubLocalStorage(entries: Record<string, string>) {
 describe('toBepusdtLang', () => {
     it('把商店 locale 映射成收银台语言码', () => {
         expect(toBepusdtLang('zh-CN')).toBe('zh')
-        expect(toBepusdtLang('zh-TW')).toBe('zh-Hant')
+        expect(toBepusdtLang('zh-TW')).toBe('zh')
         expect(toBepusdtLang('en-US')).toBe('en')
     })
 
@@ -53,8 +53,10 @@ describe('withBepusdtLang', () => {
         expect(url).toContain('lang=zh')
     })
 
-    it('繁体映射为 zh-Hant', () => {
-        expect(withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-TW')).toContain('lang=zh-Hant')
+    it('繁体回退简体 zh（BEpusdt 无繁体语言包）', () => {
+        const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-TW')
+        expect(url).toContain('lang=zh')
+        expect(url).not.toContain('zh-Hant')
     })
 
     it('英文映射为 en', () => {
@@ -112,11 +114,11 @@ describe('currentStoreLocale', () => {
 })
 
 describe('resolveBepusdtLang', () => {
-    it('繁体标记归一化为 zh-Hant', () => {
-        expect(resolveBepusdtLang('zh-TW')).toBe('zh-Hant')
-        expect(resolveBepusdtLang('zh-HK')).toBe('zh-Hant')
-        expect(resolveBepusdtLang('tw')).toBe('zh-Hant')
-        expect(resolveBepusdtLang('zh-Hant')).toBe('zh-Hant')
+    it('繁体标记归一化为 zh（BEpusdt 无繁体包，按站长要求回退简体）', () => {
+        expect(resolveBepusdtLang('zh-TW')).toBe('zh')
+        expect(resolveBepusdtLang('zh-HK')).toBe('zh')
+        expect(resolveBepusdtLang('tw')).toBe('zh')
+        expect(resolveBepusdtLang('zh-Hant')).toBe('zh')
     })
 
     it('简体与英文归一化', () => {
