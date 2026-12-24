@@ -184,7 +184,76 @@ else
   echo "  （未能取得 trade_id，跳过）"
 fi
 
-hr; echo "== 12. 与基线快照的状态码差异 =="
+hr; echo "== 12. 站长拍板的硬性验收点 =="
+
+# 12.1 美国卡续费：不得出现任何具体价目表，统一为「续费价格以客服报价为准」
+ok "美国卡无 3 美元"           "yes" "$(printf '%s' "$us" | grep -q '3 美元' && echo no || echo yes)"
+ok "美国卡无 5 美元"           "yes" "$(printf '%s' "$us" | grep -q '5 美元' && echo no || echo yes)"
+ok "美国卡无 8 美元"           "yes" "$(printf '%s' "$us" | grep -q '8 美元' && echo no || echo yes)"
+ok "美国卡无 美元 价目表"      "yes" "$(printf '%s' "$us" | grep -qE '\$[0-9]' && echo no || echo yes)"
+ok "美国卡含客服报价为准"      "yes" "$(printf '%s' "$us" | grep -q '客服报价' && echo yes || echo no)"
+
+# 12.2 多套餐规格必须在公开接口里可选
+for slug in ctexcel-uk-europe tmobile-us-sim; do
+  skus=$(curl -s -m 25 "https://0xsim.shop/api/v1/public/products/$slug" | python3 -c "
+import sys,json
+d=(json.load(sys.stdin) or {}).get('data') or {}
+print(len([s for s in (d.get('skus') or []) if s.get('is_active')]))
+" 2>/dev/null || echo 0)
+  ok "$slug 有多个可选 SKU"    "yes" "$([ "${skus:-0}" -ge 2 ] && echo yes || echo no)"
+done
+
+# 12.3 美国卡必须必填实体卡/eSIM（card_type）
+cardtype=$(curl -s -m 25 "https://0xsim.shop/api/v1/public/products/tmobile-us-sim" | python3 -c "
+import sys,json
+d=(json.load(sys.stdin) or {}).get('data') or {}
+fs=(d.get('manual_form_schema') or {}).get('fields') or []
+f=next((x for x in fs if x.get('key')=='card_type'), None)
+print('yes' if f and f.get('required') and len(f.get('options') or [])>=2 else 'no')
+" 2>/dev/null || echo no)
+ok "美国卡 card_type 必填且有选项" "yes" "$cardtype"
+
+# 12.4 香港卡寄送字段必须齐全
+hkfields=$(curl -s -m 25 "https://0xsim.shop/api/v1/public/products/cmhk-ai-sim" | python3 -c "
+import sys,json
+d=(json.load(sys.stdin) or {}).get('data') or {}
+fs=(d.get('manual_form_schema') or {}).get('fields') or []
+req={f.get('key') for f in fs if f.get('required')}
+need={'receiver_name','receiver_phone','shipping_address'}
+print('yes' if need <= req else 'no')
+" 2>/dev/null || echo no)
+ok "香港卡三个寄送字段必填"     "yes" "$hkfields"
+
+# 12.5 游客凭「订单号 + 手机号后四位」查单必须真的能查到
+LOOKUP=$(python3 - <<'PY'
+import sqlite3, json, re, urllib.request
+try:
+    con=sqlite3.connect('file:/opt/dujiao-next/db/dujiao.db?mode=ro', uri=True)
+    con.row_factory=sqlite3.Row
+    row=con.execute("""select o.order_no, i.manual_form_submission_json from orders o
+        join order_items i on i.order_id=o.id
+        where o.deleted_at is null and i.deleted_at is null
+          and i.manual_form_submission_json like '%receiver_phone%'
+        order by o.id desc limit 1""").fetchone()
+    if not row:
+        print('no-data'); raise SystemExit
+    m=json.loads(row['manual_form_submission_json'] or '{}')
+    digits=re.sub(r'\D','',str(m.get('receiver_phone') or ''))
+    if not digits:
+        print('no-phone'); raise SystemExit
+    last4=digits[-4:]
+    url='https://0xsim.shop/api/v1/guest/lookup?order_no=%s&last4=%s' % (row['order_no'], last4)
+    with urllib.request.urlopen(url, timeout=20) as resp:
+        body=json.loads(resp.read().decode())
+    okflag = body.get('status_code')==0 and (body.get('data') or {}).get('order_no')
+    print('yes' if okflag else 'no')
+except Exception:
+    print('error')
+PY
+)
+ok "游客手机号后四位可查单"     "yes" "$LOOKUP"
+
+hr; echo "== 13. 与基线快照的状态码差异 =="
 if [ -f "$BASE" ]; then
   diffout=$(diff <(grep -A 40 "## HTTP 状态码" "$BASE" | sed -n '2,40p' | awk '{print $1, $2}') \
                  <(for u in https://0xsim.shop/ https://0xsim.shop/products https://0xsim.shop/about https://0xsim.shop/cart https://0xsim.shop/products/cmhk-ai-sim https://0xsim.shop/products/ctexcel-uk-europe https://0xsim.shop/products/tmobile-us-sim https://0xsim.shop/blog/does-not-exist https://0xsim.shop/products/does-not-exist https://0xsim.shop/this-page-does-not-exist https://0xsim.shop/products/ https://0xsim.shop/about/ https://0xsim.shop/cart/ https://0xsim.shop/api/v1/public/config https://0xsim.shop/api/v1/public/facets https://0xsim.shop/api/v1/public/categories https://0xsim.shop/sitemap.xml https://0xsim.shop/robots.txt https://0xsim.shop/llms.txt https://0xsim.shop/health https://pay.0xsim.shop/; do printf '%s %s\n' "$u" "$(code "$u")"; done) 2>/dev/null)

@@ -1,15 +1,27 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
-import {
-    currentStoreLocale,
-    isBepusdtCheckout,
-    resolveBepusdtLang,
-    toBepusdtLang,
-    withBepusdtLang,
-} from '../src/utils/paymentCheckoutLang'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+// 轻量 DOM 桩：本模块只用到 window.location.origin / navigator.language / localStorage
+// Node 24 的 globalThis.navigator / globalThis.window 是只读 getter，必须用 defineProperty 覆盖
+function stubGlobal(key: string, value: unknown) {
+    Object.defineProperty(globalThis, key, {
+        value,
+        configurable: true,
+        writable: true,
+    })
+}
+
+function restoreGlobal(key: string, previous: unknown) {
+    if (previous === undefined) {
+        delete (globalThis as Record<string, unknown>)[key]
+    } else {
+        stubGlobal(key, previous)
+    }
+}
 
 function stubLocalStorage(entries: Record<string, string>) {
     const store: Record<string, string> = { ...entries }
-    vi.stubGlobal('localStorage', {
+    stubGlobal('localStorage', {
         getItem: (k: string) => (k in store ? store[k] : null),
         setItem: (k: string, v: string) => { store[k] = v },
         removeItem: (k: string) => { delete store[k] },
@@ -18,117 +30,123 @@ function stubLocalStorage(entries: Record<string, string>) {
     return store
 }
 
-describe('toBepusdtLang', () => {
-    it('把商店 locale 映射成收银台语言码', () => {
-        expect(toBepusdtLang('zh-CN')).toBe('zh')
-        expect(toBepusdtLang('zh-TW')).toBe('zh')
-        expect(toBepusdtLang('en-US')).toBe('en')
-    })
+// 被测模块在 import 时就会读取这些全局量，所以必须在 import 之前打桩
+const prevWindow = (globalThis as Record<string, unknown>).window
+const prevNavigator = (globalThis as Record<string, unknown>).navigator
+const prevLocalStorage = (globalThis as Record<string, unknown>).localStorage
 
-    it('未识别的 locale 回退英文', () => {
-        expect(toBepusdtLang('ja-JP')).toBe('en')
-        expect(toBepusdtLang('')).toBe('en')
-    })
+stubGlobal('window', { location: { origin: 'https://0xsim.shop' } })
+stubGlobal('navigator', { language: 'zh-CN' })
+stubLocalStorage({})
+
+const {
+    currentStoreLocale,
+    isBepusdtCheckout,
+    resolveBepusdtLang,
+    toBepusdtLang,
+    withBepusdtLang,
+} = await import('../src/utils/paymentCheckoutLang.ts')
+
+test.afterEach(() => {
+    stubGlobal('window', prevWindow)
+    stubGlobal('navigator', prevNavigator)
+    stubGlobal('localStorage', prevLocalStorage)
 })
 
-describe('isBepusdtCheckout', () => {
-    it('识别收银台域名', () => {
-        expect(isBepusdtCheckout('https://pay.0xsim.shop/pay/checkout/abc')).toBe(true)
-    })
-
-    it('拒绝其它支付网关与非 http 链接', () => {
-        expect(isBepusdtCheckout('https://pay.example.com/checkout/abc')).toBe(false)
-        expect(isBepusdtCheckout('https://0xsim.shop.evil.com/pay/checkout/abc')).toBe(false)
-        expect(isBepusdtCheckout('not a url')).toBe(false)
-    })
+test('toBepusdtLang 把商店 locale 映射成收银台语言码', () => {
+    assert.equal(toBepusdtLang('zh-CN'), 'zh')
+    assert.equal(toBepusdtLang('zh-TW'), 'zh')
+    assert.equal(toBepusdtLang('en-US'), 'en')
 })
 
-describe('withBepusdtLang', () => {
-    beforeEach(() => {
-        vi.stubGlobal('window', { location: { origin: 'https://0xsim.shop' } })
-    })
-
-    it('给收银台链接追加 lang 参数', () => {
-        const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-CN')
-        expect(url).toContain('lang=zh')
-    })
-
-    it('繁体回退简体 zh（BEpusdt 无繁体语言包）', () => {
-        const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-TW')
-        expect(url).toContain('lang=zh')
-        expect(url).not.toContain('zh-Hant')
-    })
-
-    it('英文映射为 en', () => {
-        expect(withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'en-US')).toContain('lang=en')
-    })
-
-    it('覆盖已存在的 lang 参数，保证跟随商店而不是浏览器', () => {
-        const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc?lang=en', 'zh-CN')
-        expect(url).toContain('lang=zh')
-        expect(url).not.toContain('lang=en')
-    })
-
-    it('保留原有查询参数', () => {
-        const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc?foo=bar', 'en-US')
-        expect(url).toContain('foo=bar')
-        expect(url).toContain('lang=en')
-    })
-
-    it('非收银台链接原样返回，不污染其它网关', () => {
-        const src = 'https://pay.example.com/checkout/abc?x=1'
-        expect(withBepusdtLang(src, 'en-US')).toBe(src)
-    })
-
-    it('空链接原样返回', () => {
-        expect(withBepusdtLang('', 'en-US')).toBe('')
-    })
+test('toBepusdtLang 对未识别的 locale 回退英文', () => {
+    assert.equal(toBepusdtLang('ja-JP'), 'en')
+    assert.equal(toBepusdtLang(''), 'en')
 })
 
-describe('currentStoreLocale', () => {
-    beforeEach(() => {
-        vi.stubGlobal('navigator', { language: 'zh-CN' })
-    })
-
-    it('优先读 localStorage 里的商店语言', () => {
-        stubLocalStorage({ locale: 'zh-TW' })
-        expect(currentStoreLocale()).toBe('zh-TW')
-    })
-
-    it('localStorage 没有时用浏览器语言', () => {
-        stubLocalStorage({})
-        expect(currentStoreLocale()).toBe('zh-CN')
-    })
-
-    it('浏览器语言是繁体时返回 zh-TW', () => {
-        stubLocalStorage({})
-        vi.stubGlobal('navigator', { language: 'zh-HK' })
-        expect(currentStoreLocale()).toBe('zh-TW')
-    })
-
-    it('无法识别时回退简体', () => {
-        stubLocalStorage({})
-        vi.stubGlobal('navigator', { language: 'fr-FR' })
-        expect(currentStoreLocale()).toBe('zh-CN')
-    })
+test('isBepusdtCheckout 识别收银台域名', () => {
+    assert.equal(isBepusdtCheckout('https://pay.0xsim.shop/pay/checkout/abc'), true)
 })
 
-describe('resolveBepusdtLang', () => {
-    it('繁体标记归一化为 zh（BEpusdt 无繁体包，按站长要求回退简体）', () => {
-        expect(resolveBepusdtLang('zh-TW')).toBe('zh')
-        expect(resolveBepusdtLang('zh-HK')).toBe('zh')
-        expect(resolveBepusdtLang('tw')).toBe('zh')
-        expect(resolveBepusdtLang('zh-Hant')).toBe('zh')
-    })
+test('isBepusdtCheckout 拒绝其它支付网关与非 http 链接', () => {
+    assert.equal(isBepusdtCheckout('https://pay.example.com/checkout/abc'), false)
+    assert.equal(isBepusdtCheckout('https://0xsim.shop.evil.com/pay/checkout/abc'), false)
+    assert.equal(isBepusdtCheckout('not a url'), false)
+})
 
-    it('简体与英文归一化', () => {
-        expect(resolveBepusdtLang('zh-CN')).toBe('zh')
-        expect(resolveBepusdtLang('zh')).toBe('zh')
-        expect(resolveBepusdtLang('en-US')).toBe('en')
-    })
+test('withBepusdtLang 给收银台链接追加 lang 参数', () => {
+    const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-CN')
+    assert.ok(url.includes('lang=zh'))
+})
 
-    it('空值回退中文', () => {
-        expect(resolveBepusdtLang('')).toBe('zh')
-        expect(resolveBepusdtLang(null)).toBe('zh')
-    })
+test('withBepusdtLang 让繁体回退简体 zh（BEpusdt 无繁体语言包）', () => {
+    const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'zh-TW')
+    assert.ok(url.includes('lang=zh'))
+    assert.ok(!url.includes('zh-Hant'))
+})
+
+test('withBepusdtLang 把英文映射为 en', () => {
+    assert.ok(withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc', 'en-US').includes('lang=en'))
+})
+
+test('withBepusdtLang 覆盖已存在的 lang 参数，保证跟随商店而不是浏览器', () => {
+    const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc?lang=en', 'zh-CN')
+    assert.ok(url.includes('lang=zh'))
+    assert.ok(!url.includes('lang=en'))
+})
+
+test('withBepusdtLang 保留原有查询参数', () => {
+    const url = withBepusdtLang('https://pay.0xsim.shop/pay/checkout/abc?foo=bar', 'en-US')
+    assert.ok(url.includes('foo=bar'))
+    assert.ok(url.includes('lang=en'))
+})
+
+test('withBepusdtLang 对非收银台链接原样返回，不污染其它网关', () => {
+    const src = 'https://pay.example.com/checkout/abc?x=1'
+    assert.equal(withBepusdtLang(src, 'en-US'), src)
+})
+
+test('withBepusdtLang 对空链接原样返回', () => {
+    assert.equal(withBepusdtLang('', 'en-US'), '')
+})
+
+test('currentStoreLocale 优先读 localStorage 里的商店语言', () => {
+    stubLocalStorage({ locale: 'zh-TW' })
+    assert.equal(currentStoreLocale(), 'zh-TW')
+})
+
+test('currentStoreLocale 在 localStorage 没有时用浏览器语言', () => {
+    stubLocalStorage({})
+    stubGlobal('navigator', { language: 'zh-CN' })
+    assert.equal(currentStoreLocale(), 'zh-CN')
+})
+
+test('currentStoreLocale 在浏览器语言是繁体时返回 zh-TW', () => {
+    stubLocalStorage({})
+    stubGlobal('navigator', { language: 'zh-HK' })
+    assert.equal(currentStoreLocale(), 'zh-TW')
+})
+
+test('currentStoreLocale 无法识别时回退简体', () => {
+    stubLocalStorage({})
+    stubGlobal('navigator', { language: 'fr-FR' })
+    assert.equal(currentStoreLocale(), 'zh-CN')
+})
+
+test('resolveBepusdtLang 把繁体标记归一化为 zh（BEpusdt 无繁体包，按站长要求回退简体）', () => {
+    assert.equal(resolveBepusdtLang('zh-TW'), 'zh')
+    assert.equal(resolveBepusdtLang('zh-HK'), 'zh')
+    assert.equal(resolveBepusdtLang('tw'), 'zh')
+    assert.equal(resolveBepusdtLang('zh-Hant'), 'zh')
+})
+
+test('resolveBepusdtLang 归一化简体与英文', () => {
+    assert.equal(resolveBepusdtLang('zh-CN'), 'zh')
+    assert.equal(resolveBepusdtLang('zh'), 'zh')
+    assert.equal(resolveBepusdtLang('en-US'), 'en')
+})
+
+test('resolveBepusdtLang 对空值回退中文', () => {
+    assert.equal(resolveBepusdtLang(''), 'zh')
+    assert.equal(resolveBepusdtLang(null), 'zh')
 })
