@@ -1,0 +1,905 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+/* 底部固定条与底部导航共存：--ox-bottom-nav-h 由各模板外壳按「是否渲染 MobileBottomNav」设置（含安全区） */
+:root {
+  --ox-bottom-nav-h: 0px;
+  /* 购买条实际高度：border-t 1px + py-3 24px + 按钮 h-10 40px */
+  --ox-buy-bar-h: 65px;
+}
+
+/* 顶部固定导航的滚动避让：
+   页面滚动容器是 documentElement（html），顶部导航是 fixed z-50 的 <nav>，
+   高度随滚动状态变化（未滚动 py-4 = 73px，已滚动 py-2 = 57px）。
+   scrollIntoView({block:'start'}) 默认把目标贴到视口 top:0，会被固定导航整块盖住，
+   导致「提交订单并支付」等底部按钮点不到。
+   这里给滚动容器加 scroll-padding-top，让 block:'start' 的目标停在导航下方。
+   取未滚动的较大高度 73px 作为上界：已滚动时导航只有 57px，多出的 16px 只是留白，不会遮挡。 */
+:root {
+  --ox-top-nav-h: 73px;
+}
+html {
+  scroll-padding-top: var(--ox-top-nav-h, 73px);
+}
+.ox-fixed-bar { bottom: var(--ox-bottom-nav-h, 0px); }
+
+/* 主题浮动 Telegram 客服锚点 (#ox-tgsup) 固定在右下角；主题按「购买条 bottom-0」把它抬到 bottom:86px。
+   lane F 的购买条为避开底部导航而上抬 --ox-bottom-nav-h(56px)，因此会与该锚点重叠并拦截「立即购买」。
+   让锚点跟随购买条实际高度上移，保证购买条两个按钮中心都可命中。 */
+@media (max-width: 1023px) {
+  /* 主题 theme.css 在应用 CSS 之后加载，且同为 !important；这里用更高特异性（html + 重复 id）确保覆盖。
+     选择器用 :has(.ox-fixed-bar) 而不是 data-ox-page="product"：
+     主题 enhance.js 写的 data-ox-page 在 SPA 内跳转时可能停留在旧值（历史缺陷：
+     商品页跳结算页后仍标记为 product），用属性选择会误伤无购买条的结算/购物车页。 */
+  html:has(body .ox-fixed-bar) body #ox-tgsup#ox-tgsup {
+    /* 购买条 bottom = 底部导航高(56px+s)；锚点需再上抬购买条高(65px)+间距(12px) 才不遮挡 */
+    bottom: calc(3.5rem + 65px + 12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 商品详情页的底部购买条：vault 模板用 .theme-safe-bottom.fixed（不是 .ox-fixed-bar），
+     经典/工坊模板用 .ox-fixed-bar。两者都要让 Telegram 浮钮上抬到购买条上方，
+     否则浮钮会盖住标题、属性标签和首屏价格（验收项 11）。
+     选择器用 :has(...) 匹配真实存在的购买条，不依赖 enhance.js 写入的 data-ox-page，
+     避免 SPA 跳转后属性值过期而误伤结算/购物车页。 */
+  html:has(body .theme-safe-bottom.fixed) body #ox-tgsup#ox-tgsup,
+  html:has(body .ox-fixed-bar) body #ox-tgsup#ox-tgsup {
+    /* 购买条高 65px + 与购买条间距 14px */
+    bottom: calc(65px + 14px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Telegram 浮钮在窄屏上是 156px 宽的文字胶囊（"Telegram Support"），
+     右下角固定后正好压住商品标题第二行、属性标签和首屏价格（验收项 11：
+     "Telegram 浮钮盖住标签、美国卡盖住标题「真实 +1 号码」"）。
+     改成 44x44 圆形图标按钮并贴右边缘，只保留一个图标字形，
+     不再覆盖正文；同时上移到购买条上方，保证购买条按钮可点。 */
+  html body #ox-tgsup#ox-tgsup {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 999px !important;
+    left: 10px !important;
+    right: auto !important;
+    bottom: calc(65px + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    font-size: 0 !important; /* 隐藏文字标签，只留图标 */
+    overflow: hidden !important;
+  }
+  /* 用 ::after 画一个 Telegram 纸飞机图标，替代被隐藏的文字 */
+  html body #ox-tgsup#ox-tgsup::after {
+    content: "" !important;
+    display: block !important;
+    width: 22px !important;
+    height: 22px !important;
+    background: currentColor !important;
+    -webkit-mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z'/></svg>") !important;
+    mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z'/></svg>") !important;
+  }
+}
+
+/* main：移动端只让出底部导航高度（3.5rem + 安全区），≥lg 不留白 —— 底部留白只保留这一层 */
+.ox-pad-nav {
+  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* 页面根（购物车 / 支付）：移动端不再叠加底部内边距，桌面端保持原有 pb-16 */
+.ox-pad-page {
+  padding-bottom: 0;
+}
+
+/* item 20：支付页已有页面内客服入口，主题浮动 Telegram 锚点（#ox-tgsup）在同一屏
+   构成重复入口，必须在支付页隐藏。
+   不用 data-ox-page="payment"：主题 enhance.js 的 pageKind() 只匹配 /^\/payment/，
+   而本项目支付路由是 /pay，属性会停在 "other"，导致主题那条 display:none 规则不生效。
+   这里改用支付页根节点上的 .ox-payment-page 标记（三套模板都已加），不依赖主题打标。
+   :has() 保证只在真实存在支付页根节点时生效，购物车/结算页不受影响。 */
+html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
+  display: none !important;
+}
+
+/* 商品详情页根：移动端只让出购买条高度（购买条自身已含安全区内边距），桌面端保持原有 pb-16 */
+.ox-pad-buy-bar {
+  padding-bottom: calc(var(--ox-buy-bar-h, 65px) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .ox-pad-nav { padding-bottom: 0; }
+  .ox-pad-page { padding-bottom: 4rem; }
+  .ox-pad-buy-bar { padding-bottom: 4rem; }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Theme tokens mapped to CSS variables.
+ * Uses `inline` so utilities emit var(--ui-*) directly — dark mode
+ * overrides on `.dark` propagate without re-declaring the theme.
+ */
+@theme inline {
+  --color-primary: var(--ui-accent);
+  --color-primary-hover: var(--ui-accent-hover);
+  --color-primary-soft: var(--ui-accent-soft);
+  --color-warm: var(--ui-accent-warm);
+  --color-warm-hover: var(--ui-accent-warm-hover);
+  --color-warm-soft: var(--ui-accent-warm-soft);
+  --color-success: var(--ui-success);
+  --color-success-soft: var(--ui-success-soft);
+  --color-warning: var(--ui-warning);
+  --color-warning-soft: var(--ui-warning-soft);
+  --color-danger: var(--ui-danger);
+  --color-danger-soft: var(--ui-danger-soft);
+  --color-info: var(--ui-info);
+  --color-info-soft: var(--ui-info-soft);
+
+  --color-surface-page: var(--ui-bg-page);
+  --color-surface-elevated: var(--ui-bg-elevated);
+  --color-surface-soft: var(--ui-bg-soft);
+  --color-surface-muted: var(--ui-bg-muted);
+
+  --color-ink-primary: var(--ui-text-primary);
+  --color-ink-secondary: var(--ui-text-secondary);
+  --color-ink-muted: var(--ui-text-muted);
+  --color-ink-on-accent: var(--ui-text-on-accent);
+
+  --color-hairline: var(--ui-border);
+  --color-hairline-strong: var(--ui-border-strong);
+
+  /*
+   * shadcn-vue 兼容 token —— 映射到本站 --ui-* 调色板(Apple 蓝 + 灰),
+   * 暗色随 .dark 自动翻转。仅供分销控制台的 components/ui/* 使用,
+   * 不改任何既有 storefront 变量。--color-primary 已在上方定义,此处不重复。
+   */
+  --color-background: var(--ui-bg-page);
+  --color-foreground: var(--ui-text-primary);
+  --color-card: var(--ui-bg-elevated);
+  --color-card-foreground: var(--ui-text-primary);
+  --color-popover: var(--ui-bg-elevated);
+  --color-popover-foreground: var(--ui-text-primary);
+  --color-primary-foreground: var(--ui-text-on-accent);
+  --color-secondary: var(--ui-bg-soft);
+  --color-secondary-foreground: var(--ui-text-primary);
+  --color-muted: var(--ui-bg-muted);
+  --color-muted-foreground: var(--ui-text-muted);
+  --color-accent: var(--ui-bg-soft);
+  --color-accent-foreground: var(--ui-text-primary);
+  --color-destructive: var(--ui-danger);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-border);
+  --color-ring: var(--ui-accent);
+
+  --radius-sm: var(--ui-radius-sm);
+  --radius-md: var(--ui-radius-md);
+  --radius-lg: var(--ui-radius-lg);
+  --radius-xl: var(--ui-radius-xl);
+
+  --shadow-soft: var(--ui-shadow-soft);
+  --shadow-card: var(--ui-shadow-card);
+
+  --ease-out: var(--ui-ease-out);
+  --ease-spring: var(--ui-ease-spring);
+
+  --default-transition-duration: var(--ui-duration-normal);
+  --default-transition-timing-function: var(--ui-ease-out);
+}
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  --ui-bg-page: #f5f5f7;
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-soft: #f2f2f4;
+  --ui-bg-muted: #ececf0;
+  --ui-bg-overlay: rgba(255, 255, 255, 0.8);
+  --ui-bg-overlay-strong: rgba(255, 255, 255, 0.92);
+  --ui-text-primary: #1d1d1f;
+  --ui-text-secondary: #424245;
+  --ui-text-muted: #6e6e73;
+  --ui-text-on-accent: #ffffff;
+  --ui-border: rgba(0, 0, 0, 0.12);
+  --ui-border-strong: rgba(0, 0, 0, 0.2);
+  --ui-accent: #0071e3;
+  --ui-accent-hover: #0067d2;
+  --ui-accent-soft: rgba(0, 113, 227, 0.14);
+  --ui-success: #2f8f6f;
+  --ui-success-soft: rgba(47, 143, 111, 0.14);
+  --ui-warning: #b06b00;
+  --ui-warning-soft: rgba(176, 107, 0, 0.15);
+  --ui-danger: #c9342f;
+  --ui-danger-soft: rgba(201, 52, 47, 0.15);
+  --ui-info: #0a84ff;
+  --ui-info-soft: rgba(10, 132, 255, 0.14);
+  --ui-focus-ring: rgba(0, 113, 227, 0.22);
+  --ui-radius-sm: 0.5rem;
+  --ui-radius-md: 0.75rem;
+  --ui-radius-lg: 1rem;
+  --ui-radius-xl: 1.5rem;
+  --ui-shadow-1: 0 10px 24px -18px rgba(0, 0, 0, 0.26);
+  --ui-shadow-2: 0 18px 38px -24px rgba(0, 0, 0, 0.3);
+  --ui-shadow-3: 0 30px 64px -34px rgba(0, 0, 0, 0.36);
+  --ui-shadow-soft: 0 12px 30px -24px rgba(0, 0, 0, 0.28);
+  --ui-shadow-card: 0 24px 52px -32px rgba(0, 0, 0, 0.35);
+  --ui-leading-display: 1.1;
+  --ui-leading-title: 1.2;
+  --ui-leading-body: 1.62;
+
+  /* Warm accent colors */
+  --ui-accent-warm: #d97706;
+  --ui-accent-warm-hover: #b45309;
+  --ui-accent-warm-soft: rgba(217, 119, 6, 0.14);
+
+  /* Price tokens */
+  --ui-price-primary: #1d1d1f;
+  --ui-price-promotion: #dc2626;
+  --ui-price-original: #6e6e73;
+
+  /* Animation durations */
+  --ui-duration-fast: 150ms;
+  --ui-duration-normal: 250ms;
+  --ui-duration-slow: 400ms;
+  --tg-viewport-height: 100vh;
+  --tg-viewport-stable-height: 100vh;
+  --tg-theme-bg-color: var(--ui-bg-page);
+  --tg-theme-secondary-bg-color: var(--ui-bg-elevated);
+  --tg-theme-text-color: var(--ui-text-primary);
+  --tg-theme-hint-color: var(--ui-text-muted);
+  --tg-theme-link-color: var(--ui-accent);
+  --tg-theme-button-color: var(--ui-accent);
+  --tg-theme-button-text-color: var(--ui-text-on-accent);
+  --tg-theme-header-bg-color: var(--ui-bg-elevated);
+  --tg-theme-accent-text-color: var(--ui-accent);
+  --tg-theme-section-bg-color: var(--ui-bg-soft);
+  --tg-theme-section-header-text-color: var(--ui-text-primary);
+  --tg-theme-subtitle-text-color: var(--ui-text-secondary);
+  --tg-theme-destructive-text-color: var(--ui-danger);
+
+  /* Easing functions */
+  --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ui-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Section spacing */
+  --ui-section-gap: 2rem;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark {
+  --ui-bg-page: #000000;
+  --ui-bg-elevated: #1c1c1e;
+  --ui-bg-soft: #2c2c2e;
+  --ui-bg-muted: #242426;
+  --ui-bg-overlay: rgba(28, 28, 30, 0.78);
+  --ui-bg-overlay-strong: rgba(28, 28, 30, 0.9);
+  --ui-text-primary: #f5f5f7;
+  --ui-text-secondary: #d2d2d7;
+  --ui-text-muted: #8e8e93;
+  --ui-text-on-accent: #f5f5f7;
+  --ui-border: rgba(255, 255, 255, 0.14);
+  --ui-border-strong: rgba(255, 255, 255, 0.24);
+  --ui-accent: #0a84ff;
+  --ui-accent-hover: #409cff;
+  --ui-accent-soft: rgba(10, 132, 255, 0.24);
+  --ui-success: #30d158;
+  --ui-success-soft: rgba(48, 209, 88, 0.22);
+  --ui-warning: #ffd60a;
+  --ui-warning-soft: rgba(255, 214, 10, 0.24);
+  --ui-danger: #ff453a;
+  --ui-danger-soft: rgba(255, 69, 58, 0.24);
+  --ui-info: #64d2ff;
+  --ui-info-soft: rgba(100, 210, 255, 0.24);
+  --ui-focus-ring: rgba(10, 132, 255, 0.32);
+  --ui-shadow-1: 0 14px 30px -22px rgba(0, 0, 0, 0.72);
+  --ui-shadow-2: 0 24px 48px -28px rgba(0, 0, 0, 0.78);
+  --ui-shadow-3: 0 36px 76px -34px rgba(0, 0, 0, 0.84);
+  --ui-shadow-soft: 0 22px 46px -30px rgba(0, 0, 0, 0.78);
+  --ui-shadow-card: 0 30px 70px -34px rgba(0, 0, 0, 0.88);
+
+  /* Warm accent colors (dark) */
+  --ui-accent-warm: #fbbf24;
+  --ui-accent-warm-hover: #f59e0b;
+  --ui-accent-warm-soft: rgba(251, 191, 36, 0.22);
+
+  /* Price tokens (dark) */
+  --ui-price-primary: #f5f5f7;
+  --ui-price-promotion: #f87171;
+  --ui-price-original: #8e8e93;
+}
+
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+html,
+body {
+  background-color: var(--ui-bg-page);
+  color: var(--ui-text-primary);
+}
+
+html[data-telegram-mini-app="true"],
+html[data-telegram-mini-app="true"] body {
+  min-height: var(--tg-viewport-stable-height);
+}
+
+@layer base {
+  /*
+   * shadcn 标准全局边框复位:Tailwind v4 裸 `border` 默认色为 currentColor
+   * (亮色下≈纯黑),会让 shadcn 组件(Card/Input/Table 等)出现纯黑框。
+   * 复位为本站 hairline --ui-border(亮/暗自动翻转);显式 border-* 色仍覆盖它。
+   */
+  * {
+    border-color: var(--ui-border);
+  }
+
+  h1 {
+    line-height: var(--ui-leading-display);
+    letter-spacing: -0.024em;
+  }
+
+  h2 {
+    line-height: var(--ui-leading-title);
+    letter-spacing: -0.018em;
+  }
+
+  h3,
+  h4 {
+    line-height: 1.26;
+    letter-spacing: -0.012em;
+  }
+
+  p,
+  li {
+    line-height: var(--ui-leading-body);
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--ui-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ui-text-muted);
+}
+
+@layer components {
+  .theme-overlay {
+    background-color: var(--ui-bg-overlay-strong);
+  }
+
+  .theme-wordmark {
+    @apply inline-flex items-center rounded-xl border px-3.5 sm:px-4;
+    min-height: 2.5rem;
+    max-width: min(56vw, 20rem);
+    background-color: color-mix(in oklab, var(--ui-bg-elevated) 90%, var(--ui-accent-soft) 10%);
+    border-color: color-mix(in oklab, var(--ui-accent) 22%, var(--ui-border));
+    box-shadow: var(--ui-shadow-1);
+    color: var(--ui-text-primary);
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .theme-wordmark:hover {
+    color: var(--ui-accent-hover);
+    border-color: color-mix(in oklab, var(--ui-accent) 42%, transparent);
+    background-color: color-mix(in oklab, var(--ui-accent-soft) 72%, var(--ui-bg-elevated));
+  }
+
+  .theme-wordmark:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ui-focus-ring);
+  }
+
+  .theme-wordmark-text {
+    @apply block;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.018em;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .theme-section-heading {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: var(--ui-leading-display);
+  }
+
+  .theme-prose :where(h1, h2, h3, h4, h5, h6, strong) {
+    color: var(--ui-text-primary);
+  }
+
+  .theme-prose :where(p, li, blockquote) {
+    color: var(--ui-text-secondary);
+  }
+
+  .theme-prose a {
+    color: var(--ui-accent);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+
+  .theme-prose a:hover {
+    color: var(--ui-accent-hover);
+    text-decoration-color: color-mix(in oklab, var(--ui-accent-hover) 52%, transparent);
+  }
+
+  .theme-prose blockquote {
+    border-left-color: color-mix(in oklab, var(--ui-accent) 38%, transparent);
+    background-color: var(--ui-bg-soft);
+    border-top-right-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+    padding: 0.9rem 1rem;
+  }
+
+  /* Price typography */
+  .theme-price-lg {
+    font-size: 2.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ui-price-primary);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+
+  .theme-price-sm {
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--ui-price-primary);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+
+  .theme-price-promotion {
+    color: var(--ui-price-promotion);
+  }
+
+  .theme-price-original {
+    color: var(--ui-price-original);
+    text-decoration: line-through;
+    opacity: 0.8;
+  }
+
+  /* Section divider */
+  .theme-section-divider {
+    border: none;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--ui-border), transparent);
+    margin: var(--ui-section-gap) 0;
+  }
+
+  /* Skeleton shimmer */
+  .theme-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--ui-bg-muted) 25%,
+      var(--ui-bg-soft) 37%,
+      var(--ui-bg-muted) 63%
+    );
+    background-size: 400% 100%;
+    animation: theme-shimmer 1.4s ease infinite;
+    border-radius: var(--ui-radius-sm);
+  }
+
+  /* Animation classes */
+  /* 无边框浮起的表面：亮色靠柔和阴影，暗色靠一圈细描边 */
+  .theme-float {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.14);
+  }
+
+  .dark .theme-float {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  /* 次级跳转（查看全部、博客…）：灰底胶囊，悬停反转成墨色 */
+  .theme-pill-link {
+    @apply inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-secondary pl-3.5 pr-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  }
+
+  .theme-slide-up {
+    animation: theme-slide-up var(--ui-duration-normal) var(--ui-ease-out) both;
+  }
+
+  .theme-bounce-in {
+    animation: theme-bounce-in var(--ui-duration-slow) var(--ui-ease-spring) both;
+  }
+
+  /* Auth page background */
+  .theme-auth-page {
+    background: radial-gradient(ellipse at 50% 0%, var(--ui-accent-soft) 0%, var(--ui-bg-page) 70%);
+    min-height: var(--tg-viewport-stable-height);
+  }
+
+  /* Safe area bottom padding for fixed elements */
+  .theme-safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+  }
+}
+
+@keyframes theme-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes theme-slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes theme-bounce-in {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@layer utilities {
+  .rounded-lg {
+    border-radius: var(--ui-radius-sm) !important;
+  }
+
+  .rounded-xl {
+    border-radius: var(--ui-radius-md) !important;
+  }
+
+  .rounded-2xl {
+    border-radius: var(--ui-radius-lg) !important;
+  }
+
+  .rounded-3xl {
+    border-radius: var(--ui-radius-xl) !important;
+  }
+
+  .shadow-sm {
+    box-shadow: var(--ui-shadow-1) !important;
+  }
+
+  .shadow,
+  .shadow-md {
+    box-shadow: var(--ui-shadow-2) !important;
+  }
+
+  .shadow-lg,
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: var(--ui-shadow-3) !important;
+  }
+
+  .font-black {
+    font-weight: 800 !important;
+    letter-spacing: -0.018em;
+  }
+
+  .text-3xl {
+    line-height: var(--ui-leading-title) !important;
+  }
+
+  .text-4xl,
+  .text-5xl {
+    line-height: var(--ui-leading-display) !important;
+  }
+
+  .text-6xl {
+    line-height: 1.04 !important;
+  }
+
+  .bg-white {
+    background-color: var(--ui-bg-elevated) !important;
+  }
+
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/80 {
+    background-color: var(--ui-bg-overlay) !important;
+  }
+
+  .bg-white\/50 {
+    background-color: color-mix(in oklab, var(--ui-bg-overlay) 72%, transparent) !important;
+  }
+
+  .bg-gray-50 {
+    background-color: var(--ui-bg-soft) !important;
+  }
+
+  .bg-gray-100 {
+    background-color: var(--ui-bg-muted) !important;
+  }
+
+  .bg-gray-200 {
+    background-color: color-mix(in oklab, var(--ui-border) 56%, var(--ui-bg-soft)) !important;
+  }
+
+  .bg-gray-900 {
+    background-color: var(--ui-accent) !important;
+  }
+
+  .hover\:bg-gray-800:hover {
+    background-color: var(--ui-accent-hover) !important;
+  }
+
+  .text-gray-900 {
+    color: var(--ui-text-primary) !important;
+  }
+
+  .text-gray-700,
+  .text-gray-600 {
+    color: var(--ui-text-secondary) !important;
+  }
+
+  .text-gray-500,
+  .text-gray-400 {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .text-purple-600,
+  .text-indigo-600 {
+    color: var(--ui-accent) !important;
+  }
+
+  .text-purple-500,
+  .text-purple-400,
+  .text-indigo-500,
+  .text-indigo-300,
+  .text-indigo-200 {
+    color: var(--ui-accent-hover) !important;
+  }
+
+  .border-gray-100,
+  .border-gray-200,
+  .border-gray-300 {
+    border-color: var(--ui-border) !important;
+  }
+
+  .border-purple-200,
+  .border-purple-500,
+  .border-indigo-200,
+  .border-indigo-300,
+  .border-indigo-500\/30 {
+    border-color: color-mix(in oklab, var(--ui-accent) 40%, transparent) !important;
+  }
+
+  .bg-purple-50,
+  .bg-purple-100,
+  .bg-indigo-50 {
+    background-color: var(--ui-accent-soft) !important;
+  }
+
+  .placeholder-gray-400::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .hover\:text-gray-900:hover,
+  .hover\:text-gray-700:hover {
+    color: var(--ui-text-primary) !important;
+  }
+
+  .hover\:text-purple-600:hover,
+  .hover\:text-purple-500:hover,
+  .hover\:text-indigo-600:hover,
+  .hover\:text-indigo-500:hover {
+    color: var(--ui-accent-hover) !important;
+  }
+
+  .hover\:bg-gray-50:hover,
+  .hover\:bg-gray-100:hover {
+    background-color: var(--ui-bg-soft) !important;
+  }
+
+  .hover\:border-purple-500\/30:hover,
+  .hover\:border-purple-500\/40:hover,
+  .hover\:border-indigo-200:hover,
+  .hover\:border-indigo-300:hover {
+    border-color: color-mix(in oklab, var(--ui-accent) 45%, transparent) !important;
+  }
+
+  .focus\:border-purple-500:focus,
+  .focus\:border-indigo-300:focus {
+    border-color: var(--ui-accent) !important;
+  }
+
+  .focus\:ring-indigo-500\/20:focus {
+    --tw-ring-color: var(--ui-focus-ring) !important;
+  }
+
+  .dark .dark\:bg-gray-900 {
+    background-color: var(--ui-bg-page) !important;
+  }
+
+  .dark .dark\:bg-black\/20,
+  .dark .dark\:bg-black\/30,
+  .dark .dark\:bg-black\/40 {
+    background-color: var(--ui-bg-soft) !important;
+  }
+
+  .dark .dark\:bg-white\/5,
+  .dark .dark\:bg-white\/10 {
+    background-color: color-mix(in oklab, var(--ui-bg-elevated) 14%, transparent) !important;
+  }
+
+  .dark .dark\:bg-purple-500\/10,
+  .dark .dark\:bg-purple-500\/12,
+  .dark .dark\:bg-purple-500\/20,
+  .dark .dark\:bg-indigo-500\/10,
+  .dark .dark\:bg-indigo-500\/12,
+  .dark .dark\:bg-indigo-500\/20 {
+    background-color: var(--ui-accent-soft) !important;
+  }
+
+  .dark .dark\:text-white {
+    color: var(--ui-text-primary) !important;
+  }
+
+  .dark .dark\:text-gray-300 {
+    color: var(--ui-text-secondary) !important;
+  }
+
+  .dark .dark\:text-gray-400,
+  .dark .dark\:text-gray-500,
+  .dark .dark\:text-gray-600 {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .dark .dark\:text-purple-400,
+  .dark .dark\:text-purple-300,
+  .dark .dark\:text-purple-200,
+  .dark .dark\:text-indigo-300,
+  .dark .dark\:text-indigo-200 {
+    color: var(--ui-accent-hover) !important;
+  }
+
+  .dark .dark\:placeholder-gray-600::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .dark .dark\:border-white\/5,
+  .dark .dark\:border-white\/10,
+  .dark .dark\:border-white\/20 {
+    border-color: var(--ui-border) !important;
+  }
+
+  .dark .dark\:border-purple-500\/20,
+  .dark .dark\:border-purple-500\/30,
+  .dark .dark\:border-indigo-500\/30 {
+    border-color: color-mix(in oklab, var(--ui-accent) 42%, transparent) !important;
+  }
+
+  .dark .dark\:hover\:text-white:hover {
+    color: var(--ui-text-primary) !important;
+  }
+
+  .dark .dark\:hover\:text-purple-400:hover,
+  .dark .dark\:hover\:text-indigo-200:hover {
+    color: var(--ui-accent-hover) !important;
+  }
+
+  .dark .dark\:hover\:bg-white\/5:hover,
+  .dark .dark\:hover\:bg-white\/10:hover {
+    background-color: var(--ui-bg-soft) !important;
+  }
+
+  .dark .dark\:hover\:border-white\/5:hover,
+  .dark .dark\:hover\:border-white\/10:hover,
+  .dark .dark\:hover\:border-white\/20:hover,
+  .dark .dark\:hover\:border-white\/30:hover {
+    border-color: var(--ui-border-strong) !important;
+  }
+}
+
+/* Unlayered: override Tailwind Typography prose img margins for consecutive images */
+.theme-prose img:has(+ img),
+.theme-prose p:has(> img):has(+ p > img),
+.theme-prose p:has(> img):has(+ p > img) > img {
+  margin-bottom: 0;
+}
+
+.theme-prose img + img,
+.theme-prose p:has(> img) + p:has(> img),
+.theme-prose p:has(> img) + p:has(> img) > img {
+  margin-top: 0;
+}
+
+/* Unlayered: 默认模板的个人中心面板和挂到 body 的弹窗（确认框 / 公告 / 邀请码 / 快速购买）与 vault / atelier 共用组件，
+   这里把主色改指向墨色，弹窗再换成浮起卡片的外形；vault / atelier 生效时 body 带 .vault-tokens / .atelier-tokens，不受影响 */
+.pc-panels,
+.reseller-console,
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
+  /* @theme inline 下工具类直接引用 --ui-*，所以覆盖的是这一层 */
+  --ui-accent: var(--ui-text-primary);
+  --ui-accent-hover: var(--ui-text-primary);
+  --ui-accent-soft: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
+  --ui-text-on-accent: var(--ui-bg-page);
+}
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
+  /* 上面 utilities 层用 !important 把 rounded-2xl/3xl 钉在这两个变量上，只能改变量 */
+  --ui-radius-lg: 28px;
+  --ui-radius-xl: 28px;
+  border-width: 0;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+}
+/* 快速购买在手机上是贴底抽屉，底边不圆 */
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']):not(.rounded-t-2xl) {
+  border-radius: 28px;
+}
+@media (min-width: 768px) {
+  body:not(.vault-tokens):not(.atelier-tokens) [role='dialog'].rounded-t-2xl {
+    border-radius: 28px;
+  }
+}
+/* 外壳的圆角变量不往里传，值与 :root 保持一致 */
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) > * {
+  --ui-radius-lg: 1rem;
+  --ui-radius-xl: 1.5rem;
+}
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) [data-slot='button'] {
+  --ui-radius-sm: 9999px;
+  --ui-radius-md: 9999px;
+  border-radius: 9999px;
+}
+
+/* 个人中心面板里的提示色（API 审核通过提示框）跟着改墨色；实心块上的白字换成页面底色，暗色下才看得见 */
+.pc-panels {
+  --ui-info: var(--ui-text-primary);
+  --ui-info-soft: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
+}
+.pc-panels .bg-info {
+  color: var(--ui-bg-page);
+}
+/* 弹窗内的键盘焦点环不用浏览器默认蓝 */
+body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) :focus-visible {
+  outline: 2px solid var(--ui-text-primary);
+  outline-offset: 2px;
+}
+/* Toast：胶囊形、无描边；普通提示用墨色，成功 / 失败保留语义色 */
+body:not(.vault-tokens):not(.atelier-tokens) .toast-item {
+  border-width: 0;
+  border-radius: 9999px;
+  padding-inline: 1.125rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 28px -12px rgba(0, 0, 0, 0.28);
+}
+body:not(.vault-tokens):not(.atelier-tokens) .toast-item.bg-card {
+  background-color: var(--ui-text-primary);
+  color: var(--ui-bg-page);
+}
+
+/* 默认模板的勾选框、开关选中态跟主按钮一样用墨色 */
+body:not(.vault-tokens):not(.atelier-tokens) :is([data-slot='checkbox'], [data-slot='switch']) {
+  --ui-accent: var(--ui-text-primary);
+  --ui-text-on-accent: var(--ui-bg-page);
+}
+
+/* 默认模板的主按钮统一为墨色胶囊，兜住没有单独写墨色类的 Button */
+body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary {
+  --ui-accent: var(--ui-text-primary);
+  --ui-text-on-accent: var(--ui-bg-page);
+  --ui-radius-sm: 9999px;
+  --ui-radius-md: 9999px;
+  border-radius: 9999px;
+}

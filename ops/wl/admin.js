@@ -1,0 +1,180 @@
+(function(){
+  var H = ["Dujiao","dujiao","D&J","独角仙","独角兽","查文档","官方 Telegram","立即关注","github.com/dujiao"];
+  function hideBig(el){
+    var p = el;
+    for (var k=0;k<7 && p.parentElement;k++){
+      p = p.parentElement;
+      var cl = String(p.className||"");
+      if (cl.indexOf("rounded")>=0 && p.offsetWidth>220){ p.style.display="none"; return; }
+    }
+    el.style.display="none";
+  }
+  function clean(){
+    document.querySelectorAll('body *').forEach(function(e){
+      if (e.children.length) return;
+      var t = (e.textContent||"").trim();
+      if (!t) return;
+      if (t === "广告"){ hideBig(e); return; }
+      for (var i=0;i<H.length;i++){
+        if (t.indexOf(H[i])>=0){ hideBig(e); return; }
+      }
+    });
+  }
+  clean(); setTimeout(clean,600); setTimeout(clean,1500); setTimeout(clean,3000);
+  new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});
+
+  /* ==== 发货 · 录入物流单号（管理端订单详情内注入，支持拆包/部分发货）==== */
+  function token(){ try{ return localStorage.getItem('admin_token') || ''; }catch(e){ return ''; } }
+  function visible(el){ if(!el) return false; var r=el.getBoundingClientRect(); return r.width>0 && r.height>0; }
+  function findDialog(){
+    var ds = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"]'));
+    for (var i=ds.length-1;i>=0;i--){
+      var d=ds[i];
+      if (!visible(d)) continue;
+      var t=d.textContent||"";
+      if (/订单详情|Order Detail|DJ\d{10,}/.test(t)) return d;
+    }
+    return null;
+  }
+  function orderNoOf(dialog){
+    var t=dialog.textContent||"";
+    var m=t.match(/DJ\d{10,}(?:-\d+)?/);
+    return m ? m[0] : null;
+  }
+  function authHeaders(extra){
+    var h = extra || {};
+    h['Authorization'] = 'Bearer ' + token();
+    return h;
+  }
+  function getJSON(url){
+    return fetch(url,{headers:authHeaders()}).then(function(r){ return r.json(); });
+  }
+  function p2(n){ return n<10 ? ('0'+n) : (''+n); }
+  function loadOrderDetail(orderNo){
+    return getJSON('/api/v1/admin/orders?keyword='+encodeURIComponent(orderNo)+'&page=1&page_size=5').then(function(j){
+      if(j.status_code!==0) throw new Error(j.msg||'查询订单失败');
+      var list=Array.isArray(j.data)?j.data:((j.data&&j.data.data)||[]);
+      var parent=list.filter(function(o){return o.order_no===orderNo;})[0]||list[0];
+      if(!parent) throw new Error('未找到订单');
+      return getJSON('/api/v1/admin/orders/'+parent.id);
+    }).then(function(j){
+      if(j.status_code!==0) throw new Error(j.msg||'获取订单详情失败');
+      return j.data||{};
+    });
+  }
+  function fmtTitle(t){
+    if (!t) return '';
+    if (typeof t === 'string') return t;
+    if (typeof t === 'object') return t['zh-CN'] || t['en-US'] || t['zh-TW'] || '';
+    return String(t);
+  }
+  function renderKids(orderNo){
+    var host=document.getElementById('ox-ship-kids'); if(!host) return;
+    loadOrderDetail(orderNo).then(function(o){
+      host.innerHTML='';
+      var kids=Array.isArray(o.children)?o.children:[];
+      if(kids.length){
+        var tip=document.createElement('div');
+        tip.style.cssText='font-weight:600;margin-bottom:4px;color:#374151';
+        tip.textContent='选择要发货的子单（可只勾部分，实现拆包/部分发货）：';
+        host.appendChild(tip);
+        kids.forEach(function(c){
+          var row=document.createElement('label');
+          row.style.cssText='display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer';
+          var cb=document.createElement('input');
+          cb.type='checkbox';
+          cb.dataset.shipChild=c.id;
+          var can=['paid','fulfilling'].indexOf(c.status)>=0;
+          cb.checked=can; cb.disabled=!can;
+          if(cb.disabled) cb.style.cursor='not-allowed';
+          var s=document.createElement('span');
+          var goods=(Array.isArray(c.items)?c.items:[]).map(function(it){ return fmtTitle(it.title||it.product_title||it.product_name||''); }).filter(Boolean).join('、');
+          s.textContent=c.order_no+' · '+c.status+' · '+(c.total_amount!=null?c.total_amount:'-')+' CNY'+(goods?(' · '+goods):'');
+          row.appendChild(cb); row.appendChild(s);
+          host.appendChild(row);
+        });
+      } else {
+        host.textContent='整单发货：'+o.order_no+' · '+(o.status||'');
+      }
+    }).catch(function(e){
+      host.textContent='加载子单信息失败：'+((e&&e.message)||e);
+    });
+  }
+  function buildPanel(dlg, orderNo){
+    if (document.getElementById('ox-ship-panel')) return;
+    var el=document.createElement('div');
+    el.id='ox-ship-panel';
+    el.style.cssText='margin-top:16px;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;background:#fafafa;color:#111;font-family:inherit';
+    el.innerHTML=''
+      +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">发货 · 录入物流单号（人工交付）</div>'
+      +'<div id="ox-ship-kids" style="font-size:12.5px;color:#374151;margin:0 0 10px">正在加载订单子单...</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
+      +'<input id="ox-ship-courier" placeholder="快递公司，如 中通" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:150px">'
+      +'<input id="ox-ship-track" placeholder="运单号" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:200px">'
+      +'<input id="ox-ship-note" placeholder="备注（可选）" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:170px">'
+      +'<button type="button" id="ox-ship-go" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:#111;color:#fff;font-size:13px;font-weight:600;cursor:pointer">录入物流并发货</button>'
+      +'<span id="ox-ship-msg" style="font-size:13px;color:#6b7280"></span>'
+      +'</div>';
+    dlg.appendChild(el);
+    renderKids(orderNo);
+    document.getElementById('ox-ship-go').addEventListener('click', function(){
+      var msg=document.getElementById('ox-ship-msg');
+      var courier=document.getElementById('ox-ship-courier').value.trim();
+      var tracking=document.getElementById('ox-ship-track').value.trim();
+      var note=document.getElementById('ox-ship-note').value.trim();
+      if(!courier || !tracking){ msg.style.color='#b91c1c'; msg.textContent='请填写快递公司和运单号'; return; }
+      msg.style.color='#6b7280'; msg.textContent='查询订单中...';
+      loadOrderDetail(orderNo).then(function(o){
+        var allowedParent=['paid','fulfilling','partially_delivered'];
+        if(allowedParent.indexOf(o.status)<0) throw new Error('当前订单状态不可发货：'+o.status);
+        var ids=[];
+        var kids=Array.isArray(o.children)?o.children:[];
+        if(kids.length){
+          var cbs=Array.prototype.slice.call(document.querySelectorAll('#ox-ship-kids input[data-ship-child]'));
+          cbs.forEach(function(cb){ if(cb.checked && !cb.disabled) ids.push(Number(cb.dataset.shipChild)); });
+          if(!ids.length) throw new Error('请至少勾选一个可发货的子单');
+        } else {
+          ids.push(o.id);
+        }
+        var now=new Date();
+        var stamp=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+' '+p2(now.getHours())+':'+p2(now.getMinutes());
+        var trackUrl='https://t.17track.net/zh-cn#nums='+encodeURIComponent(tracking);
+        var lines=['快递公司：'+courier,'运单号：'+tracking,'发货时间：'+stamp,'查件：'+trackUrl];
+        if(note) lines.push('备注：'+note);
+        var payload=lines.join('\n');
+        var delivery={courier:courier,tracking_no:tracking,shipped_at:stamp,tracking_url:trackUrl};
+        if(note) delivery.note=note;
+        msg.textContent='提交中...';
+        return ids.reduce(function(pr,id){
+          return pr.then(function(){
+            return fetch('/api/v1/admin/fulfillments',{method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({order_id:id,payload:payload,delivery_data:delivery})}).then(function(r){return r.json();}).then(function(jr){
+              if(jr.status_code!==0) throw new Error(jr.msg||('子单 '+id+' 发货失败'));
+            });
+          });
+        }, Promise.resolve()).then(function(){ return ids.length; });
+      }).then(function(count){
+        msg.style.color='#15803d'; msg.textContent='已发货（'+count+' 个子单），物流单号已录入，正在刷新...';
+        setTimeout(function(){ location.reload(); }, 1200);
+      }).catch(function(err){
+        msg.style.color='#b91c1c'; msg.textContent=(err && err.message) ? err.message : String(err);
+      });
+    });
+  }
+  function shipRun(){
+    var dlg=findDialog();
+    var existing=document.getElementById('ox-ship-panel');
+    if(!dlg){ if(existing) existing.remove(); return; }
+    if(existing && !dlg.contains(existing)) existing.remove();
+    if(existing) return;
+    var no=orderNoOf(dlg); if(!no) return;
+    buildPanel(dlg,no);
+  }
+  var st=null;
+  new MutationObserver(function(){ clearTimeout(st); st=setTimeout(shipRun,300); }).observe(document.body,{childList:true,subtree:true});
+  setInterval(shipRun, 1200);
+
+  function fixAdminTitle(){ try{ if(document.title!=="0xSIM 后台") document.title="0xSIM 后台"; }catch(e){} }
+  fixAdminTitle(); setTimeout(fixAdminTitle, 500); setTimeout(fixAdminTitle, 1500);
+  new MutationObserver(fixAdminTitle).observe(document.head||document.documentElement,{childList:true,subtree:true});
+  setInterval(fixAdminTitle, 2000);
+})();

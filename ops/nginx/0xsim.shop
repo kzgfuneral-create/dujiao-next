@@ -1,0 +1,355 @@
+server {
+    server_name 0xsim.shop;
+    if ($host = taij.homes) {
+        return 444;
+    }
+
+
+    client_max_body_size 20m;
+
+    error_page 429 = @tl_429;
+    location @tl_429 {
+        default_type application/json;
+        return 429 '{"status_code":429,"msg":"请求过于频繁，请稍后再试"}';
+    }
+
+
+
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Strict-Transport-Security "max-age=15552000" always;
+
+    location ^~ /dj-mgmt-7x9k2/ { # ja-admin-brand
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Accept-Encoding "";
+        sub_filter_once on;
+        sub_filter '</body>' '<script src="https://0xsim.shop/_wl/admin.js?v=20261217d" defer></script></body>';
+        sub_filter 'Dujiao-Next Admin' '0xSIM 后台';
+    }
+    location = /_wl/pay.js { alias /var/www/0xsim/pay.js; default_type application/javascript; }
+
+    location = /favicon.ico { alias /var/www/0xsim/favicon.ico.png; default_type image/png; }
+    location ^~ /_wl/ { alias /var/www/0xsim/; }
+    location ^~ /uploads/wl/ {
+        alias /opt/dujiao-next/uploads/wl/;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        expires -1;
+    }
+
+    location = /api/v1/guest/lookup {
+        limit_req zone=taij_lookup burst=12 nodelay;
+        proxy_pass http://127.0.0.1:8091;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        limit_except GET { deny all; }
+    }
+
+    location ^~ /api/v1/guest/orders {
+        limit_req zone=taij_order burst=20 nodelay;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /api/v1/auth/register {
+        limit_req zone=taij_register burst=5 nodelay;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /api/v1/admin/login {
+        limit_req zone=taij_login burst=10 nodelay;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # =====================================================================
+    # 预渲染改造（2026-12-24）
+    #
+    # 目的：不执行 JavaScript 的抓取器直接请求公开路径时，也能拿到
+    # 带 title / description / canonical / h1 / JSON-LD 的完整 HTML。
+    #
+    # 做法：/opt/dujiao-tools/prerender_0xsim.py 从公开接口生成静态 HTML 到
+    # /var/www/0xsim-prerender（软链指向版本目录），nginx 这里直接返回文件。
+    # 购物车、结算、支付、登录、个人中心、订单等路径继续交给 Dujiao-Next。
+    # =====================================================================
+
+    # --- 预渲染根目录 ---
+    root /var/www/0xsim-prerender;
+
+    # 404 页面：返回预渲染的 404.html，状态码保持 404。
+    location @pr_404 {
+        root /var/www/0xsim-prerender;
+        charset utf-8;
+        try_files /404.html =404;
+    }
+
+    # SPA 兜底：预渲染文件缺失时回退给 Dujiao-Next，避免新上架商品直接 404。
+    location @pr_spa {
+        limit_req zone=taij_general burst=120 nodelay;
+        proxy_set_header Accept-Encoding "";
+        sub_filter_once on;
+        sub_filter '</head>' '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d"><script>(function(){function r(){var im=document.querySelectorAll("header a img");for(var k=0;k<im.length;k++){if((im[k].getAttribute("src")||"").indexOf("/uploads/")>=0){document.documentElement.classList.add("ox-ready");if(o)o.disconnect();return;}}}var o=new MutationObserver(r);o.observe(document.documentElement,{childList:true,subtree:true});r();setTimeout(function(){document.documentElement.classList.add("ox-ready");},8000);})();</script></head>';
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+
+    # --- 公开静态页（精确匹配）---
+    location = / {
+        charset utf-8;
+        try_files /index.html @pr_spa;
+    }
+    location = /index.html {
+        charset utf-8;
+        try_files /index.html @pr_spa;
+    }
+    location = /products {
+        charset utf-8;
+        try_files /products.html @pr_spa;
+    }
+    location = /blog {
+        charset utf-8;
+        try_files /blog.html @pr_spa;
+    }
+    location = /notice {
+        charset utf-8;
+        try_files /notice.html @pr_spa;
+    }
+    location = /about {
+        charset utf-8;
+        try_files /about.html @pr_spa;
+    }
+    location = /terms {
+        charset utf-8;
+        try_files /terms.html @pr_spa;
+    }
+    location = /privacy {
+        charset utf-8;
+        try_files /privacy.html @pr_spa;
+    }
+
+    # --- 尾斜杠规范化 ---
+    # 同一页面的 /x/ 与 /x 必须给出一致的 canonical，否则会分散收录权重、
+    # 也让「不存在的页面」在两种写法下状态码不一致。
+    # 这里统一 301 到无尾斜杠形式（保留查询串）。
+    # $stripped 是去掉尾斜杠后的路径；$uri 保留原样会构成 301 回环。
+    location ~ ^/(?<stripped>products|blog|notice|about|terms|privacy|cart|checkout|pay|me|reseller|orders|recharge-orders|guest/orders)/$ {
+        charset utf-8;
+        return 301 /$stripped$is_args$args;
+    }
+    location ~ ^/(?<stripped>products|categories)/(?<slug>[^/]+)/$ {
+        charset utf-8;
+        return 301 /$stripped/$slug$is_args$args;
+    }
+
+    # --- llms.txt：纯文本 ---
+    location = /llms.txt {
+        charset utf-8;
+        default_type text/plain;
+        try_files /llms.txt @pr_spa;
+    }
+
+    # --- 商品详情页 ---
+    # 存在性用实时检查（slugcheck），不靠预渲染快照：
+    #   新上架商品在下一次预渲染前没有静态文件，但 slugcheck 能查到它 → 回退 SPA，不 404；
+    #   真不存在的 slug → 404 页面。
+    #   slugcheck 服务不可用（5xx）→ 软失败，回退 SPA，商品页不会整个打不开。
+    location ~ ^/products/(?<pr_slug>[A-Za-z0-9][A-Za-z0-9._-]*)$ {
+        charset utf-8;
+        error_page 401 403 =404 @pr_404;
+        error_page 500 = @pr_spa;
+        auth_request /_pr_slug_check_product;
+        try_files /products/$pr_slug.html @pr_spa;
+    }
+
+    # --- 博客文章详情 ---
+    # /blog/<slug> 必须真实存在才算有效页面。
+    # 之前它被 SPA 白名单放行，不存在的 slug 也返回 200（软 404），
+    # 会给搜索引擎发送错误的「存在页面」信号。
+    # 现在用 slugcheck 实时判定：存在则回退 SPA（等预渲染产物），不存在则 404。
+    location ~ ^/blog/(?<pr_post>[A-Za-z0-9][A-Za-z0-9._-]*)$ {
+        charset utf-8;
+        error_page 401 403 =404 @pr_404;
+        error_page 500 = @pr_spa;
+        auth_request /_pr_slug_check_blog;
+        try_files /blog/$pr_post.html @pr_spa;
+    }
+
+    # --- 分类页 ---
+    location ~ ^/categories/(?<pr_cat>[A-Za-z0-9][A-Za-z0-9._-]*)$ {
+        charset utf-8;
+        error_page 401 403 =404 @pr_404;
+        error_page 500 = @pr_spa;
+        auth_request /_pr_slug_check_category;
+        try_files /categories/$pr_cat.html @pr_spa;
+    }
+
+    # auth_request 后端：只读存在性检查。
+    location = /_pr_slug_check_product {
+        internal;
+        proxy_pass http://127.0.0.1:8092/check/products/$pr_slug;
+        proxy_set_header Host $host;
+        proxy_set_header X-Original-URI $request_uri;
+    }
+
+    location = /_pr_slug_check_category {
+        internal;
+        proxy_pass http://127.0.0.1:8092/check/categories/$pr_cat;
+        proxy_set_header Host $host;
+        proxy_set_header X-Original-URI $request_uri;
+    }
+
+    location = /_pr_slug_check_blog {
+        internal;
+        proxy_pass http://127.0.0.1:8092/check/blog/$pr_post;
+        proxy_set_header Host $host;
+        proxy_set_header X-Original-URI $request_uri;
+    }
+
+    # --- 必须继续交给后端的路径 ---
+    location ^~ /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location ^~ /assets/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location ^~ /uploads/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location = /health {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    # --- sitemap：预渲染生成 ---
+    # 空分类（无商品）与空列表页（无文章）不进 sitemap，也不带 noindex 外的可索引信号。
+    location = /sitemap.xml {
+        charset utf-8;
+        default_type application/xml;
+        try_files /sitemap.xml @pr_spa;
+    }
+    location = /robots.txt {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location ^~ /admin {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # --- 其余路径 ---
+    # 只放行白名单里的 SPA 路由；未知页面返回 404，不再返回 200 的空壳。
+    location / {
+        limit_req zone=taij_general burst=120 nodelay;
+        error_page 404 @pr_404;
+        if ($spa_route = 0) { return 404; }
+        proxy_set_header Accept-Encoding "";
+        sub_filter_once on;
+        sub_filter '</head>' '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d"><script>(function(){function r(){var im=document.querySelectorAll("header a img");for(var k=0;k<im.length;k++){if((im[k].getAttribute("src")||"").indexOf("/uploads/")>=0){document.documentElement.classList.add("ox-ready");if(o)o.disconnect();return;}}}var o=new MutationObserver(r);o.observe(document.documentElement,{childList:true,subtree:true});r();setTimeout(function(){document.documentElement.classList.add("ox-ready");},8000);})();</script></head>';
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+
+    listen 443 ssl default_server; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/0xsim.shop/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/0xsim.shop/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+
+}
+
+# www 单独成块，301 到主域（保留原路径）。
+# 主域 server 块仍是 443 default_server，未知 SNI 的行为与改造前一致。
+server {
+    listen 443 ssl;
+    server_name www.0xsim.shop;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Strict-Transport-Security "max-age=15552000" always;
+
+    return 301 https://0xsim.shop$request_uri;
+
+    ssl_certificate /etc/letsencrypt/live/0xsim.shop/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/0xsim.shop/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+}
+
+server {
+    if ($host = www.0xsim.shop) {
+        return 301 https://0xsim.shop$request_uri;
+    } # managed by Certbot
+
+
+    if ($host = 0xsim.shop) {
+        return 301 https://0xsim.shop$request_uri;
+    } # managed by Certbot
+
+
+    listen 80 default_server;
+    server_name 0xsim.shop www.0xsim.shop;
+    return 404; # managed by Certbot
+
+
+
+
+}

@@ -1,0 +1,119 @@
+/* 0xSIM theme */
+.vault-scope, body.vault-tokens{
+  --bg:#F7F3EA; --bg-warm:#EFE8DA; --surface:#FFFDF8; --surface-2:#F2ECDF;
+  --ink:#0B0B0B; --ink-2:#3A352C; --ink-3:#6B6459;
+  --border:#DED6C7; --border-strong:#C6BBA5;
+  --red:#B4633A; --red-strong:#9E542F; --red-soft:#B4633A1A;
+  --gold:#B4633A; --gold-strong:#9E542F; --gold-soft:#B4633A14;
+  --teal:#3F7A5A; --teal-strong:#33664A; --teal-soft:#3F7A5A14;
+  --plum:#8A5A3B; --plum-soft:#8A5A3B14;
+  --on-red:#FFFDF8; --success:#3F7A5A; --warning:#A9741F; --danger:#A63A31;
+  --ui-bg-page:#F7F3EA; --ui-bg-elevated:#FFFDF8; --ui-bg-soft:#EFE8DA;
+  --ui-text-primary:#0B0B0B; --ui-text-secondary:#3A352C; --ui-text-muted:#6B6459;
+  --ui-border:#DED6C7; --ui-accent:#B4633A; --ui-accent-hover:#9E542F;
+}
+body.vault-tokens{background:#F7F3EA;}
+h1,h2,h3,h4{color:#0B0B0B;}
+a.theme-wordmark{border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:0!important;}
+a.theme-wordmark .theme-wordmark-text{display:none!important;}
+a.theme-wordmark img{height:38px;width:auto;max-width:220px;}
+button[aria-label="Toggle theme"],button[title*="theme" i],button[aria-label*="主题"]{display:none!important;}
+
+/* category cards */
+a[href^="/categories/"]{
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:10px!important;
+  min-height:0!important;height:auto!important;width:auto!important;max-width:280px;
+  padding:13px 18px!important;border-radius:999px!important;
+  background:#FFFDF8!important;border:1px solid #DED6C7!important;color:#0B0B0B!important;
+  box-shadow:none!important;transition:border-color .18s ease,transform .18s ease;
+}
+a[href^="/categories/"]:hover{border-color:#B4633A!important;transform:translateY(-1px);}
+a[href^="/categories/"] > span:first-child{display:none!important;}
+a[href^="/categories/"]::before{
+  content:"";width:22px;height:15px;border-radius:2px;flex:none;
+  background-size:cover;background-position:center;display:inline-block;
+  background-image:url("/uploads/wl/flags/un.png");
+}
+a[href$="/categories/hongkong"]::before{background-image:url("/uploads/wl/flags/hk.png");}
+a[href$="/categories/japan"]::before{background-image:url("/uploads/wl/flags/jp.png");}
+a[href$="/categories/korea"]::before{background-image:url("/uploads/wl/flags/kr.png");}
+a[href$="/categories/us-eu"]::before{background-image:url("/uploads/wl/flags/eu.png");}
+
+@media (max-width:640px){
+  body{padding-bottom:64px;}
+  a[href^="/categories/"]{padding:11px 15px!important;}
+}
+#ox-cats a::before{display:none!important;}
+#ox-cats a{background:#FFFDF8!important;}
+@media (max-width:640px){
+  body{padding-bottom:88px}
+  /* 原生购买条在场时不再叠第二层自定义购买栏 */
+  body:has(.theme-safe-bottom.fixed) #ox-buybar{display:none!important}
+}
+/* 浮动 Telegram 客服按钮：内联样式是 "position: fixed"（带空格），旧选择器匹配不到；
+   改为按页面类型处理（data-ox-page 由 enhance.js 写入） */
+@media (max-width:1023px){
+  html[data-ox-page="product"] #ox-tgsup{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+  html[data-ox-page="cart"] #ox-tgsup,
+  html[data-ox-page="checkout"] #ox-tgsup,
+  html[data-ox-page="payment"] #ox-tgsup{display:none!important}
+}
+/* enforce palette on vault pages */
+body.vault-tokens, body.vault-tokens .vault-scope, .vault-scope{
+  --bg:#F7F3EA!important; --bg-warm:#EFE8DA!important; --surface:#FFFDF8!important; --surface-2:#F2ECDF!important;
+  --ink:#0B0B0B!important; --ink-2:#3A352C!important; --ink-3:#6B6459!important;
+  --border:#DED6C7!important; --border-strong:#C6BBA5!important;
+  --red:#B4633A!important; --red-strong:#9E542F!important; --red-soft:#B4633A1A!important;
+  --gold:#B4633A!important; --gold-strong:#9E542F!important; --gold-soft:#B4633A14!important;
+  --teal:#3F7A5A!important; --teal-strong:#33664A!important; --teal-soft:#3F7A5A14!important;
+  --plum:#8A5A3B!important; --plum-soft:#8A5A3B14!important;
+  --success:#3F7A5A!important; --warning:#A9741F!important; --danger:#A63A31!important;
+  --ui-bg-page:#F7F3EA!important; --ui-bg-elevated:#FFFDF8!important; --ui-bg-soft:#EFE8DA!important;
+  --ui-text-primary:#0B0B0B!important; --ui-text-secondary:#3A352C!important; --ui-text-muted:#6B6459!important;
+  --ui-border:#DED6C7!important; --ui-accent:#B4633A!important; --ui-accent-hover:#9E542F!important;
+}
+body.vault-tokens{background-color:#F7F3EA!important;}
+html:has(body.vault-tokens){background-color:#F7F3EA!important;}
+/* hide classic template flash before vault layout mounts */
+/* 防 classic 模板闪烁：仅在 vault 外壳尚未接管时隐藏 #app。
+   分销控制台（/reseller*）刻意不挂 VaultLayout，body 上永远没有 .vault-tokens，
+   原选择器会把整个 #app 永久隐藏 -> 分销控制台整页空白。
+   这里排除带 .reseller-console 的页面；:has() 不支持的老浏览器会整条规则失效，
+   退化为不隐藏（只失去防闪烁，不出现白屏）。 */
+body:not(.vault-tokens):not(:has(.reseller-console)) #app{visibility:hidden!important}
+body{background-color:#F7F3EA}
+@media (max-width:640px){.ox-sep{display:none!important}#ox-hero>div{padding:26px 16px 4px!important}#ox-hero h1{font-size:29px!important;line-height:1.12!important}#ox-hero p{font-size:14px!important}}
+#ox-hero h1{color:#0B0B0B;}
+footer a[href="/notice"],footer a[href="/guest/orders"]{display:none!important;}
+/* remove big flex gap before info cards */
+main.flex-1{flex:0 0 auto!important;}
+footer a[href="/me"]{display:none!important;}
+a[href="/blog"],a[href="/notice"]{display:none!important;}
+#ox-trust{display:none!important;}
+#ox-cats a[href="/products"]{display:none!important;}
+section a[data-slot="button"][href="/products"]{display:none!important;}
+main > div > nav{display:none!important;}
+#ox-lookup{margin-left:0!important;margin-right:0!important;}
+/* hide app until real site config/logo ready (avoid D&J Studio fallback flash) */
+html:not(.ox-ready) #app{visibility:hidden!important;}
+/* 2026-12-17 homepage redesign */
+#ox-hero{background:linear-gradient(180deg,#F2E8D8 0%,#F7F3EA 82%);border-bottom:1px solid #E8DFCE;position:relative;overflow:hidden;}
+#ox-hero:before{content:"";position:absolute;right:-140px;top:-170px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,#B4633A24 0%,transparent 68%);pointer-events:none;}
+@media (min-width:900px){#ox-hero h1{font-size:46px!important;line-height:1.04!important;letter-spacing:-.025em!important;}}
+@media (max-width:640px){#ox-hero{padding-bottom:6px}#ox-hero:before{width:280px;height:280px;right:-100px;top:-80px}}
+#ox-cats a.ox-tile{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}
+#ox-cats a.ox-tile:hover{transform:translateY(-2px);border-color:#C6BBA5!important;box-shadow:0 20px 34px -24px rgba(11,11,11,.38);}
+/* item14: forgot password link is enabled again (email verification is on) */
+/* show flag span inside new region tiles (override legacy category-link span hide) */
+#ox-cats a.ox-tile > span:first-child{display:inline-flex!important;}
+/* mobile compact region tiles: avoid name truncation */
+@media (max-width:640px){
+  #ox-cats a.ox-tile{padding:9px 10px!important;gap:7px!important;border-radius:12px!important}
+  #ox-cats a.ox-tile > span:first-child{flex:0 0 22px!important;width:22px!important;height:16px!important}
+  #ox-cats a.ox-tile > span:nth-child(2){font-size:13.5px!important}
+  #ox-cats a.ox-tile > span:last-child{font-size:11px!important}
+  #ox-cats > div:last-child{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important}
+}
+/* 页脚 Telegram 链接去掉纸飞机图标，只保留文字 */
+footer a[href^="https://t.me/"] svg{display:none!important;}
