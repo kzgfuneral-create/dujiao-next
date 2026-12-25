@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import shutil
 import urllib.request
 from datetime import date
@@ -57,6 +58,8 @@ def sanitize(text: str) -> str:
     replacements = (
         ("香港、日本、韩国、泰国、美国与欧洲", "香港、英国及欧洲、美国"),
         ("覆盖香港、日本、韩国、泰国、美国与欧洲", "覆盖香港、英国及欧洲、美国"),
+        ("香港、英国、欧洲实体 SIM 卡", "香港、英国及欧洲、美国实体 SIM 卡"),
+        ("香港、英国、欧洲", "香港、英国及欧洲、美国"),
         ("香港、日本、韓國、泰國、美國與歐洲", "香港、英國及歐洲、美國"),
         ("Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Hong Kong, the UK & Europe, and the United States"),
         ("Coverage across Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Coverage across Hong Kong, the UK & Europe, and the United States"),
@@ -81,6 +84,65 @@ def sanitize(text: str) -> str:
     for old, new in replacements:
         text = text.replace(old, new)
     return text.strip()
+
+
+def repair_orphan_list_items(markup: str) -> str:
+    """Wrap consecutive <li> nodes that sit outside <ul>/<ol>."""
+    if not markup or "<li" not in markup:
+        return markup
+    parts = re_split_tags(markup)
+    out: list[str] = []
+    list_depth = 0
+    orphan: list[str] = []
+
+    def flush_orphan() -> None:
+        if not orphan:
+            return
+        out.append("<ul>")
+        out.extend(orphan)
+        out.append("</ul>")
+        orphan.clear()
+
+    for part in parts:
+        lower = part.lower()
+        if lower.startswith("<ul") or lower.startswith("<ol"):
+            flush_orphan()
+            list_depth += 1
+            out.append(part)
+            continue
+        if lower.startswith("</ul") or lower.startswith("</ol"):
+            flush_orphan()
+            list_depth = max(0, list_depth - 1)
+            out.append(part)
+            continue
+        if list_depth == 0 and (lower.startswith("<li") or lower.startswith("</li") or (orphan and not part.strip().startswith("<"))):
+            orphan.append(part)
+            continue
+        flush_orphan()
+        out.append(part)
+    flush_orphan()
+    return "".join(out)
+
+
+def re_split_tags(markup: str) -> list[str]:
+    return re.split(r"(<[^>]+>)", markup)
+
+
+def unique_service_items(items: list) -> list[str]:
+    seen_guest_checkout = False
+    result: list[str] = []
+    for item in items:
+        text = sanitize(localized(item))
+        if not text:
+            continue
+        guest_checkout = ("游客" in text or "访客" in text) and ("下单" in text or "注册" in text)
+        if guest_checkout:
+            if seen_guest_checkout:
+                continue
+            seen_guest_checkout = True
+            text = "访客可直接下单，无需注册账号"
+        result.append(text)
+    return result
 
 
 def category_name(category: dict) -> str:
@@ -294,9 +356,8 @@ def main() -> None:
     about_lead = sanitize(localized((about.get("hero") or {}).get("subtitle")))
     about_intro = sanitize(localized(about.get("introduction")))
     service_items = "".join(
-        f"<li>{html.escape(sanitize(localized(item)))}</li>"
-        for item in ((about.get("services") or {}).get("items") or [])
-        if sanitize(localized(item))
+        f"<li>{html.escape(item)}</li>"
+        for item in unique_service_items((about.get("services") or {}).get("items") or [])
     )
     contact_text = sanitize(localized((about.get("contact") or {}).get("text")))
     about_body = (
@@ -360,7 +421,7 @@ def main() -> None:
         category = category_by_id.get(product.get("category_id")) or product.get("category") or {}
         cat_slug = str(category.get("slug") or "")
         cat_name = category_name(category) if category else ""
-        content = sanitize(localized(product.get("content")))
+        content = repair_orphan_list_items(sanitize(localized(product.get("content"))))
         availability = "https://schema.org/OutOfStock" if product.get("is_sold_out") else "https://schema.org/InStock"
         product_ld = json_ld(
             {
