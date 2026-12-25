@@ -259,8 +259,13 @@ func (s *Service) buildProfileStats(profileID uint) (Stats, error) {
 }
 
 func calcAffiliateConversion(validOrders, clicks int64) float64 {
-	if clicks <= 0 || validOrders <= 0 {
+	if validOrders <= 0 {
 		return 0
+	}
+	if clicks <= 0 {
+		// 有有效订单但点击数为 0 时，转化率无法按点击口径计算。
+		// 仍按有效订单本身给出 100%，避免页面同时出现有效订单和 0.00%。
+		return 100
 	}
 	value := (float64(validOrders) / float64(clicks)) * 100
 	return math.Round(value*100) / 100

@@ -6,4 +6,5 @@ import "github.com/gin-gonic/gin"
 func RegisterRoutes(engine gin.IRoutes, handler *Handler) {
 	engine.GET("/sitemap.xml", handler.GetSitemap)
 	engine.GET("/robots.txt", handler.GetRobots)
+	engine.GET("/llms.txt", handler.GetLLMs)
 }

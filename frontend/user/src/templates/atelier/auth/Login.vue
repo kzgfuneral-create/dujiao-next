@@ -84,7 +84,7 @@
         </form>
 
         <!-- 常规登录表单 -->
-        <form v-else class="space-y-5" @submit.prevent="handleLogin">
+        <form v-else class="space-y-5" @submit.prevent="handleLogin" novalidate>
           <FormField :label="t('auth.login.emailLabel')" :error="formValidation.getError('email')">
             <template #icon><Mail class="h-3.5 w-3.5" aria-hidden="true" /></template>
             <template #default="{ id, hasError, describedBy }">
@@ -158,7 +158,7 @@
               {{ t('auth.login.rememberMe') }}
             </label>
             <RouterLink
-              v-if="emailVerificationEnabled"
+             
               to="/auth/forgot"
               class="font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -261,7 +261,7 @@ const {
   error, info, formValidation,
   loginCaptchaEnabled, captchaProvider, captchaPayload, turnstileToken, turnstileSiteKey,
   imageCaptchaRef, turnstileRef, handleCaptchaConfigStale,
-  registrationEnabled, emailVerificationEnabled, inviteOnlyEnabled, registerLink, continueAfterLogin,
+  registrationEnabled, inviteOnlyEnabled, registerLink, continueAfterLogin,
   showTelegramWidget, telegramWidgetRef, showTelegramOidc, startTelegramOidc,
   showMiniAppLoginHint, attemptingMiniAppLogin, showTelegramMiniAppEntry, openTelegramMiniAppEntry,
   googleClientID, googleButtonLocale, googleIdentityUXMode, googleRedirectLoginURI,

@@ -19,7 +19,11 @@
     var html='<div style="margin-top:12px;font-size:13px;line-height:1.8;color:#3A352C">'
       + '<div><b>'+T("订单号：","訂單號：","Order No: ")+'</b>'+d.order_no+'　<b>'+T("状态：","狀態：","Status: ")+'</b>'+ (st[d.status]||d.status) +'</div>'
       + '<div><b>'+T("金额：","金額：","Amount: ")+'</b>'+d.total_amount.toFixed(2)+' '+d.currency+'</div>';
-    (d.items||[]).forEach(function(it){ html+='<div>· '+it.title+' ×'+it.quantity+'</div>'; });
+    (d.items||[]).forEach(function(it){
+      var title = it.title;
+      if (title && typeof title === "object") title = title[oxL()] || title["zh-CN"] || title["zh-TW"] || title["en-US"] || "";
+      html+='<div>· '+String(title||"")+' ×'+it.quantity+'</div>';
+    });
     if (d.fulfillments && d.fulfillments.length){
       d.fulfillments.forEach(function(f){
         var txt=(f.payload||"").replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" style="color:#B4633A">$1</a>');
@@ -62,8 +66,11 @@
       fetch("/api/v1/guest/lookup?order_no="+encodeURIComponent(on)+"&last4="+encodeURIComponent(l4))
         .then(function(r){return r.json();})
         .then(function(j){
-          if(j.status_code===0){ res.innerHTML=render(j.data); }
-          else { res.innerHTML='<div style="color:#B3261E;font-size:13px;margin-top:10px">'+(j.msg||T("查询失败","查詢失敗","Lookup failed"))+'</div>'; }
+          if(j.status_code===0){
+            res.innerHTML=render(j.data);
+            Array.prototype.slice.call(document.querySelectorAll("main .border-dashed, main .ox-guest-empty")).forEach(function(d){ d.style.display="none"; });
+          }
+          else { res.innerHTML='<div style="color:#B3261E;font-size:13px;margin-top:10px">'+T("查询失败，请核对订单号和手机号后四位","查詢失敗，請核對訂單號和手機號後四位","Lookup failed. Check the order number and last 4 digits.")+'</div>'; }
         })
         .catch(function(){ res.innerHTML='<div style="color:#B3261E;font-size:13px;margin-top:10px">'+T("网络错误，请重试","網絡錯誤，請重試","Network error, please try again")+'</div>'; });
     });

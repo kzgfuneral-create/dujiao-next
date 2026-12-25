@@ -202,11 +202,11 @@ func (h *Handler) ApplyAffiliateWithdraw(c *gin.Context) {
 		case errors.Is(err, affiliateapp.ErrNotOpened):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+			ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_amount_invalid", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+			ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_channel_invalid", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawInsufficient):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+			ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_insufficient", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 		}

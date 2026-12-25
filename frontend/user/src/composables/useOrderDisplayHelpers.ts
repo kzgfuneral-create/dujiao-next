@@ -8,6 +8,7 @@ import { amountToCents, centsToAmount } from '../utils/money'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import { getImageUrl } from '../utils/image'
 import { copyText } from '../utils/clipboard'
+import { formatSiteDateTime } from '../utils/siteDateTime'
 
 interface ManualFormSnapshotField {
   key: string
@@ -79,12 +80,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     return status
   }
 
-  const formatDate = (raw?: string) => {
-    if (!raw) return ''
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
-  }
+  const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
   const getLocalizedText = (jsonData: any) => {
     if (!jsonData) return ''

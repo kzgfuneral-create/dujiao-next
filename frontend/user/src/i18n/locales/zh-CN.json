@@ -278,6 +278,7 @@
   "personalCenter": {
     "title": "个人中心",
     "subtitle": "管理账号资料、安全设置与最近订单",
+    "menuSwipeHint": "左右滑动查看全部菜单",
     "tabs": {
       "overview": "概览",
       "profile": "资料设置",
@@ -328,6 +329,7 @@
       "emailLabel": "邮箱",
       "nicknameLabel": "昵称",
       "nicknamePlaceholder": "请输入昵称",
+      "nicknameRequired": "昵称不能为空",
       "localeLabel": "语言偏好",
       "save": "保存资料",
       "saving": "保存中...",
@@ -1350,7 +1352,7 @@
     "storeOrderNoLabel": "商城订单号",
     "paymentRefLabel": "支付单号",
     "paymentRefHint": "支付单号由支付渠道生成（以 DJP 开头），仅用于向支付渠道或客服核对付款；查询订单请使用商城订单号（以 DJ 开头）。",
-    "guestAuthGuide": "这两项信息是你下单时自己填写的。验证通过后即可继续支付该订单；若已忘记，可在「游客查单」用同样的邮箱与订单密码找回订单并继续支付。",
+    "guestAuthGuide": "请填写下单时的邮箱与订单密码后继续支付。若刚才由系统代填了订单密码，可在同一浏览器重新打开本页继续支付；也可到「订单查询」用订单号加手机号后四位查看订单。",
     "supportEntry": "联系客服",
     "supportEntryTitle": "支付遇到问题？联系客服获取帮助",
     "supportUnavailable": "支付遇到问题？请先查看订单状态或联系站点客服。"

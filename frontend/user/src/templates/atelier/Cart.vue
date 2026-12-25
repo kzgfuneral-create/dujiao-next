@@ -50,7 +50,7 @@
                   <div class="min-w-0 flex-1">
                     <RouterLink
                       :to="`/products/${item.slug}`"
-                      class="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground transition-opacity hover:opacity-75 md:text-base"
+                      class="break-words text-[15px] font-semibold leading-snug text-foreground transition-opacity hover:opacity-75 md:text-base"
                     >
                       {{ getLocalizedText(item.title) }}
                     </RouterLink>

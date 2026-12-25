@@ -8,13 +8,16 @@ import (
 // Category 是生成 Sitemap 所需的分类投影。
 type Category struct {
 	Slug      string
+	Name      string
 	CreatedAt time.Time
 }
 
-// Product 是生成 Sitemap 所需的商品投影。
+// Product 是生成 Sitemap / llms.txt 所需的商品投影。
 type Product struct {
-	Slug      string
-	UpdatedAt time.Time
+	Slug        string
+	UpdatedAt   time.Time
+	Title       string
+	Description string
 }
 
 // PublishedPost 是生成 Sitemap 所需的已发布文章投影。

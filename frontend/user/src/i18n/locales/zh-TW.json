@@ -332,6 +332,7 @@
   "personalCenter": {
     "title": "個人中心",
     "subtitle": "管理帳號資料、安全設定與最近訂單",
+    "menuSwipeHint": "左右滑動查看全部選單",
     "tabs": {
       "overview": "概覽",
       "profile": "資料設定",
@@ -382,6 +383,7 @@
       "emailLabel": "信箱",
       "nicknameLabel": "暱稱",
       "nicknamePlaceholder": "請輸入暱稱",
+      "nicknameRequired": "暱稱不能為空",
       "localeLabel": "語言偏好",
       "save": "保存資料",
       "saving": "保存中...",
@@ -1404,7 +1406,7 @@
     "storeOrderNoLabel": "商城訂單號",
     "paymentRefLabel": "支付單號",
     "paymentRefHint": "支付單號由支付管道產生（以 DJP 開頭），僅用於向支付管道或客服核對付款；查詢訂單請使用商城訂單號（以 DJ 開頭）。",
-    "guestAuthGuide": "這兩項資訊是你下單時自己填寫的。驗證通過後即可繼續支付該訂單；若已忘記，可在「遊客查單」用同樣的信箱與訂單密碼找回訂單並繼續支付。",
+    "guestAuthGuide": "請填寫下單時的信箱與訂單密碼後繼續支付。若剛才由系統代填了訂單密碼，可在同一瀏覽器重新打開本頁繼續支付；也可到「訂單查詢」用訂單號加手機號後四位查看訂單。",
     "supportEntry": "聯絡客服",
     "supportEntryTitle": "支付遇到問題？聯絡客服協助處理",
     "supportUnavailable": "支付遇到問題？請先查看訂單狀態或聯絡站點客服。"

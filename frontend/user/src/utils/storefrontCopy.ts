@@ -1,0 +1,116 @@
+const STALE_REGION_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/香港、日本、韩国、泰国、美国与欧洲/g, '香港、英国及欧洲、美国'],
+  [/香港、日本、韓國、泰國、美國與歐洲/g, '香港、英國及歐洲、美國'],
+  [/Hong Kong, Japan, Korea, Thailand, the United States and Europe/g, 'Hong Kong, the UK & Europe, and the United States'],
+]
+
+const STALE_CLAIM_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/免实名注册，插卡即用，无需提供身份信息/g, '支持游客直接下单，无需先注册账号'],
+  [/免實名註冊，插卡即用，無需提供身份信息/g, '支援訪客直接下單，無需先註冊帳號'],
+  [/免实名注册、插卡即用/g, '支持游客下单'],
+  [/免實名註冊、插卡即用/g, '支援訪客下單'],
+  [/面向 Web3 与 AI 用户的全球流量卡 —— 免实名、可充值续费、支持 USDT 支付/g, '面向 Web3 与 AI 用户的流量卡 —— 香港、英国及欧洲、美国，可充值续费，支持 USDT 支付'],
+  [/面向 Web3 與 AI 用戶的全球流量卡 —— 免實名、可儲值續費、支援 USDT 支付/g, '面向 Web3 與 AI 用戶的流量卡 —— 香港、英國及歐洲、美國，可儲值續費，支援 USDT 支付'],
+  [/Global data SIMs for Web3 and AI users — no real-name registration, top-up & renewal, USDT accepted/g, 'Data SIMs for Web3 and AI users — Hong Kong, UK & Europe, and the United States; top-up & renewal, USDT accepted'],
+  [/no real-name registration, plug and use/g, 'guest checkout available'],
+  [/No real-name registration — plug and use, no identity documents required/g, 'Guest checkout available — no account required'],
+  [/免实名；/g, ''],
+  [/免實名；/g, ''],
+  [/免实名，插卡即用/g, '收货后按说明启用'],
+  [/免實名，插卡即用/g, '收貨後按說明啟用'],
+  [/No real-name registration required; /g, ''],
+  [/No real-name registration; plug and use/g, 'Activate after delivery'],
+  [/插卡即用/g, '收货后按说明启用'],
+]
+
+const US_RENEWAL_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/同一商品下单时备注即可/g, '请在结算页选择实体卡或 eSIM'],
+  [/同一商品下單時備註即可/g, '請在結算頁選擇實體卡或 eSIM'],
+  [/note your choice when ordering/gi, 'choose Physical SIM or eSIM at checkout'],
+  [/（续费约 [0-9]+ 美元\/月）/g, ''],
+  [/（續費約 [0-9]+ 美元\/月）/g, ''],
+  [/ \(renewal about \$[0-9]+\/month\)/gi, ''],
+]
+
+const HK_TW_EXTRA = [
+  '<ul><li>可儲值續費，長期使用不換號</li><li>可隨時加購流量包</li></ul>',
+  '<h3>適合誰</h3><p>需要香港原生號碼註冊海外社媒、使用 Google Gemini 等 AI 服務，或需要一張穩定長期保號的香港實體卡的用戶。</p>',
+  '<h3>使用與注意事項</h3><ul>',
+  '<li>收到後插入手機，打開「數據漫遊」即可使用</li>',
+  '<li>如不需要香港本地服務，可暫不實名</li>',
+  '<li>如無法上網，請檢查數據漫遊開關</li>',
+  '<li>20GB 總量，有效期 365 天，用完即止，不自動續費</li>',
+  '<li>非品質問題、已發貨或已啟用的卡不支援退換</li>',
+  '<li>僅限合法用途，禁止用於詐騙、騷擾、批量註冊等行為</li>',
+  '</ul>',
+].join('')
+
+const COMPRESSED_PRODUCT_IMAGES: Array<[string, string]> = [
+  ['2a3f36ab-f670-4e16-ad01-f61fda99aed4', '/uploads/wl/products/cmhk-ai-sim.jpg'],
+  ['f0b3cf2e-fe44-4d1b-a066-187936ce593c', '/uploads/wl/products/ctexcel-uk-europe.jpg'],
+]
+
+function applyReplacements(text: string, pairs: Array<[RegExp, string]>): string {
+  let next = text
+  for (const [pattern, replacement] of pairs) {
+    next = next.replace(pattern, replacement)
+  }
+  return next
+}
+
+export function sanitizeStorefrontCopy(text: string): string {
+  if (!text) return ''
+  return applyReplacements(applyReplacements(text, STALE_REGION_REPLACEMENTS), STALE_CLAIM_REPLACEMENTS)
+}
+
+export function rewriteProductCopy(slug: string, locale: string, text: string): string {
+  if (!text) return ''
+  let next = sanitizeStorefrontCopy(text)
+  if (slug === 'tmobile-us-sim') {
+    next = applyReplacements(next, US_RENEWAL_REPLACEMENTS)
+  }
+  if (slug === 'cmhk-ai-sim' && (locale === 'zh-TW' || locale.startsWith('zh-TW'))) {
+    next = next.replace(/可充值續費/g, '可儲值續費')
+    if (!next.includes('適合誰') && !next.includes('适合谁')) {
+      next += HK_TW_EXTRA
+    }
+  }
+  return next
+}
+
+export function rewriteLocalizedMap(
+  raw: unknown,
+  rewriter: (locale: string, text: string) => string,
+): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const source = raw as Record<string, unknown>
+  const next: Record<string, unknown> = { ...source }
+  for (const [locale, value] of Object.entries(source)) {
+    if (typeof value === 'string') {
+      next[locale] = rewriter(locale, value)
+    }
+  }
+  return next
+}
+
+export function compressProductImageUrl(url: string): string {
+  const src = String(url || '')
+  for (const [needle, replacement] of COMPRESSED_PRODUCT_IMAGES) {
+    if (src.includes(needle)) return replacement
+  }
+  return src
+}
+
+export function hkTraditionalDetailAlreadyComplete(html: string): boolean {
+  return html.includes('適合誰') || html.includes('适合谁')
+}
+
+export function applyStorefrontProductCopy<T extends Record<string, any> | null>(product: T): T {
+  if (!product) return product
+  const slug = String(product.slug || '')
+  return {
+    ...product,
+    description: rewriteLocalizedMap(product.description, (locale, text) => rewriteProductCopy(slug, locale, text)),
+    content: rewriteLocalizedMap(product.content, (locale, text) => rewriteProductCopy(slug, locale, text)),
+  }
+}

@@ -465,6 +465,9 @@ func (s *OrderService) StatsOrdersByUser(filter ordercontract.ListFilter) (map[s
 	if filter.UserID == 0 {
 		return nil, ErrOrderFetchFailed
 	}
+	if err := s.syncExpiredPendingForUser(filter, nil); err != nil {
+		return nil, err
+	}
 	stats, err := s.orderStore.StatsByUser(filter)
 	if err != nil {
 		return nil, ErrOrderFetchFailed
@@ -477,11 +480,40 @@ func (s *OrderService) StatsOrdersByUserForTenant(tenant resellercontract.Tenant
 	if filter.UserID == 0 {
 		return nil, ErrOrderFetchFailed
 	}
-	stats, err := s.orderStore.StatsByUserScoped(filter, orderScopeFromTenant(tenant))
+	scope := orderScopeFromTenant(tenant)
+	if err := s.syncExpiredPendingForUser(filter, &scope); err != nil {
+		return nil, err
+	}
+	stats, err := s.orderStore.StatsByUserScoped(filter, scope)
 	if err != nil {
 		return nil, ErrOrderFetchFailed
 	}
 	return stats, nil
+}
+
+// syncExpiredPendingForUser 在统计前把已过期待支付订单懒取消，
+// 避免列表已显示取消/不可支付，上方待支付统计仍按旧状态计数。
+func (s *OrderService) syncExpiredPendingForUser(filter ordercontract.ListFilter, scope *ordercontract.TenantScope) error {
+	pendingFilter := filter
+	pendingFilter.Status = constants.OrderStatusPendingPayment
+	pendingFilter.Page = 1
+	pendingFilter.PageSize = 200
+	var (
+		orders []orderdomain.Order
+		err    error
+	)
+	if scope != nil {
+		orders, _, err = s.orderStore.ListByUserScoped(pendingFilter, *scope)
+	} else {
+		orders, _, err = s.orderStore.ListByUser(pendingFilter)
+	}
+	if err != nil {
+		return ErrOrderFetchFailed
+	}
+	if err := s.ensureOrdersCanceledIfExpired(orders); err != nil {
+		return ErrOrderUpdateFailed
+	}
+	return nil
 }
 
 // ListOrdersByGuest 获取游客订单列表

@@ -2,6 +2,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
 import { usePageSeo } from './usePageSeo'
+import { sanitizeStorefrontCopy } from '../utils/storefrontCopy'
 
 /**
  * 关于页共享逻辑（classic + vault 双模板共用）。
@@ -30,7 +31,7 @@ export function useAbout() {
 
     for (const candidate of candidates) {
       if (typeof candidate === 'string' && candidate.trim() !== '') {
-        return candidate.trim()
+        return sanitizeStorefrontCopy(candidate.trim())
       }
     }
 

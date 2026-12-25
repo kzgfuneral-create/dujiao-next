@@ -82,11 +82,13 @@
       inp.dispatchEvent(new Event("input", {bubbles: true}));
       inp.dispatchEvent(new Event("change", {bubbles: true}));
       inp.dataset.oxAutoPwd = "1";
-      inp.style.display = "none";
-      var grid = inp.parentElement;
-      if (grid && grid.children.length > 1 && /grid/.test(String(grid.className || ""))) {
-        grid.style.gridTemplateColumns = "1fr";
-      }
+      inp.type = "text";
+      inp.readOnly = true;
+      var tip = document.createElement("p");
+      tip.className = "ox-pwd-tip";
+      tip.style.cssText = "margin-top:6px;font-size:12px;color:#6B6459";
+      tip.textContent = T("请保存此订单密码，稍后继续支付或查单时需要用到。","請保存此訂單密碼，稍後繼續支付或查單時需要用到。","Save this order password. You will need it to continue payment or look up the order.");
+      if (inp.parentNode && !inp.parentNode.querySelector(".ox-pwd-tip")) inp.parentNode.appendChild(tip);
     }
   }
 

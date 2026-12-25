@@ -9,6 +9,7 @@ import { useUserProfileStore } from '../stores/userProfile'
 import type { PublicMemberLevel } from '../api'
 import { useLocalized } from './useProduct'
 import { formatSkuSpecValues } from '../utils/sku'
+import { formatSiteDateTime } from '../utils/siteDateTime'
 import { filterVisiblePersonalSections } from '../utils/tenantFeature'
 
 export type PersonalSection = 'overview' | 'profile' | 'security' | 'orders' | 'wallet' | 'giftCard' | 'affiliate' | 'reseller' | 'api'
@@ -100,12 +101,7 @@ export function usePersonalCenter(sectionGetter: () => PersonalSection) {
     return `${amount} ${currency}`
   }
 
-  const formatDate = (raw?: string) => {
-    if (!raw) return '-'
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
-  }
+  const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
   const emailVerifiedLabel = computed(() => {
     if (userProfileStore.profile?.email_verified_at) {

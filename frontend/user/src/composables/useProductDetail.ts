@@ -18,6 +18,7 @@ import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
 import { hasExistingProductJsonLd, PRODUCT_JSON_LD_KEY } from '../utils/productJsonLd'
+import { applyStorefrontProductCopy, compressProductImageUrl } from '../utils/storefrontCopy'
 
 /**
  * 商品详情页的全部业务逻辑（数据加载、SKU/数量、促销/会员/批发定价、库存约束、
@@ -459,7 +460,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     } else if (product.value.images.images && Array.isArray(product.value.images.images)) {
       imageArray = product.value.images.images
     }
-    return imageArray.map(img => getImageUrl(img))
+    return imageArray.map(img => compressProductImageUrl(getImageUrl(img)))
   })
 
   const skuDisplayText = (sku: any) => {
@@ -656,7 +657,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       const response = await productAPI.detail(slug)
       // 已有更新的请求发出，本次响应作废（避免旧商品数据覆盖新商品）
       if (token !== loadToken) return
-      product.value = response.data.data || null
+      product.value = applyStorefrontProductCopy(response.data.data || null)
       if (facetValueIDs.value.length > 0) {
         await loadFacetDictionary()
         if (token !== loadToken) return

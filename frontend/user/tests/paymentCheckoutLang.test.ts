@@ -45,6 +45,7 @@ const {
     resolveBepusdtLang,
     toBepusdtLang,
     withBepusdtLang,
+    withBepusdtShopOrder,
 } = await import('../src/utils/paymentCheckoutLang.ts')
 
 test.afterEach(() => {
@@ -108,6 +109,18 @@ test('withBepusdtLang 对非收银台链接原样返回，不污染其它网关'
 
 test('withBepusdtLang 对空链接原样返回', () => {
     assert.equal(withBepusdtLang('', 'en-US'), '')
+})
+
+test('withBepusdtShopOrder 把商店 DJ 单号写入收银台链接', () => {
+    const url = withBepusdtShopOrder('https://pay.0xsim.shop/pay/checkout/trade-1?lang=zh', 'DJ20261225001')
+    assert.ok(url.includes('shop_order_no=DJ20261225001'))
+    assert.ok(url.includes('lang=zh'))
+})
+
+test('withBepusdtShopOrder 不把 DJP 网关号当成商店单号去改写', () => {
+    const url = withBepusdtShopOrder('https://pay.0xsim.shop/pay/checkout/trade-1', 'DJP999')
+    assert.ok(url.includes('shop_order_no=DJP999'))
+    assert.equal(url.includes('shop_order_no=DJ999'), false)
 })
 
 test('currentStoreLocale 优先读 localStorage 里的商店语言', () => {

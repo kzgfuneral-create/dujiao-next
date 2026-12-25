@@ -1,0 +1,24 @@
+# 0xSIM
+
+> 0xSIM 提供香港、英国及欧洲、美国流量卡。支持游客下单，可充值续费，支持 USDT 支付。
+
+## 商品
+
+- [CTExcel 中英欧洲卡 · 30天](https://0xsim.shop/products/ctexcel-uk-europe): CTExcel 中英欧洲卡，30 天有效期。中英流量 + 欧洲流量，含英国短信 200 条、英国通话 200 分钟；5 档套餐可选。可充值续费、可长期使用、可买流量包；中国大陆包邮。
+- [美国 T-Mobile 原生实体卡 / eSIM · 真实 +1 号码](https://0xsim.shop/products/tmobile-us-sim): T-Mobile 原生美国 +1 实体号码（非虚拟号），支持全球 Wi-Fi Calling；适用于 AI 大模型账号注册、跨境电商、社媒与各类平台验证码接收，可接收 Google 官方发送的 +1 验证码；实体卡 / eSIM 均可，开卡 185 元/张（含首月基础额度）；激活与续费由客服协助。
+- [香港 20GB · 365天](https://0xsim.shop/products/cmhk-ai-sim): 正规中国移动香港（CMHK）实体SIM卡，原生运营商号码、非虚拟号；如不需要香港本地服务可暂不实名；插卡打开数据漫游即可使用；365天共 20GB 流量；支持微信、Instagram、Telegram、X、YouTube、Facebook 等主流社媒注册；可充值续费、可长期使用、可买流量包；中国大陆包邮，话费可直接购买 Google Gemini / AI 服务。
+
+## 分类
+
+- [香港](https://0xsim.shop/categories/hongkong)
+- [英国及欧洲](https://0xsim.shop/categories/us-eu)
+- [美国](https://0xsim.shop/categories/usa)
+
+## 站点
+
+- 商品中心: https://0xsim.shop/products
+- 关于我们: https://0xsim.shop/about
+- 服务条款: https://0xsim.shop/terms
+- 隐私政策: https://0xsim.shop/privacy
+
+Telegram 客服: https://t.me/SIMCard_Niko

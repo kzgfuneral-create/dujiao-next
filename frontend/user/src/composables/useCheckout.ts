@@ -17,6 +17,7 @@ import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { resolveCreateAndPayOutcome } from '../utils/paymentError'
+import { withStoreLocaleQuery } from '../utils/paymentCheckoutLang'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
@@ -947,7 +948,7 @@ export function useCheckout() {
       const query = userAuthStore.isAuthenticated
         ? `order_no=${encodeURIComponent(outcome.orderNo)}`
         : `guest=1&order_no=${encodeURIComponent(outcome.orderNo)}`
-      router.push(`/pay?${query}`)
+      router.push(withStoreLocaleQuery(`/pay?${query}`, appStore.locale))
     } catch (err: any) {
       error.value = err.message || t('checkout.errors.submitFailed')
       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {

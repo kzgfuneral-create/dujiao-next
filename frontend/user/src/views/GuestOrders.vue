@@ -21,7 +21,7 @@
           <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
           <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
           <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
-          <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+          <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 rounded-full font-semibold">
             <Search class="h-4 w-4" />
             {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
           </Button>
@@ -67,7 +67,7 @@
               <Eye class="h-4 w-4 opacity-60" />
               {{ t('guestOrders.viewDetails') }}
             </RouterLink>
-            <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+            <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full font-semibold">
               <router-link :to="withStoreLocaleQuery(`/pay?guest=1&order_no=${order.order_no}`, appStore.locale)">
                 <CreditCard class="h-4 w-4" />
                 {{ t('guestOrders.payNow') }}

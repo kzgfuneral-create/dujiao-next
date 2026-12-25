@@ -31,7 +31,8 @@
     var links = Array.prototype.slice.call(document.querySelectorAll('a[href^="/categories/"]'));
     if (!links.length) return;
     var items = links.map(function(a){var slug=a.getAttribute("href").split("/").pop(); return {slug:slug,name:labelOf((a.textContent||"").trim())};})
-      .filter(function(x,i,arr){return x.slug && arr.findIndex(function(y){return y.slug===x.slug;})===i;});
+      .filter(function(x,i,arr){return x.slug && arr.findIndex(function(y){return y.slug===x.slug;})===i;})
+      .filter(function(x){ return ["thailand","korea","japan"].indexOf(x.slug) < 0; });
     var sec = links[0].closest("section"); if (sec) sec.style.display = "none";
     var wrap = ce("section","", ""); wrap.id="ox-cats";
     wrap.style.cssText = "max-width:1180px;margin:0 auto;padding:20px 20px 26px";

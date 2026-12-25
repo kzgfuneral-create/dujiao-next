@@ -6,9 +6,10 @@
       </template>
     </PanelHeading>
 
-    <Alert v-if="profileAlert" class="mb-5" :variant="pageAlertVariant(profileAlert.level)" :class="pageAlertToneClass(profileAlert.level)">
+    <Alert v-if="profileAlert" class="mb-5 scroll-mt-24" :variant="pageAlertVariant(profileAlert.level)" :class="pageAlertToneClass(profileAlert.level)">
       <AlertDescription>{{ profileAlert.message }}</AlertDescription>
     </Alert>
+    <p v-if="profileAlert" class="mb-4 text-sm font-semibold" :class="profileAlert.level === 'error' || profileAlert.level === 'warning' ? 'text-destructive' : 'text-[color:var(--teal-strong)]'">{{ profileAlert.message }}</p>
 
     <form class="space-y-6" @submit.prevent="handleSaveProfile">
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -78,6 +79,13 @@ const profileAlert = ref<PageAlert | null>(null)
 
 const handleSaveProfile = async () => {
   profileAlert.value = null
+  if (!profileForm.nickname.trim()) {
+    profileAlert.value = {
+      level: 'warning',
+      message: t('personalCenter.profile.nicknameRequired'),
+    }
+    return
+  }
   const payload = {
     nickname: profileForm.nickname.trim(),
     locale: profileForm.locale,

@@ -121,6 +121,22 @@ export function withBepusdtLang(url: string, locale?: string): string {
 }
 
 /**
+ * 收银台 URL 本身只有 BEpusdt trade_id；商户号是网关侧 DJP，不能靠改前缀还原商店 DJ 单号。
+ * 从商店跳转时把真实商店订单号写进 shop_order_no，供 pay.js 展示。
+ */
+export function withBepusdtShopOrder(url: string, orderNo?: string): string {
+    const shopOrderNo = String(orderNo || '').trim()
+    if (!url || !shopOrderNo || !isBepusdtCheckout(url)) return url
+    try {
+        const parsed = new URL(url, 'https://0xsim.shop')
+        parsed.searchParams.set('shop_order_no', shopOrderNo)
+        return parsed.toString()
+    } catch {
+        return url
+    }
+}
+
+/**
  * 供收银台页面（pay.js）使用的语言码。
  * 与 BEpusdt 的 normalizeLanguage 语义保持一致：所有 zh-* 归 zh，
  * 繁体因无对应语言包同样归 zh。

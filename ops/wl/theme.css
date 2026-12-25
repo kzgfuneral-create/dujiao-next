@@ -59,6 +59,10 @@ a[href$="/categories/us-eu"]::before{background-image:url("/uploads/wl/flags/eu.
   html[data-ox-page="checkout"] #ox-tgsup,
   html[data-ox-page="payment"] #ox-tgsup{display:none!important}
 }
+@media (max-width:1023px){
+  html:has(a[href="/me"]) #ox-tgsup,
+  body:has([href="/me/orders"]) #ox-tgsup{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;left:10px!important;right:auto!important;}
+}
 /* enforce palette on vault pages */
 body.vault-tokens, body.vault-tokens .vault-scope, .vault-scope{
   --bg:#F7F3EA!important; --bg-warm:#EFE8DA!important; --surface:#FFFDF8!important; --surface-2:#F2ECDF!important;
@@ -85,6 +89,8 @@ body:not(.vault-tokens):not(:has(.reseller-console)) #app{visibility:hidden!impo
 body{background-color:#F7F3EA}
 @media (max-width:640px){.ox-sep{display:none!important}#ox-hero>div{padding:26px 16px 4px!important}#ox-hero h1{font-size:29px!important;line-height:1.12!important}#ox-hero p{font-size:14px!important}}
 #ox-hero h1{color:#0B0B0B;}
+#ox-hero a[href="#ox-cats"],#ox-hero a[href="/products"]{background:#B4633A!important;color:#FFFDF8!important;border-color:#B4633A!important;}
+#ox-lookup button,#ox-go{background:#B4633A!important;color:#FFFDF8!important;}
 footer a[href="/notice"],footer a[href="/guest/orders"]{display:none!important;}
 /* remove big flex gap before info cards */
 main.flex-1{flex:0 0 auto!important;}
