@@ -35,7 +35,7 @@
             <div class="flex min-w-0 flex-1 flex-col">
               <div class="flex items-start gap-2">
                 <div class="min-w-0 flex-1">
-                  <router-link :to="`/products/${item.slug}`" class="line-clamp-2 text-[15px] font-semibold leading-snug hover:underline md:text-base">
+                  <router-link :to="`/products/${item.slug}`" class="break-words text-[15px] font-semibold leading-snug hover:underline md:text-base">
                     {{ getLocalizedText(item.title) }}
                   </router-link>
                   <p v-if="itemSkuDisplay(item)" class="mt-1 truncate text-[13px] text-muted-foreground">{{ itemSkuDisplay(item) }}</p>

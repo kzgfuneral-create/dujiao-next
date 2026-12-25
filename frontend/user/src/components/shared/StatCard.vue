@@ -2,7 +2,7 @@
   <Card class="group relative overflow-hidden transition-shadow hover:shadow-md">
     <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
       <div class="min-w-0">
-        <p class="truncate text-[11px] font-semibold text-muted-foreground">{{ label }}</p>
+        <p class="line-clamp-2 text-[11px] font-semibold leading-snug text-muted-foreground">{{ label }}</p>
         <div class="mt-2 truncate text-xl font-bold leading-tight text-foreground sm:text-2xl" :class="{ 'tabular-nums': mono }">
           <slot name="value">{{ value }}</slot>
         </div>

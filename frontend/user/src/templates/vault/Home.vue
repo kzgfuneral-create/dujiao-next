@@ -287,8 +287,18 @@ const loadProducts = async () => {
 
 const loadCategories = async () => {
   try {
-    const res = await categoryAPI.list()
-    topCategories.value = buildCategoryGroups(res.data.data || []).slice(0, 10)
+    const [catRes, productRes] = await Promise.all([
+      categoryAPI.list(),
+      productAPI.list({ page: 1, page_size: 100 }),
+    ])
+    const products = productRes.data.data || []
+    const used = new Set(
+      products
+        .map((item: { category_id?: number; category?: { id?: number } }) => Number(item.category_id || item.category?.id || 0))
+        .filter((id: number) => id > 0),
+    )
+    const groups = buildCategoryGroups(catRes.data.data || []).filter((cat) => used.has(Number(cat.id)))
+    topCategories.value = groups.slice(0, 10)
   } catch (err) {
     console.error('Failed to load categories:', err)
   }

@@ -8,6 +8,7 @@ import { copyText } from '../utils/clipboard'
 import { isCustomerSurchargePayment, resolvePaymentLinkNavigationTarget, resolvePaymentPresentationMode, shouldAutoOpenPaymentLink } from '../utils/paymentResumePolicy'
 import { withBepusdtLang } from '../utils/paymentCheckoutLang'
 import type { BadgeTone } from '../utils/status'
+import { formatSiteDateTime } from '../utils/siteDateTime'
 
 /**
  * 充值订单详情逻辑（classic + vault 共用，含二维码渲染与轮询）。
@@ -129,12 +130,7 @@ export function useRechargeOrderDetail() {
     return `${amount} ${currency}`
   }
 
-  const formatDate = (raw?: string) => {
-    if (!raw) return ''
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
-  }
+  const formatDate = (raw?: string) => formatSiteDateTime(raw, String(locale.value || ''))
 
   const syncPayload = (payload: any) => {
     recharge.value = payload?.recharge || recharge.value

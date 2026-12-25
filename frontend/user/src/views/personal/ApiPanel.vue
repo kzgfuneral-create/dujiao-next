@@ -64,7 +64,7 @@
             <div class="space-y-4">
               <!-- First-time notice: secret never viewed -->
               <div
-                v-if="!hasViewedSecret && !newSecret"
+                v-if="!credential?.api_secret_masked && !newSecret"
                 class="rounded-2xl bg-secondary p-4"
               >
                 <div class="flex items-start gap-3">

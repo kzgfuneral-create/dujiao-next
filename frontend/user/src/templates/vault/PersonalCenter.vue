@@ -24,6 +24,7 @@
     <div class="grid grid-cols-1 items-start gap-[22px] lg:grid-cols-[248px_1fr]">
       <!-- 侧栏 -->
       <aside class="min-w-0 sticky top-[90px] max-[900px]:static">
+        <p class="mb-2 hidden text-xs text-muted-foreground max-[900px]:block">{{ t('personalCenter.menuSwipeHint') }}</p>
         <nav class="flex flex-col gap-0.5 rounded-xl border bg-card p-2.5 max-[900px]:flex-row max-[900px]:overflow-x-auto">
           <button
             v-for="item in visibleSectionItems"

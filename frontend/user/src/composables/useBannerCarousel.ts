@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { bannerAPI } from '../api'
 import { getImageUrl } from '../utils/image'
+import { sanitizeStorefrontCopy } from '../utils/storefrontCopy'
 import { useLocalized } from './useProduct'
 
 export function useBannerCarousel() {
@@ -98,7 +99,10 @@ export function useBannerCarousel() {
 
   const heroSubtitle = computed(() => {
     if (!heroBanner.value) return t('home.hero.subtitle')
-    return getLocalizedText(heroBanner.value.subtitle) || t('home.hero.subtitle')
+    const raw = getLocalizedText(heroBanner.value.subtitle)
+    if (!raw) return t('home.hero.subtitle')
+    // banner 副标题同样要过 store 文案清洗（去掉过时的"免实名/real-name"等表述）
+    return sanitizeStorefrontCopy(raw)
   })
 
   const heroLink = computed(() => {

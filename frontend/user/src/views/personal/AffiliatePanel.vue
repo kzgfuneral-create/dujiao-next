@@ -237,6 +237,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import PaginationNav from '../../components/PaginationNav.vue'
+import { formatSiteDateTime } from '../../utils/siteDateTime'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -291,12 +292,7 @@ const conversionRateText = computed(() => {
   return `${value.toFixed(2)}%`
 })
 
-const formatDate = (raw?: string) => {
-  if (!raw) return '-'
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleString()
-}
+const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
 const loadDashboard = async () => {
   try {

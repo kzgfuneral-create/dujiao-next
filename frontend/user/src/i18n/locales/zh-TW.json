@@ -40,7 +40,11 @@
       "weak": "弱",
       "medium": "中",
       "strong": "強"
-    }
+    },
+    "passwordRule": "密碼至少 8 位，需同時包含小寫字母和數字",
+    "passwordMinLength": "密碼至少 8 位，需包含小寫字母和數字",
+    "passwordRequireLower": "密碼需包含小寫字母",
+    "passwordRequireNumber": "密碼需包含數字"
   },
   "error": {
     "email_invalid": "郵箱格式不正確"
@@ -252,7 +256,9 @@
     "addCartStockExceeded": "該規格庫存不足，最多可購買 {count} 件",
     "addCartStockExceededWithCart": "該規格庫存不足，最多可購買 {count} 件（購物車中已有 {cartCount} 件）",
     "addCartLimitExceeded": "當前商品單次最多可購買 {count} 件",
-    "addCartLimitExceededWithCart": "當前商品單次最多可購買 {count} 件（購物車中已有 {cartCount} 件）"
+    "addCartLimitExceededWithCart": "當前商品單次最多可購買 {count} 件（購物車中已有 {cartCount} 件）",
+    "decreaseQuantity": "減少數量",
+    "increaseQuantity": "增加數量"
   },
   "quickBuy": {
     "title": "快速購買",
@@ -326,6 +332,7 @@
   "personalCenter": {
     "title": "個人中心",
     "subtitle": "管理帳號資料、安全設定與最近訂單",
+    "menuSwipeHint": "左右滑動查看全部選單",
     "tabs": {
       "overview": "概覽",
       "profile": "資料設定",
@@ -376,6 +383,7 @@
       "emailLabel": "信箱",
       "nicknameLabel": "暱稱",
       "nicknamePlaceholder": "請輸入暱稱",
+      "nicknameRequired": "暱稱不能為空",
       "localeLabel": "語言偏好",
       "save": "保存資料",
       "saving": "保存中...",
@@ -1051,7 +1059,8 @@
       "captchaRefreshing": "刷新中...",
       "captchaCodePlaceholder": "請輸入圖片驗證碼",
       "showPassword": "顯示密碼",
-      "hidePassword": "隱藏密碼"
+      "hidePassword": "隱藏密碼",
+      "sending": "發送中"
     },
     "login": {
       "title": "用戶登入",
@@ -1143,7 +1152,8 @@
         "emailDomainUnavailable": "目前未設定允許註冊的信箱後綴，請聯絡管理員",
         "inviteCodeRequired": "請輸入邀請碼"
       },
-      "registrationDisabled": "註冊功能已關閉"
+      "registrationDisabled": "註冊功能已關閉",
+      "passwordHint": "密碼至少 8 位，需同時包含小寫字母和數字"
     },
     "forgot": {
       "title": "找回密碼",
@@ -1163,7 +1173,9 @@
         "emailRequired": "請先輸入信箱",
         "sendCodeFailed": "驗證碼發送失敗",
         "resetFailed": "重設失敗，請檢查輸入"
-      }
+      },
+      "newPasswordHint": "密碼至少 8 位，需同時包含小寫字母和數字",
+      "success": "密碼已重置，請用新密碼登入"
     },
     "invite": {
       "dialogTitle": "輸入邀請碼",
@@ -1209,7 +1221,9 @@
     "stockRemaining": "該規格剩餘 {count} 件",
     "stockExceeded": "該規格庫存不足，目前購物車最多 {count} 件",
     "maxPurchaseExceeded": "該商品單次下單最多可購買 {count} 件",
-    "minPurchaseNotMet": "該商品單次下單至少需購買 {count} 件"
+    "minPurchaseNotMet": "該商品單次下單至少需購買 {count} 件",
+    "decreaseQuantity": "減少數量",
+    "increaseQuantity": "增加數量"
   },
   "checkout": {
     "title": "訂單結算",
@@ -1225,7 +1239,7 @@
     "guestPurchase": "遊客購買",
     "memberPurchase": "登入會員購買",
     "guestEmailPlaceholder": "信箱（用於查詢訂單）",
-    "guestPasswordPlaceholder": "訂單密碼",
+    "guestPasswordPlaceholder": "訂單密碼（至少 6 碼）",
     "guestInstructions": {
       "title": "填寫說明：",
       "email": "信箱：請填寫一個可接收郵件的信箱，您在付款後我們可通過該信箱向您發送商品資訊並可通過該信箱聯絡您",
@@ -1276,7 +1290,8 @@
       "paymentInvalid": "支付方式無效，請重新選擇支付方式",
       "balanceInsufficient": "餘額不足，請充值後再支付",
       "balanceNotAllowed": "目前帳戶不支援餘額支付，請使用其他支付方式"
-    }
+    },
+    "guestInstructions.password": "訂單密碼：請自行設置一個複雜密碼並妥善保管。該密碼用於您在購買之後，通過“遊客查單”菜單，用下單信箱加此密碼查詢訂單與繼續支付。若只想快速查看訂單，也可在“訂單查詢”頁用訂單號加下單手機號後四位查詢，無需密碼。"
   },
   "payment": {
     "title": "發起支付",
@@ -1388,7 +1403,14 @@
     "cryptoAmountExact": "精確應付數量（最小單位）",
     "cryptoAmountExactHint": "請按此整數金額轉帳，不要自行換算",
     "cryptoExactAmountWarning": "請按上方「精確應付數量」轉帳。少付或多付幾個最小單位都可能導致訂單無法自動確認。",
-    "copyExactAmount": "複製精確金額"
+    "copyExactAmount": "複製精確金額",
+    "storeOrderNoLabel": "商城訂單號",
+    "paymentRefLabel": "支付單號",
+    "paymentRefHint": "支付單號由支付管道產生（以 DJP 開頭），僅用於向支付管道或客服核對付款；查詢訂單請使用商城訂單號（以 DJ 開頭）。",
+    "guestAuthGuide": "請填寫下單時的信箱與訂單密碼後繼續支付。若剛才由系統代填了訂單密碼，可在同一瀏覽器重新打開本頁繼續支付；也可到「訂單查詢」用訂單號加手機號後四位查看訂單，無需密碼。",
+    "supportEntry": "聯絡客服",
+    "supportEntryTitle": "支付遇到問題？聯絡客服協助處理",
+    "supportUnavailable": "支付遇到問題？請先查看訂單狀態或聯絡站點客服。"
   },
   "resellerConsole": {
     "title": "分銷中心",
@@ -1685,7 +1707,8 @@
       "currentPage": "當前頁訂單數",
       "pendingPayment": "待支付",
       "finished": "已完成/已交付"
-    }
+    },
+    "storeOrderNoLabel": "商城訂單號"
   },
   "rechargeOrder": {
     "title": "儲值訂單詳情",

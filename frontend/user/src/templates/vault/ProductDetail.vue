@@ -43,7 +43,7 @@
         <!-- 购买区 -->
         <div>
           <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
-          <span v-if="categoryName" class="block truncate text-[13px] font-semibold text-muted-foreground">{{ categoryName }}</span>
+          <span v-if="categoryName && !String(getLocalizedText(product.title) || '').includes(categoryName)" class="block truncate text-[13px] font-semibold text-muted-foreground">{{ categoryName }}</span>
           <h1 class="my-2 mb-3 text-[32px] font-extrabold">{{ getLocalizedText(product.title) }}</h1>
 
           <div class="mb-1.5 flex flex-wrap gap-2">

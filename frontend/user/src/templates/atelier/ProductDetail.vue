@@ -51,7 +51,7 @@
                   <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
                   <div class="flex flex-wrap items-center gap-2">
                     <span
-                      v-if="categoryName"
+                      v-if="categoryName && !String(getLocalizedText(product.title) || '').includes(categoryName)"
                       class="inline-flex max-w-[18rem] items-center rounded-[6px] border bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
                     >
                       <span class="truncate">{{ categoryName }}</span>

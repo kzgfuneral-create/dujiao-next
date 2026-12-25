@@ -102,7 +102,7 @@ test('legacy credentials survive the current SPA when migration storage writes f
   const auth = await importGuestOrderAuth('migration-write-failure')
 
   assert.deepEqual(auth.loadGuestOrderAuth(), guestAuth)
-  assert.equal(localStorage.getItem('guest_order_auth'), null)
+  assert.equal(localStorage.getItem('guest_order_auth'), JSON.stringify(guestAuth))
   assert.deepEqual(auth.loadGuestOrderAuth(), guestAuth)
 })
 

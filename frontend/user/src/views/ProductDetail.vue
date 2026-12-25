@@ -41,7 +41,7 @@
           <div class="buy-panel theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-8 lg:sticky lg:top-24 lg:col-span-5 lg:row-span-2 lg:self-start lg:overflow-y-auto">
             <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
 
-            <div v-if="categoryName" class="mb-2 line-clamp-1 text-[13px] text-muted-foreground">{{ categoryName }}</div>
+            <div v-if="categoryName && !String(getLocalizedText(product.title) || '').includes(categoryName)" class="mb-2 line-clamp-1 text-[13px] text-muted-foreground">{{ categoryName }}</div>
 
             <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[28px]">
               {{ getLocalizedText(product.title) }}

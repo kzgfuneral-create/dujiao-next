@@ -5,12 +5,15 @@ import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { formatSiteDateTime } from '../utils/siteDateTime'
+import { useAppStore } from '../stores/app'
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
  */
 export function useGuestOrders() {
   const { t } = useI18n()
+  const appStore = useAppStore()
 
   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
   const email = ref('')
@@ -145,12 +148,7 @@ export function useGuestOrders() {
     return hasDiscountAmount(order.discount_amount) || hasDiscountAmount(order.promotion_discount_amount)
   }
 
-  const formatDate = (raw?: string) => {
-    if (!raw) return ''
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
-  }
+  const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
   onMounted(() => {
     loadSavedAuth()

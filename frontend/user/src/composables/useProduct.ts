@@ -9,9 +9,16 @@ import { useUserProfileStore } from '../stores/userProfile'
 export function useLocalized() {
   const appStore = useAppStore()
 
+  // 当前语言（显式 computed，便于依赖收集）。
+  // 直接在 getLocalizedText 里读 appStore.locale 时，只有「调用发生在
+  // computed / 模板渲染函数内」才会被 Vue 追踪到；一旦被中间层包一层
+  // 普通函数、或在事件回调里缓存结果，切换语言后文案就不会更新
+  // （表现为「导航已是英文、维度标签仍是中文」的混排）。
+  const currentLocale = computed(() => appStore.locale)
+
   const getLocalizedText = (jsonData: any): string => {
     if (!jsonData) return ''
-    const locale = appStore.locale
+    const locale = currentLocale.value
     return jsonData[locale] || jsonData['zh-CN'] || jsonData['en-US'] || ''
   }
 

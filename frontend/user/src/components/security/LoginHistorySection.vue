@@ -42,8 +42,11 @@ import { useI18n } from 'vue-i18n'
 import type { UserLoginLogItem } from '../../api/types'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatSiteDateTime } from '../../utils/siteDateTime'
+import { useAppStore } from '../../stores/app'
 
 const { t } = useI18n()
+const appStore = useAppStore()
 
 defineProps<{
   loading: boolean
@@ -67,10 +70,5 @@ const loginReasonLabel = (reason?: string) => {
   return translated === key ? normalized : translated
 }
 
-const formatDate = (raw?: string | null) => {
-  if (!raw) return ''
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleString()
-}
+const formatDate = (raw?: string | null) => formatSiteDateTime(raw, appStore.locale)
 </script>

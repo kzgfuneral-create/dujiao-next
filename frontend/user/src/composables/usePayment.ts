@@ -22,7 +22,8 @@ import {
   shouldAutoOpenPaymentLink,
   type PaymentResetReason,
 } from '../utils/paymentResumePolicy'
-import { withBepusdtLang } from '../utils/paymentCheckoutLang'
+import { withBepusdtLang, withBepusdtShopOrder, normalizeStoreLocale } from '../utils/paymentCheckoutLang'
+import { formatSiteDateTime } from '../utils/siteDateTime'
 import QRCode from 'qrcode'
 import { type PageAlert } from '../utils/alerts'
 import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
@@ -37,6 +38,19 @@ export function usePayment() {
   const appStore = useAppStore()
   const telegramMiniAppStore = useTelegramMiniAppStore()
   const { t, locale } = useI18n()
+
+  // 支付页语言跟随"商店语言"而不是浏览器语言：
+  // 入口（结算页 / 订单页 / 游客查单）都会带上 ?lang=，
+  // 这里在进入页面时把语言应用到 i18n 与商品多语言取值，避免支付页回退成浏览器语言。
+  const requestedLocale = computed(() => normalizeStoreLocale(readRouteQueryValue('lang')))
+
+  const applyRequestedLocale = () => {
+    const target = requestedLocale.value
+    if (!target) return
+    if (appStore.locale !== target) {
+      appStore.setLocale(target)
+    }
+  }
 
   const loading = ref(true)
   const submitting = ref(false)
@@ -218,7 +232,10 @@ export function usePayment() {
 
   const payLink = computed(() => String(paymentResult.value?.pay_url || '').trim())
   // 收银台语言跟随商店当前语言（仅对识别 ?lang= 的收银台生效）
-  const payLinkWithLang = computed(() => withBepusdtLang(payLink.value, String(locale.value || '')))
+  const payLinkWithLang = computed(() => withBepusdtShopOrder(
+    withBepusdtLang(payLink.value, String(locale.value || '')),
+    orderNoResolved.value,
+  ))
   const qrCodeContent = computed(() => String(paymentResult.value?.qr_code || '').trim())
   const cryptoWalletAddress = computed(() => String(paymentResult.value?.wallet_address || '').trim())
   const cryptoChainAmount = computed(() => String(paymentResult.value?.chain_amount || '').trim())
@@ -1205,12 +1222,7 @@ export function usePayment() {
     resetPayment('change_payment_method')
   }
 
-  const formatDate = (raw?: string) => {
-    if (!raw) return ''
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
-  }
+  const formatDate = (raw?: string) => formatSiteDateTime(raw, String(locale.value || ''))
 
   const statusLabel = (status: string) => orderStatusLabel(t, status)
 
@@ -1274,6 +1286,7 @@ export function usePayment() {
   }
 
   onMounted(() => {
+    applyRequestedLocale()
     if (isRechargeReturn.value && rechargeNoQuery.value) {
       void redirectToWalletRecharge()
       return
@@ -1284,6 +1297,13 @@ export function usePayment() {
     void loadWallet()
     if (!appStore.config || !Array.isArray(appStore.config?.payment_channels)) {
       appStore.loadConfig(true)
+    }
+  })
+
+  // 支付页内部切换（路由 query 变化）时同样应用语言。
+  watch(requestedLocale, (target) => {
+    if (target && appStore.locale !== target) {
+      appStore.setLocale(target)
     }
   })
 
@@ -1425,6 +1445,7 @@ export function usePayment() {
     useBalance,
     // routing / flags
     backLink,
+    orderNoResolved,
     showGuestAuthForm,
     walletOnlyPayment,
     showBalanceOption,

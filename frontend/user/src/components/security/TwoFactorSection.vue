@@ -186,6 +186,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { formatSiteDateTime } from '../../utils/siteDateTime'
+import { useAppStore } from '../../stores/app'
 
 const { t } = useI18n()
 const userAuthStore = useUserAuthStore()
@@ -218,12 +220,8 @@ const disableCode = ref('')
 const disableRecovery = ref('')
 const regenerateCode = ref('')
 
-const formatDate = (raw?: string | null) => {
-  if (!raw) return '-'
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleString()
-}
+const appStore = useAppStore()
+const formatDate = (raw?: string | null) => formatSiteDateTime(raw, appStore.locale)
 
 const refreshStatus = async () => {
   try {

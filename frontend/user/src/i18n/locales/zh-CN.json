@@ -40,7 +40,11 @@
       "weak": "弱",
       "medium": "中",
       "strong": "强"
-    }
+    },
+    "passwordRule": "密码至少 8 位，需同时包含小写字母和数字",
+    "passwordMinLength": "密码至少 8 位，需包含小写字母和数字",
+    "passwordRequireLower": "密码需包含小写字母",
+    "passwordRequireNumber": "密码需包含数字"
   },
   "error": {
     "email_invalid": "邮箱格式不正确"
@@ -274,6 +278,7 @@
   "personalCenter": {
     "title": "个人中心",
     "subtitle": "管理账号资料、安全设置与最近订单",
+    "menuSwipeHint": "左右滑动查看全部菜单",
     "tabs": {
       "overview": "概览",
       "profile": "资料设置",
@@ -324,6 +329,7 @@
       "emailLabel": "邮箱",
       "nicknameLabel": "昵称",
       "nicknamePlaceholder": "请输入昵称",
+      "nicknameRequired": "昵称不能为空",
       "localeLabel": "语言偏好",
       "save": "保存资料",
       "saving": "保存中...",
@@ -999,7 +1005,8 @@
       "captchaRefreshing": "刷新中...",
       "captchaCodePlaceholder": "请输入图片验证码",
       "showPassword": "显示密码",
-      "hidePassword": "隐藏密码"
+      "hidePassword": "隐藏密码",
+      "sending": "发送中"
     },
     "login": {
       "title": "用户登录",
@@ -1091,7 +1098,8 @@
         "emailDomainUnavailable": "当前未配置允许注册的邮箱后缀，请联系管理员",
         "inviteCodeRequired": "请输入邀请码"
       },
-      "registrationDisabled": "注册功能已关闭"
+      "registrationDisabled": "注册功能已关闭",
+      "passwordHint": "密码至少 8 位，需同时包含小写字母和数字"
     },
     "forgot": {
       "title": "找回密码",
@@ -1111,7 +1119,9 @@
         "emailRequired": "请先输入邮箱",
         "sendCodeFailed": "验证码发送失败",
         "resetFailed": "重置失败，请检查输入"
-      }
+      },
+      "newPasswordHint": "密码至少 8 位，需同时包含小写字母和数字",
+      "success": "密码已重置，请用新密码登录"
     },
     "invite": {
       "dialogTitle": "输入邀请码",
@@ -1157,7 +1167,9 @@
     "stockRemaining": "该规格剩余 {count} 件",
     "stockExceeded": "该规格库存不足，当前购物车最多 {count} 件",
     "maxPurchaseExceeded": "该商品单次下单最多可购买 {count} 件",
-    "minPurchaseNotMet": "该商品单次下单至少需购买 {count} 件"
+    "minPurchaseNotMet": "该商品单次下单至少需购买 {count} 件",
+    "decreaseQuantity": "减少数量",
+    "increaseQuantity": "增加数量"
   },
   "checkout": {
     "title": "订单结算",
@@ -1173,7 +1185,7 @@
     "guestPurchase": "游客购买",
     "memberPurchase": "登录会员购买",
     "guestEmailPlaceholder": "邮箱（用于查询订单）",
-    "guestPasswordPlaceholder": "订单密码",
+    "guestPasswordPlaceholder": "订单密码（至少 6 位）",
     "guestInstructions": {
       "title": "填写说明：",
       "email": "邮箱：请填写一个可接收邮件的邮箱，您在付款后我们可通过该邮箱向您发送商品信息并可通过该邮箱联系您",
@@ -1224,7 +1236,8 @@
       "paymentInvalid": "支付方式无效，请重新选择支付方式",
       "balanceInsufficient": "余额不足，请充值后再支付",
       "balanceNotAllowed": "当前账户不支持余额支付，请使用其他支付方式"
-    }
+    },
+    "guestInstructions.password": "订单密码：请自行设置一个复杂密码并妥善保管。该密码用于您在购买之后，通过“游客查单”菜单，用下单邮箱加此密码查询订单与继续支付。若只想快速查看订单，也可在“订单查询”页用订单号加下单手机号后四位查询，无需密码。"
   },
   "payment": {
     "title": "发起支付",
@@ -1336,7 +1349,14 @@
     "cryptoAmountExact": "精确应付数量（最小单位）",
     "cryptoAmountExactHint": "请按此整数金额转账，不要自行换算",
     "cryptoExactAmountWarning": "请按上方「精确应付数量」转账。少付或多付几个最小单位都可能导致订单无法自动确认。",
-    "copyExactAmount": "复制精确金额"
+    "copyExactAmount": "复制精确金额",
+    "storeOrderNoLabel": "商城订单号",
+    "paymentRefLabel": "支付单号",
+    "paymentRefHint": "支付单号由支付渠道生成（以 DJP 开头），仅用于向支付渠道或客服核对付款；查询订单请使用商城订单号（以 DJ 开头）。",
+    "guestAuthGuide": "请填写下单时的邮箱与订单密码后继续支付。若刚才由系统代填了订单密码，可在同一浏览器重新打开本页继续支付；也可到「订单查询」用订单号加手机号后四位查看订单，无需密码。",
+    "supportEntry": "联系客服",
+    "supportEntryTitle": "支付遇到问题？联系客服获取帮助",
+    "supportUnavailable": "支付遇到问题？请先查看订单状态或联系站点客服。"
   },
   "resellerConsole": {
     "title": "分销中心",
@@ -1633,7 +1653,8 @@
       "currentPage": "当前页订单数",
       "pendingPayment": "待支付",
       "finished": "已完成/已交付"
-    }
+    },
+    "storeOrderNoLabel": "商城订单号"
   },
   "rechargeOrder": {
     "title": "充值订单详情",
@@ -1785,7 +1806,9 @@
     "addCartStockExceeded": "该规格库存不足，最多可购买 {count} 件",
     "addCartStockExceededWithCart": "该规格库存不足，最多可购买 {count} 件（购物车中已有 {cartCount} 件）",
     "addCartLimitExceeded": "当前商品单次最多可购买 {count} 件",
-    "addCartLimitExceededWithCart": "当前商品单次最多可购买 {count} 件（购物车中已有 {cartCount} 件）"
+    "addCartLimitExceededWithCart": "当前商品单次最多可购买 {count} 件（购物车中已有 {cartCount} 件）",
+    "decreaseQuantity": "减少数量",
+    "increaseQuantity": "增加数量"
   },
   "quickBuy": {
     "title": "快速购买",

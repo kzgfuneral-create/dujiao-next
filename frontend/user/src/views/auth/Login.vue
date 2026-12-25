@@ -94,6 +94,7 @@
           v-else
           class="space-y-6"
           @submit.prevent="handleLogin"
+          novalidate
         >
           <FormField
             :label="t('auth.login.emailLabel')"
@@ -178,7 +179,6 @@
               {{ t('auth.login.rememberMe') }}
             </label>
             <router-link
-              v-if="emailVerificationEnabled"
               to="/auth/forgot"
               class="font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -291,7 +291,7 @@ const {
   error, info, formValidation,
   loginCaptchaEnabled, captchaProvider, captchaPayload, turnstileToken, turnstileSiteKey,
   imageCaptchaRef, turnstileRef, handleCaptchaConfigStale,
-  registrationEnabled, emailVerificationEnabled, inviteOnlyEnabled, registerLink, continueAfterLogin,
+  registrationEnabled, inviteOnlyEnabled, registerLink, continueAfterLogin,
   showTelegramWidget, telegramWidgetRef, showTelegramOidc, startTelegramOidc,
   showMiniAppLoginHint, attemptingMiniAppLogin, showTelegramMiniAppEntry, openTelegramMiniAppEntry,
   googleClientID, googleButtonLocale, googleIdentityUXMode, googleRedirectLoginURI,

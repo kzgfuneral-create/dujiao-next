@@ -40,7 +40,11 @@
       "weak": "Weak",
       "medium": "Medium",
       "strong": "Strong"
-    }
+    },
+    "passwordRule": "At least 8 characters, including a lowercase letter and a number",
+    "passwordMinLength": "At least 8 characters, including a lowercase letter and a number",
+    "passwordRequireLower": "Password must include a lowercase letter",
+    "passwordRequireNumber": "Password must include a number"
   },
   "error": {
     "email_invalid": "Invalid email format"
@@ -252,7 +256,9 @@
     "addCartStockExceeded": "Insufficient stock for this SKU. You can purchase up to {count}",
     "addCartStockExceededWithCart": "Insufficient stock for this SKU. You can purchase up to {count} ({cartCount} already in cart)",
     "addCartLimitExceeded": "This product can be purchased up to {count} per order",
-    "addCartLimitExceededWithCart": "This product can be purchased up to {count} per order ({cartCount} already in cart)"
+    "addCartLimitExceededWithCart": "This product can be purchased up to {count} per order ({cartCount} already in cart)",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity"
   },
   "quickBuy": {
     "title": "Quick Buy",
@@ -326,6 +332,7 @@
   "personalCenter": {
     "title": "Personal Center",
     "subtitle": "Manage profile, security settings and recent orders",
+    "menuSwipeHint": "Swipe sideways to see all menu items",
     "tabs": {
       "overview": "Overview",
       "profile": "Profile",
@@ -376,6 +383,7 @@
       "emailLabel": "Email",
       "nicknameLabel": "Nickname",
       "nicknamePlaceholder": "Enter nickname",
+      "nicknameRequired": "Nickname cannot be empty",
       "localeLabel": "Locale",
       "save": "Save profile",
       "saving": "Saving...",
@@ -1051,7 +1059,8 @@
       "captchaRefreshing": "Refreshing...",
       "captchaCodePlaceholder": "Enter the image captcha",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "sending": "Sending"
     },
     "login": {
       "title": "User Login",
@@ -1143,7 +1152,8 @@
         "emailDomainUnavailable": "No email domains are currently allowed. Please contact the administrator.",
         "inviteCodeRequired": "Please enter an invite code"
       },
-      "registrationDisabled": "Registration is currently disabled"
+      "registrationDisabled": "Registration is currently disabled",
+      "passwordHint": "At least 8 characters, including a lowercase letter and a number"
     },
     "forgot": {
       "title": "Reset Password",
@@ -1163,7 +1173,9 @@
         "emailRequired": "Please enter email first",
         "sendCodeFailed": "Failed to send code",
         "resetFailed": "Reset failed, please check input"
-      }
+      },
+      "newPasswordHint": "At least 8 characters, including a lowercase letter and a number",
+      "success": "Password reset. Please sign in with your new password."
     },
     "invite": {
       "dialogTitle": "Enter invite code",
@@ -1209,7 +1221,9 @@
     "stockRemaining": "{count} left for this SKU",
     "stockExceeded": "Insufficient stock for this SKU. Cart quantity can be up to {count}",
     "maxPurchaseExceeded": "This product can be purchased up to {count} per order",
-    "minPurchaseNotMet": "This product requires at least {count} per order"
+    "minPurchaseNotMet": "This product requires at least {count} per order",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity"
   },
   "checkout": {
     "title": "Checkout",
@@ -1225,7 +1239,7 @@
     "guestPurchase": "Guest checkout",
     "memberPurchase": "Login to buy",
     "guestEmailPlaceholder": "Email (for order lookup)",
-    "guestPasswordPlaceholder": "Order password",
+    "guestPasswordPlaceholder": "Order password (min 6 characters)",
     "guestInstructions": {
       "title": "Fill Instructions:",
       "email": "Email: Please provide an email address that can receive emails. After payment, we could send product information and contact you through this email.",
@@ -1276,7 +1290,8 @@
       "paymentInvalid": "Invalid payment method. Please choose another one.",
       "balanceInsufficient": "Insufficient balance. Please top up before paying.",
       "balanceNotAllowed": "Your account cannot pay with balance. Please use another payment method."
-    }
+    },
+    "guestInstructions.password": "Order password: Please set a complex password and keep it safe. It is used after purchase to view your order and continue payment via the \"Guest Order Lookup\" menu, with the email you used at checkout plus this password. If you only need a quick check, use the \"Order Lookup\" page with the order number and the last 4 digits of the phone number — no password needed."
   },
   "payment": {
     "title": "Payment",
@@ -1388,7 +1403,14 @@
     "cryptoAmountExact": "Exact amount due (base units)",
     "cryptoAmountExactHint": "Transfer exactly this integer amount; do not convert it yourself",
     "cryptoExactAmountWarning": "Transfer the exact amount shown above. Paying slightly less or more may prevent the order from being confirmed automatically.",
-    "copyExactAmount": "Copy exact amount"
+    "copyExactAmount": "Copy exact amount",
+    "storeOrderNoLabel": "Store order number",
+    "paymentRefLabel": "Payment reference",
+    "paymentRefHint": "The payment reference is generated by the payment provider (starts with DJP) and is only used to check a payment with the provider or support. Use the store order number (starts with DJ) to look up your order.",
+    "guestAuthGuide": "Enter the email and order password from checkout to continue paying. If the password was filled in automatically, reopen this page in the same browser. You can also look up the order with the order number and the last 4 digits of the phone number — no password needed.",
+    "supportEntry": "Contact support",
+    "supportEntryTitle": "Having trouble paying? Contact support for help",
+    "supportUnavailable": "Having trouble paying? Check the order status first or contact site support."
   },
   "resellerConsole": {
     "title": "Reseller Center",
@@ -1685,7 +1707,8 @@
       "currentPage": "Orders on current page",
       "pendingPayment": "Pending payment",
       "finished": "Delivered / completed"
-    }
+    },
+    "storeOrderNoLabel": "Store order number"
   },
   "rechargeOrder": {
     "title": "Top-up Order Detail",

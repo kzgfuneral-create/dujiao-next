@@ -68,6 +68,9 @@ export function useProductFacets(options: UseProductFacetsOptions = {}) {
                                 sort_order: value.sort_order,
                                 product_count: Number(value.product_count || 0),
                             }))
+                            // 只过滤展示：product_count 为 0 的取值说明当前没有已上架商品挂在这个取值下，
+                            // 展示出来点进去必然是空结果，反而让用户以为筛选坏了。不改任何后端数据。
+                            .filter((value: any) => value.product_count > 0)
                         : [],
                 }))
         } catch (error) {
