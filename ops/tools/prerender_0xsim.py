@@ -64,7 +64,7 @@ def sanitize(text: str) -> str:
         ("香港、日本、韩国、泰国、美国与欧洲", "香港、英国及欧洲、美国"),
         ("覆盖香港、日本、韩国、泰国、美国与欧洲", "覆盖香港、英国及欧洲、美国"),
         ("香港、英国、欧洲实体 SIM 卡", "香港、英国及欧洲、美国实体 SIM 卡"),
-        ("香港、英国、欧洲", "香港、英国及欧洲、美国"),
+        ("香港、英国、欧洲(?!、美国)", "香港、英国及欧洲、美国"),
         ("香港、日本、韓國、泰國、美國與歐洲", "香港、英國及歐洲、美國"),
         ("Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Hong Kong, the UK & Europe, and the United States"),
         ("Coverage across Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Coverage across Hong Kong, the UK & Europe, and the United States"),
@@ -240,6 +240,32 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+EXTRA_ASSET_RE = re.compile(
+    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>(?:<script[^>]*>.*?</script>)?',
+    re.S,
+)
+
+
+def extra_asset_tags() -> str:
+    """抽仓库 ops/prerender/*.html 里的 theme.css + ox-ready 注入块。
+
+    这些是站点自定义样式与「图片加载完成后再显示」的开关，生成器不产，
+    以前靠发布时手工注入，很容易漏。这里直接从仓库模板读，保证每次生成都带上。
+    """
+    here = Path(__file__).resolve().parent.parent / "prerender"
+    if not here.is_dir():
+        return ""
+    for f in sorted(here.rglob("*.html")):
+        try:
+            text = f.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        m = EXTRA_ASSET_RE.search(text)
+        if m:
+            return m.group(0).strip()
+    return ""
+
+
 def asset_tags_from_shell(shell_path: str) -> str:
     if not shell_path:
         return ""
@@ -320,6 +346,9 @@ def main() -> None:
     site_desc = sanitize(localized(seo.get("description")) or "0xSIM 流量卡：香港、英国及欧洲、美国实体 SIM，支持游客下单、可充值续费，支持 USDT 支付。")
     og_image = abs_url(str(brand.get("site_logo") or DEFAULT_OG_IMAGE))
     asset_tags = asset_tags_from_shell(args.shell)
+    extra_tags = extra_asset_tags()
+    if extra_tags:
+        asset_tags = (asset_tags + chr(10) + chr(10) + extra_tags).strip()
 
     root = Path(args.root)
     if root.exists():
