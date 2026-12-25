@@ -188,6 +188,8 @@ def page(
     safe_title = html.escape(sanitize(title))
     safe_desc = html.escape(sanitize(description).replace("\n", " "))
     robots_tag = f'<meta name="robots" content="{html.escape(robots)}">\n' if robots else ""
+    # 主题样式 + ox-ready 必须恰好注入一次：先按精确字符串清掉旧副本再补一份。
+    asset_tags = ensure_theme_tags(asset_tags)
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -244,6 +246,48 @@ EXTRA_ASSET_RE = re.compile(
     r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>(?:<script[^>]*>.*?</script>)?',
     re.S,
 )
+
+# 预渲染页必须与线上 SPA 页（/cart、/guest/orders）用同一份主题样式，
+# 否则直接打开预渲染页会看到冷灰紫背景 + 蓝色按钮。
+# 下面的常量是 ops/prerender/*.html 里注入块的唯一来源：
+#   - THEME_ASSET_TAGS：完整注入块（theme.css + ox-ready）
+#   - THEME_LINK_TAGS / THEME_SCRIPT_TAGS：拆成精确字符串，用于按字符串幂等去重
+#     （不要改成正则，转义很容易踩坑；也不要写成普通字符串，否则会被逐字符替换）
+THEME_ASSET_TAGS = (
+    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d">'
+    '<script>(function(){function r(){var im=document.querySelectorAll("header a img");'
+    'for(var k=0;k<im.length;k++){if((im[k].getAttribute("src")||"").indexOf("/uploads/")>=0){'
+    'document.documentElement.classList.add("ox-ready");if(o)o.disconnect();return;}}}'
+    'var o=new MutationObserver(r);o.observe(document.documentElement,{childList:true,subtree:true});'
+    'r();setTimeout(function(){document.documentElement.classList.add("ox-ready");},8000);})();</script>'
+)
+THEME_LINK_TAGS = (
+    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d">',
+)
+THEME_SCRIPT_TAGS = (
+    '<script>(function(){function r(){var im=document.querySelectorAll("header a img");',
+    'for(var k=0;k<im.length;k++){if((im[k].getAttribute("src")||"").indexOf("/uploads/")>=0){',
+    'document.documentElement.classList.add("ox-ready");if(o)o.disconnect();return;}}}',
+    'var o=new MutationObserver(r);o.observe(document.documentElement,{childList:true,subtree:true});',
+    'r();setTimeout(function(){document.documentElement.classList.add("ox-ready");},8000);})();</script>',
+)
+
+
+def strip_theme_tags(text: str) -> str:
+    """按精确字符串去掉上一轮注入的 theme.css / ox-ready，保证重复生成不叠加。"""
+    for old in THEME_LINK_TAGS:
+        text = text.replace(old, "")
+    for old in THEME_SCRIPT_TAGS:
+        text = text.replace(old, "")
+    return text
+
+
+def ensure_theme_tags(asset_tags: str) -> str:
+    """确保 asset_tags 里恰好有一份 theme.css + ox-ready 注入块。"""
+    cleaned = strip_theme_tags(asset_tags)
+    if not cleaned.strip():
+        return THEME_ASSET_TAGS
+    return cleaned.rstrip() + chr(10) + chr(10) + THEME_ASSET_TAGS
 
 
 def extra_asset_tags() -> str:
@@ -349,6 +393,8 @@ def main() -> None:
     extra_tags = extra_asset_tags()
     if extra_tags:
         asset_tags = (asset_tags + chr(10) + chr(10) + extra_tags).strip()
+    # 主题样式 + ox-ready 由 page() 统一保证恰好一份（这里先清掉旧副本，避免叠加）。
+    asset_tags = ensure_theme_tags(asset_tags)
 
     root = Path(args.root)
     if root.exists():
