@@ -205,17 +205,17 @@
         el.id = 'ox-pay-overlay';
         el.setAttribute('style', [
             'position:fixed', 'inset:0', 'z-index:99999',
-            'background:#f0f2f5',
+            'background:#F7F3EA',
             'display:flex', 'align-items:center', 'justify-content:center',
             'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif'
         ].join(';'));
         el.innerHTML =
             '<div style="text-align:center;max-width:320px;padding:0 24px">' +
-            '<div id="ox-spinner" style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(0,0,0,.12);border-top-color:#4f46e5;border-radius:50%;animation:oxspin .8s linear infinite"></div>' +
-            '<div id="ox-msg" style="font-size:15px;font-weight:700;color:#1c1b2e;line-height:1.5"></div>' +
+            '<div id="ox-spinner" style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(0,0,0,.12);border-top-color:#B4633A;border-radius:50%;animation:oxspin .8s linear infinite"></div>' +
+            '<div id="ox-msg" style="font-size:15px;font-weight:700;color:#0B0B0B;line-height:1.5"></div>' +
             '<div id="ox-detail" style="display:none;margin-top:8px;font-size:13px;color:#565574;line-height:1.5"></div>' +
             '<div id="ox-actions" style="display:none;margin-top:18px">' +
-            '<a href="' + SHOP_URL + '" id="ox-back" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:700;padding:10px 20px;border-radius:6px">' +
+            '<a href="' + SHOP_URL + '" id="ox-back" style="display:inline-block;background:#B4633A;color:#FFFDF8;text-decoration:none;font-size:14px;font-weight:700;padding:10px 20px;border-radius:999px">' +
             '返回商店</a></div>' +
             '<style>@keyframes oxspin{to{transform:rotate(360deg)}}</style>' +
             '</div>';
@@ -327,8 +327,59 @@
         st.textContent =
             '.footer-powered{display:none!important}' +
             '.brand{display:none!important}' +
-            '.card-header::before{content:var(--ox-title,"0xSIM 支付");display:block;font-weight:800;font-size:20px;color:#111;letter-spacing:-.01em;margin-bottom:4px}';
+            '.card-header::before{content:var(--ox-title,"0xSIM 支付");display:block;font-weight:800;font-size:20px;color:#0B0B0B;letter-spacing:-.01em;margin-bottom:4px}' +
+            'html,body{background:#F7F3EA!important;color:#0B0B0B!important;font-family:Rubik,Nunito Sans,system-ui,sans-serif!important}' +
+            'body{background-image:none!important}' +
+            '.card,.checkout-card,.container,.main-card{background:#FFFDF8!important;border:1px solid #DED6C7!important;box-shadow:none!important}' +
+            '.amount,.pay-amount,#amount,.price{color:#B4633A!important}' +
+            'button,.btn,a.btn{background:#B4633A!important;border-color:#B4633A!important;color:#FFFDF8!important}' +
+            '.help-btn,.icon-help,[aria-label*="help" i],[title*="help" i]{color:#B4633A!important;cursor:pointer!important}';
         (document.head || document.documentElement).appendChild(st);
+        wirePayHelp();
+        showStoreOrderNo();
+    }
+
+    function shopOrderNo() {
+        try {
+            var q = new URLSearchParams(window.location.search);
+            return q.get('order_id') || q.get('order_no') || q.get('out_trade_no') || '';
+        } catch (e) { return ''; }
+    }
+
+    function showStoreOrderNo() {
+        var no = shopOrderNo();
+        if (!no || document.getElementById('ox-store-order')) return;
+        var host = document.querySelector('.card-header, .card, body');
+        if (!host) return;
+        var el = document.createElement('div');
+        el.id = 'ox-store-order';
+        el.style.cssText = 'margin:8px 0 12px;font-size:13px;color:#3A352C';
+        var label = TARGET === 'en' ? 'Store order No: ' : '商城订单号：';
+        el.textContent = label + no.replace(/^DJP/i, 'DJ');
+        host.appendChild(el);
+    }
+
+    function wirePayHelp() {
+        var nodes = document.querySelectorAll('.help-btn, .icon-help, [aria-label*="help" i], [title*="help" i], .fa-question, .bi-question');
+        Array.prototype.forEach.call(nodes, function(el){
+            if (el.dataset.oxHelp) return;
+            el.dataset.oxHelp = '1';
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', function(ev){
+                ev.preventDefault();
+                window.open('https://t.me/SIMCard_Niko', '_blank', 'noopener');
+            });
+        });
+        if (!document.getElementById('ox-pay-help')) {
+            var a = document.createElement('a');
+            a.id = 'ox-pay-help';
+            a.href = 'https://t.me/SIMCard_Niko';
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = TARGET === 'en' ? 'Help' : '客服帮助';
+            a.style.cssText = 'position:fixed;top:14px;right:14px;z-index:100000;background:#B4633A;color:#FFFDF8;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700';
+            document.body.appendChild(a);
+        }
     }
 
     /* ------------------------------------------------- 启动 */

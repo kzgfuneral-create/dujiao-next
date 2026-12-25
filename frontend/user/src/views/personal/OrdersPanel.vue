@@ -124,7 +124,7 @@
               <Button as-child variant="outline" size="sm">
                 <router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</router-link>
               </Button>
-              <Button v-if="order.status === 'pending_payment'" as-child size="sm">
+              <Button v-if="order.status === 'pending_payment' && !isOrderExpired(order)" as-child size="sm">
                 <router-link :to="withStoreLocaleQuery(`/pay?order_no=${order.order_no}`, appStore.locale)">{{ t('orders.payNow') }}</router-link>
               </Button>
             </div>
@@ -260,6 +260,7 @@ import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import PanelHeading from '../../components/shared/PanelHeading.vue'
 import StatCard from '../../components/shared/StatCard.vue'
+import { formatSiteDateTime } from '../../utils/siteDateTime'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -336,7 +337,14 @@ const loadOrders = async (page = 1) => {
   } finally {
     orderLoading.value = false
   }
-  loadOrderStats()
+  await loadOrderStats()
+}
+
+const isOrderExpired = (order: { expires_at?: string; status?: string }) => {
+  if (!order?.expires_at) return false
+  const expires = new Date(order.expires_at).getTime()
+  if (Number.isNaN(expires)) return false
+  return expires <= Date.now()
 }
 
 // 按状态聚合的全量统计（不受分页与状态筛选影响，仅复用关键词筛选）
@@ -486,12 +494,7 @@ const hasDiscount = (order: any) => {
   return hasDiscountAmount(order.discount_amount) || hasDiscountAmount(order.promotion_discount_amount)
 }
 
-const formatDate = (raw?: string) => {
-  if (!raw) return ''
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleString()
-}
+const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
 onMounted(() => {
   debouncedLoadOrders(1)

@@ -113,6 +113,7 @@ import { useUserProfileStore } from '../../stores/userProfile'
 import { useUserAuthStore } from '../../stores/userAuth'
 import { buildTelegramMiniAppEntryLink, isTelegramUrlEnvironment, openTelegramCompatibleLink } from '../../utils/telegramMiniApp'
 import { canUnbindExternalIdentity } from '../../utils/externalIdentity'
+import { formatSiteDateTime } from '../../utils/siteDateTime'
 import { detectGoogleIdentityUXMode } from '../../utils/googleIdentity'
 import {
   createGoogleRedirectIntent,
@@ -607,12 +608,7 @@ const handleUnbindGoogle = async () => {
   await finishExternalIdentityMutation(t('personalCenter.security.googleUnbindSuccess'))
 }
 
-const formatDate = (raw?: string | null) => {
-  if (!raw) return ''
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleString()
-}
+const formatDate = (raw?: string | null) => formatSiteDateTime(raw, appStore.locale)
 
 onMounted(async () => {
   await Promise.all([

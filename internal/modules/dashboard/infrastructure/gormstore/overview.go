@@ -63,6 +63,14 @@ func (r *Store) GetOverview(startAt, endAt time.Time) (dashboard.OverviewRow, er
 	result.OrdersTotal = orderAgg.OrdersTotal
 	result.PaidOrders = orderAgg.PaidOrders
 	result.CompletedOrders = orderAgg.CompletedOrders
+	// 已完成还要计入「统计窗口内刚交付、但下单时间更早」的订单，避免列表里已有已交付、漏斗却是 0。
+	completedWhere, completedArgs := timeRangeQuery(r.db, "updated_at", startAt, endAt)
+	var completedByUpdate int64
+	if err := r.db.Model(&orderdomain.Order{}).
+		Where("deleted_at IS NULL AND parent_id IS NULL AND status IN ? AND "+completedWhere, append([]interface{}{completedStatuses}, completedArgs...)...).
+		Count(&completedByUpdate).Error; err == nil && completedByUpdate > result.CompletedOrders {
+		result.CompletedOrders = completedByUpdate
+	}
 	result.PendingPaymentOrders = orderAgg.PendingPaymentOrders
 	result.ProcessingOrders = orderAgg.ProcessingOrders
 	result.GMVPaid = orderAgg.GMVPaid

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { memberLevelAPI, userOrderAPI, userProfileAPI } from '../api'
 import type {
     ChangeEmailPayload,
@@ -185,6 +185,25 @@ export const useUserProfileStore = defineStore('user-profile', () => {
     const clearSecurityError = () => {
         securityError.value = ''
     }
+
+    const resetAfterLogout = () => {
+        profile.value = null
+        recentOrders.value = []
+        ordersTotal.value = 0
+        recentLoginLogs.value = []
+        telegramBinding.value = null
+        googleBinding.value = null
+        memberLevels.value = []
+        profileError.value = ''
+        securityError.value = ''
+    }
+
+    watch(
+        () => userAuthStore.isAuthenticated,
+        (ok) => {
+            if (!ok) resetAfterLogout()
+        },
+    )
 
     const loadProfile = async () => {
         loadingProfile.value = true
@@ -450,6 +469,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
         displayName,
         clearProfileError,
         clearSecurityError,
+        resetAfterLogout,
         loadProfile,
         saveProfile,
         sendChangeEmailCode,

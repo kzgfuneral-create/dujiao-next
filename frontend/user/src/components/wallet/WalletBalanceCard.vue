@@ -15,7 +15,7 @@
       <StatCard :label="t('personalCenter.wallet.transactionsLabel')" :value="totalTransactions" :icon="ReceiptText" tone="info" mono />
       <StatCard
         :label="t('personalCenter.wallet.currentPageLabel')"
-        :value="t('orders.pageInfo', { page: currentPage, total: totalPages })"
+        :value="t('orders.pageInfo', { page: currentPage, total: Math.max(1, Number(totalPages) || 0) })"
         :icon="Layers"
         tone="neutral"
       />

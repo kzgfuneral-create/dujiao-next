@@ -17,7 +17,7 @@
     },
     'ctexcel-uk-europe': {
       pills: [
-        ['免实名','免實名','No KYC'],
+        ['可充值续费','可儲值續費','Top-up & Renew'],
         ['可充值续费','可儲值續費','Top-up & Renew'],
         ['可买流量包','可買流量包','Data Packs'],
         ['30天有效期','30天有效期','30-Day Validity'],
@@ -78,13 +78,13 @@
       h.innerHTML = T("全球流量卡<br>一站购齐","全球流量卡<br>一站購齊","Global Data SIMs<br>One Store for All");
       var p = h.nextElementSibling;
       if (p && p.tagName === "P"){
-        p.textContent = T("香港 · 英国 · 欧洲 · 更多地区持续上架｜免实名 · 可续费 · 支持 USDT","香港 · 英國 · 歐洲 ·更多地區持續上架｜免實名 · 可續費 · 支援 USDT","Hong Kong · UK · Europe · More regions being added soon | No KYC · Top-up · USDT accepted");
+        p.textContent = T("香港 · 英国及欧洲 · 美国｜可续费 · 支持 USDT","香港 · 英國及歐洲 · 美國｜可續費 · 支援 USDT","Hong Kong · UK & Europe · United States | Top-up · USDT accepted");
         p.style.maxWidth = "520px";
         p.style.fontSize = "15px";
         p.style.color = "#3A352C";
       }
       var a = q("#ox-hero a[href='/products']");
-      if (a){ a.textContent = T("立即选购","立即選購","Shop Now"); a.href = "#ox-cats"; a.style.padding = "15px 26px"; a.style.fontSize = "15px"; }
+      if (a){ a.textContent = T("立即选购","立即選購","Shop Now"); a.href = "#ox-cats"; a.style.padding = "15px 26px"; a.style.fontSize = "15px"; a.style.background = "#B4633A"; a.style.color = "#FFFDF8"; }
       // 去掉与主按钮平级的次按钮（查看全部流量卡），只保留一个主 CTA
       var btns = q("#ox-hero a[href='#ox-cats']");
       if (btns && btns.parentNode){
@@ -173,10 +173,86 @@
     syncBuybar();
   }
 
+  function rewriteCopy(){
+    var path = location.pathname;
+    var l = oxL();
+    var tw = l.indexOf("tw")>=0 || l.indexOf("hk")>=0 || l.indexOf("hant")>=0;
+    var en = l.indexOf("zh")<0;
+    Array.prototype.slice.call(document.querySelectorAll("#ox-hero span, #ox-hero p, main p, main li, footer a")).forEach(function(el){
+      var t = el.textContent || "";
+      if (/免实名|免實名|No KYC|插卡即用|Plug & Play/.test(t)) {
+        el.textContent = t
+          .replace(/｜?免实名 · /g, "｜")
+          .replace(/｜?免實名 · /g, "｜")
+          .replace(/ \| No KYC · /g, " | ")
+          .replace(/插卡即用/g, "收货后按说明启用")
+          .replace(/Plug & Play/g, "Activate after delivery");
+      }
+      if (el.matches && el.matches("footer a") && /17track/.test(el.getAttribute("href")||"")) {
+        el.textContent = en ? "Tracking" : (tw ? "物流查詢" : "物流查询");
+      }
+    });
+    if (path === "/about") {
+      Array.prototype.slice.call(document.querySelectorAll("main p, main span, main li")).forEach(function(el){
+        var t = el.textContent || "";
+        if (!t) return;
+        var n = t
+          .replace(/香港、日本、韩国、泰国、美国与欧洲/g, "香港、英国及欧洲、美国")
+          .replace(/香港、日本、韓國、泰國、美國與歐洲/g, "香港、英國及歐洲、美國")
+          .replace(/Hong Kong, Japan, Korea, Thailand, the United States and Europe/g, "Hong Kong, the UK & Europe, and the United States")
+          .replace(/覆盖香港、日本、韩国、泰国、美国与欧洲/g, "覆盖香港、英国及欧洲、美国")
+          .replace(/覆蓋香港、日本、韓國、泰國、美國與歐洲/g, "覆蓋香港、英國及歐洲、美國")
+          .replace(/免实名注册、插卡即用/g, "支持游客下单")
+          .replace(/免實名註冊、插卡即用/g, "支援訪客下單")
+          .replace(/no real-name registration, plug and use/g, "guest checkout available")
+          .replace(/免实名注册，插卡即用，无需提供身份信息/g, "支持游客直接下单，无需先注册账号")
+          .replace(/面向 Web3 与 AI 用户的全球流量卡 —— 免实名、可充值续费、支持 USDT 支付/g, "面向 Web3 与 AI 用户的流量卡 —— 香港、英国及欧洲、美国，可充值续费，支持 USDT 支付");
+        if (n !== t) el.textContent = n;
+      });
+    }
+    if (path === "/products/tmobile-us-sim") {
+      Array.prototype.slice.call(document.querySelectorAll("main li, main p")).forEach(function(el){
+        var t = el.textContent || "";
+        var n = t
+          .replace(/同一商品下单时备注即可/g, "请在结算页选择实体卡或 eSIM")
+          .replace(/同一商品下單時備註即可/g, "請在結算頁選擇實體卡或 eSIM")
+          .replace(/note your choice when ordering/g, "choose Physical SIM or eSIM at checkout")
+          .replace(/（续费约 3 美元\/月）/g, "")
+          .replace(/（续费约 5 美元\/月）/g, "")
+          .replace(/（续费约 8 美元\/月）/g, "")
+          .replace(/（續費約 3 美元\/月）/g, "")
+          .replace(/（續費約 5 美元\/月）/g, "")
+          .replace(/（續費約 8 美元\/月）/g, "")
+          .replace(/ \(renewal about \$3\/month\)/g, "")
+          .replace(/ \(renewal about \$5\/month\)/g, "")
+          .replace(/ \(renewal about \$8\/month\)/g, "");
+        if (n !== t) el.textContent = n;
+      });
+    }
+    if (path === "/products/cmhk-ai-sim" && tw) {
+      var box = document.querySelector("main .prose, main .prose-a\\:text-primary");
+      if (box && box.dataset.oxTw !== "1" && (box.textContent || "").indexOf("适合谁") < 0 && (box.textContent || "").indexOf("適合誰") < 0) {
+        box.dataset.oxTw = "1";
+        var extra = document.createElement("div");
+        extra.innerHTML = "<ul><li>可儲值續費，長期使用不換號</li><li>可隨時加購流量包</li></ul><h3>適合誰</h3><p>需要香港原生號碼註冊海外社媒、使用 Google Gemini 等 AI 服務，或需要一張穩定長期保號的香港實體卡的用戶。</p><h3>使用與注意事項</h3><ul><li>收到後插入手機，打開「數據漫遊」即可使用</li><li>如不需要香港本地服務，可暫不實名</li><li>如無法上網，請檢查數據漫遊開關</li><li>20GB 總量，有效期 365 天，用完即止，不自動續費</li><li>非品質問題、已發貨或已啟用的卡不支援退換</li><li>僅限合法用途，禁止用於詐騙、騷擾、批量註冊等行為</li></ul>";
+        box.appendChild(extra);
+      }
+      Array.prototype.slice.call(document.querySelectorAll("main p")).forEach(function(el){
+        if ((el.textContent || "").indexOf("可充值續費") >= 0) el.textContent = el.textContent.replace(/可充值續費/g, "可儲值續費");
+      });
+    }
+    Array.prototype.slice.call(document.querySelectorAll("img")).forEach(function(img){
+      var src = img.getAttribute("src") || "";
+      if (src.indexOf("2a3f36ab-f670-4e16-ad01-f61fda99aed4") >= 0) img.src = "/uploads/wl/products/cmhk-ai-sim.jpg";
+      if (src.indexOf("f0b3cf2e-fe44-4d1b-a066-187936ce593c") >= 0) img.src = "/uploads/wl/products/ctexcel-uk-europe.jpg";
+    });
+  }
+
   function run(){
     tagPage();
-    if(!isProduct()){ cleanupProduct(); heroText(); return; }
-    heroText(); productPage();
+    rewriteCopy();
+    if(!isProduct()){ cleanupProduct(); heroText(); rewriteCopy(); return; }
+    heroText(); productPage(); rewriteCopy();
   }
   // 路由变化兜底：Vue Router 的 pushState 不会触发 popstate，也不会派发 ox:route，
   // 之前只能靠 run() 的几个定时器，导致「立即购买」跳到结算页后，
@@ -212,6 +288,7 @@
   } catch(e){}
 
   run(); setTimeout(run,700); setTimeout(run,1800); setTimeout(run,3500);
+  new MutationObserver(function(){ rewriteCopy(); }).observe(document.body,{childList:true,subtree:true});
   window.addEventListener("popstate", function(){ onRouteChange(); });
   var __oxNavT=null;
   window.addEventListener("ox:route", function(){ clearTimeout(__oxNavT); __oxNavT=setTimeout(onRouteChange, 60); });

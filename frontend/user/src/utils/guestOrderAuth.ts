@@ -54,8 +54,8 @@ const removeStorage = (storageName: GuestOrderAuthStorage, key: string) => {
   }
 }
 
-// loadGuestOrderAuth 优先读取当前标签页的 sessionStorage，并执行一次旧版
-// localStorage -> sessionStorage 迁移。迁移后立即删除长期存储中的游客凭据。
+// loadGuestOrderAuth 优先读取当前标签页的 sessionStorage，没有时再读
+// localStorage。游客再次打开 /pay?guest=1&order_no=DJ… 时，同一浏览器应能继续支付。
 export const loadGuestOrderAuth = (): GuestOrderAuth => {
   if (typeof window === 'undefined') {
     return cloneGuestOrderAuth(EMPTY_GUEST_ORDER_AUTH)
@@ -65,19 +65,16 @@ export const loadGuestOrderAuth = (): GuestOrderAuth => {
   }
 
   const sessionRaw = readStorage('sessionStorage', GUEST_ORDER_AUTH_KEY)
-  const legacyRaw = readStorage('localStorage', GUEST_ORDER_AUTH_KEY)
+  const localRaw = readStorage('localStorage', GUEST_ORDER_AUTH_KEY)
   const sessionAuth = parseGuestOrderAuth(sessionRaw)
-  const legacyAuth = parseGuestOrderAuth(legacyRaw)
-  const parsed = sessionAuth || legacyAuth
+  const localAuth = parseGuestOrderAuth(localRaw)
+  const parsed = sessionAuth || localAuth
 
   if (parsed) {
     volatileGuestOrderAuth = cloneGuestOrderAuth(parsed)
   }
-  if (!sessionAuth && legacyAuth) {
-    writeStorage('sessionStorage', GUEST_ORDER_AUTH_KEY, JSON.stringify(legacyAuth))
-  }
-  if (legacyRaw !== null) {
-    removeStorage('localStorage', GUEST_ORDER_AUTH_KEY)
+  if (!sessionAuth && localAuth) {
+    writeStorage('sessionStorage', GUEST_ORDER_AUTH_KEY, JSON.stringify(localAuth))
   }
   return cloneGuestOrderAuth(volatileGuestOrderAuth || EMPTY_GUEST_ORDER_AUTH)
 }
@@ -87,8 +84,7 @@ export const saveGuestOrderAuth = (auth: GuestOrderAuth) => {
   const normalized = normalizeGuestOrderAuth(auth)
   volatileGuestOrderAuth = cloneGuestOrderAuth(normalized)
   writeStorage('sessionStorage', GUEST_ORDER_AUTH_KEY, JSON.stringify(normalized))
-  // 不回退到 localStorage，避免把游客订单凭据重新变成长生命周期数据。
-  removeStorage('localStorage', GUEST_ORDER_AUTH_KEY)
+  writeStorage('localStorage', GUEST_ORDER_AUTH_KEY, JSON.stringify(normalized))
 }
 
 export const clearGuestOrderAuth = () => {

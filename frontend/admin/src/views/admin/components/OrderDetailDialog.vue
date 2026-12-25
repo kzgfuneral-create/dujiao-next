@@ -797,7 +797,7 @@ watch(
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="!(selectedOrder.children && selectedOrder.children.length)" class="rounded-xl border border-border bg-muted/20 p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
             <div v-if="selectedOrder.items && selectedOrder.items.length" class="space-y-3">
               <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground">
