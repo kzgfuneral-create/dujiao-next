@@ -27,7 +27,17 @@
         </nav>
 
         <div class="ml-auto flex items-center gap-2">
-          <!-- 商品中心、游客查单已在主导航提供文字入口，这里不再重复图标入口 -->
+          <!-- 游客查单入口：主导航文字入口只在中号以上可见，这里再给一个始终可见的图标入口，
+               保证游客在任意宽度下都能找到订单查询。 -->
+          <RouterLink
+            v-if="!userAuthStore.isAuthenticated"
+            class="grid h-10 w-10 flex-none place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+            to="/guest/orders"
+            :aria-label="t('navbar.guestOrders')"
+            :title="t('navbar.guestOrders')"
+          >
+            <ClipboardList class="h-[18px] w-[18px]" />
+          </RouterLink>
           <button class="grid h-10 w-10 flex-none place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary" type="button" :aria-label="t('resellerConsole.common.toggleTheme')" @click="toggleTheme">
             <Sun v-if="theme === 'dark'" class="h-[18px] w-[18px]" />
             <Moon v-else class="h-[18px] w-[18px]" />

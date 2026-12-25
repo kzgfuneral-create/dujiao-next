@@ -12,16 +12,15 @@
           v-if="hasSavedAuth"
           class="mb-4 flex flex-col justify-between gap-2 rounded-[12px] border bg-background px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center"
         >
-          <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
+          <span>{{ t('guestOrders.savedHint', { orderNo: savedAuth.orderNo || '-' }) }}</span>
           <Button type="button" variant="link" class="h-auto p-0 text-xs font-medium text-foreground" @click="clearSaved">
             {{ t('guestOrders.clearSaved') }}
           </Button>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Input v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" />
-          <Input v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
           <Input v-model="orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
+          <Input v-model="last4" type="text" inputmode="numeric" maxlength="4" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.last4Placeholder')" @keydown.enter="handleSearch" />
           <Button
             :disabled="loading"
             class="h-11 rounded-[11px] bg-primary px-6 font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
@@ -94,13 +93,6 @@
           </div>
         </article>
       </div>
-
-      <PaginationNav
-        :current-page="pagination.page"
-        :total-pages="pagination.total_page"
-        :loading="loading"
-        @change-page="changePage"
-      />
     </div>
   </div>
 </template>
@@ -115,15 +107,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import EmptyState from '../../components/EmptyState.vue'
-import PaginationNav from '../../components/PaginationNav.vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
 
 const { t } = useI18n()
 const appStore = useAppStore()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  savedAuth, last4, orderNo, loading, error, orders,
+  hasSavedAuth, clearSaved, handleSearch, emptyMessage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

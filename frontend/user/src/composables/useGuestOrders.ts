@@ -1,8 +1,7 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { guestOrderAPI } from '../api'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
-import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { formatSiteDateTime } from '../utils/siteDateTime'
@@ -15,32 +14,35 @@ export function useGuestOrders() {
   const { t } = useI18n()
   const appStore = useAppStore()
 
-  const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
+  // 查单凭据统一为「订单号 + 手机号后四位」。
+  const savedAuth = ref<{ email: string; order_password?: string; orderNo?: string; last4?: string }>({
+    email: '',
+    order_password: '',
+    orderNo: '',
+    last4: '',
+  })
   const email = ref('')
-  const orderPassword = ref('')
+  const last4 = ref('')
   const orderNo = ref('')
   const loading = ref(false)
   const error = ref('')
   const orders = ref<any[]>([])
-  const pagination = ref({
-    page: 1,
-    page_size: 20,
-    total: 0,
-    total_page: 1,
-  })
 
   const loadSavedAuth = () => {
     savedAuth.value = loadGuestOrderAuth()
     email.value = savedAuth.value.email
-    orderPassword.value = savedAuth.value.order_password
+    orderNo.value = savedAuth.value.orderNo || ''
+    last4.value = savedAuth.value.last4 || ''
   }
 
-  const hasSavedAuth = computed(() => Boolean(savedAuth.value.email || savedAuth.value.order_password))
+  const hasSavedAuth = computed(() => Boolean(savedAuth.value.orderNo))
 
   const persistAuth = () => {
     const payload = {
-      email: email.value,
-      order_password: orderPassword.value,
+      email: '',
+      order_password: '',
+      orderNo: orderNo.value.trim(),
+      last4: last4.value.trim(),
     }
     saveGuestOrderAuth(payload)
     savedAuth.value = payload
@@ -48,54 +50,45 @@ export function useGuestOrders() {
 
   const clearSaved = () => {
     clearGuestOrderAuth()
-    savedAuth.value = { email: '', order_password: '' }
+    savedAuth.value = { email: '', order_password: '', orderNo: '', last4: '' }
     email.value = ''
-    orderPassword.value = ''
+    last4.value = ''
     orderNo.value = ''
     orders.value = []
-    pagination.value = {
-      page: 1,
-      page_size: 20,
-      total: 0,
-      total_page: 1,
-    }
     error.value = ''
   }
 
   const handleSearch = async () => {
     error.value = ''
-    if (!email.value || !orderPassword.value) {
-      error.value = t('guestOrders.errors.missing')
+    if (!orderNo.value.trim()) {
+      error.value = t('guestOrders.errors.missingOrderNo')
+      return
+    }
+    if (!last4.value.trim()) {
+      error.value = t('guestOrders.errors.missingLast4')
       return
     }
     persistAuth()
-    await debouncedLoadOrders(1)
+    await loadOrder()
   }
 
-  const loadOrders = async (page: number) => {
+  // 订单号 + 手机号后四位查询：走独立查询服务，无需邮箱与订单密码。
+  const loadOrder = async () => {
     loading.value = true
     try {
-      const response = await guestOrderAPI.list({
-        email: email.value,
-        order_password: orderPassword.value,
-        order_no: orderNo.value || undefined,
-        page,
-        page_size: pagination.value.page_size,
-      })
-      orders.value = response.data.data || []
-      pagination.value = response.data.pagination || pagination.value
-      if (orderNo.value && orders.value.length === 0) {
+      const response = await guestOrderAPI.lookup(orderNo.value, last4.value)
+      const data = response.data.data
+      orders.value = data ? [data] : []
+      if (!data) {
         error.value = t('guestOrders.errors.notFound')
       }
     } catch (err: any) {
       orders.value = []
-      error.value = err.message || t('guestOrders.errors.searchFailed')
+      error.value = err?.message || t('guestOrders.errors.searchFailed')
     } finally {
       loading.value = false
     }
   }
-
-  const debouncedLoadOrders = debounceAsync(loadOrders, 300)
 
   const emptyMessage = computed(() => {
     if (orderNo.value) {
@@ -104,10 +97,6 @@ export function useGuestOrders() {
     return t('guestOrders.empty')
   })
 
-  const changePage = (page: number) => {
-    if (page < 1 || page > pagination.value.total_page) return
-    debouncedLoadOrders(page)
-  }
 
   const statusLabel = (status: string) => orderStatusLabel(t, status)
   const statusVariant = (status: string) => orderStatusVariant(status)
@@ -152,29 +141,20 @@ export function useGuestOrders() {
 
   onMounted(() => {
     loadSavedAuth()
-    if (hasSavedAuth.value) {
-      debouncedLoadOrders(1)
-    }
-  })
-
-  onUnmounted(() => {
-    debouncedLoadOrders.cancel()
   })
 
   return {
     savedAuth,
     email,
-    orderPassword,
+    last4,
     orderNo,
     loading,
     error,
     orders,
-    pagination,
     hasSavedAuth,
     clearSaved,
     handleSearch,
     emptyMessage,
-    changePage,
     statusLabel,
     statusVariant,
     statusPillClass,

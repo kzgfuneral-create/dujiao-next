@@ -17,8 +17,8 @@
         <h2 class="text-lg font-bold">{{ t('guestOrderDetail.authTitle') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('guestOrderDetail.authHint') }}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input v-model="auth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleAuthSubmit" />
-          <Input v-model="auth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleAuthSubmit" />
+          <Input v-model="auth.orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleAuthSubmit" />
+          <Input v-model="auth.last4" type="text" inputmode="numeric" maxlength="4" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.last4Placeholder')" @keydown.enter="handleAuthSubmit" />
         </div>
         <Alert v-if="authError" variant="destructive" class="mt-4">
           <AlertDescription>{{ authError }}</AlertDescription>

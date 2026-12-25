@@ -422,6 +422,125 @@ func (s *OrderService) GetAnyOrderByGuestOrderNoForTenant(tenant resellercontrac
 	return order, nil
 }
 
+// LookupGuestOrderByOrderNoAndPhone 按「订单号 + 手机号后四位」查询游客订单。
+//
+// 查单不再依赖下单邮箱与订单密码：先按订单号定位订单，再校验订单项人工交付表单里
+// 填写的手机号后四位是否与请求一致。手机号可能带国际区号（如 +8613800000000），
+// 因此比较前会统一去掉非数字前缀，只取末四位。
+func (s *OrderService) LookupGuestOrderByOrderNoAndPhone(tenant resellercontract.TenantContext, orderNo, last4 string) (*orderdomain.Order, error) {
+	orderNo = strings.TrimSpace(orderNo)
+	last4 = strings.TrimSpace(last4)
+	if orderNo == "" {
+		return nil, ErrGuestOrderNotFound
+	}
+	if !isValidPhoneSuffix(last4) {
+		return nil, ErrGuestOrderNotFound
+	}
+	order, err := s.orderStore.GetAnyByOrderNoForGuestLookupScoped(orderNo, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	if !orderMatchesPhoneSuffix(order, last4) {
+		return nil, ErrGuestOrderNotFound
+	}
+	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	if err := s.ensureOrderRefundStatusSynced(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
+// isValidPhoneSuffix 判断入参是否为合法的手机号后四位（纯数字且恰好 4 位）。
+func isValidPhoneSuffix(last4 string) bool {
+	if len([]rune(last4)) != 4 {
+		return false
+	}
+	for _, r := range last4 {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// guestPhoneFieldKeys 人工交付表单中可能承载手机号的字段键。
+var guestPhoneFieldKeys = []string{
+	"receiver_phone",
+	"contact_phone",
+	"phone",
+	"mobile",
+	"telephone",
+	"tel",
+}
+
+// orderMatchesPhoneSuffix 判断订单项人工交付表单里的手机号是否匹配请求的后四位。
+//
+// 手机号实际存放在 order_items.manual_form_submission_json 中（JSON 对象），
+// 订单表本身没有手机号字段。父订单的字段在子订单上，因此父/子订单项都要检查。
+func orderMatchesPhoneSuffix(order *orderdomain.Order, last4 string) bool {
+	if order == nil {
+		return false
+	}
+	for _, item := range order.Items {
+		if manualFormHasPhoneSuffix(item.ManualFormSubmissionJSON, last4) {
+			return true
+		}
+	}
+	for _, child := range order.Children {
+		for _, item := range child.Items {
+			if manualFormHasPhoneSuffix(item.ManualFormSubmissionJSON, last4) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// manualFormHasPhoneSuffix 判断人工交付表单提交值里是否有手机号匹配给定的后四位。
+func manualFormHasPhoneSuffix(submission jsonmap.JSON, last4 string) bool {
+	if len(submission) == 0 {
+		return false
+	}
+	for _, key := range guestPhoneFieldKeys {
+		raw, ok := submission[key]
+		if !ok {
+			continue
+		}
+		value, ok := raw.(string)
+		if !ok {
+			continue
+		}
+		if phoneDigitsSuffixMatches(value, last4) {
+			return true
+		}
+	}
+	return false
+}
+
+// phoneDigitsSuffixMatches 取手机号中的数字部分，判断末四位是否与后四位参数一致。
+//
+// 手机号至少要有 4 位数字才算有效，否则形如 "111" 的短值会被误判为匹配。
+func phoneDigitsSuffixMatches(phone, last4 string) bool {
+	digits := make([]rune, 0, len(phone))
+	for _, r := range phone {
+		if r >= '0' && r <= '9' {
+			digits = append(digits, r)
+		}
+	}
+	suffixLen := len([]rune(last4))
+	if suffixLen != 4 || len(digits) < suffixLen {
+		return false
+	}
+	tail := string(digits[len(digits)-suffixLen:])
+	return tail == last4
+}
+
 // ListOrdersByUser 获取订单列表
 func (s *OrderService) ListOrdersByUser(filter ordercontract.ListFilter) ([]orderdomain.Order, int64, error) {
 	if filter.UserID == 0 {

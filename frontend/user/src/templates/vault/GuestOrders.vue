@@ -9,13 +9,12 @@
     <!-- 查询表单 -->
     <div class="mb-5 rounded-xl border bg-card p-[22px]">
       <div v-if="hasSavedAuth" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
-        <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
+        <span>{{ t('guestOrders.savedHint', { orderNo: savedAuth.orderNo || '-' }) }}</span>
         <button type="button" class="text-[12.5px] text-muted-foreground transition-colors hover:text-primary" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
       </div>
-      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
-        <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
-        <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
+      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+        <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
+        <Input v-model="last4" type="text" inputmode="numeric" maxlength="4" class="h-11" :placeholder="t('guestOrders.last4Placeholder')" @keydown.enter="handleSearch" />
         <Button type="button" class="h-11 rounded-full" :disabled="loading" @click="handleSearch">
           <Search /> {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
         </Button>
@@ -57,11 +56,6 @@
         </div>
       </div>
 
-      <div v-if="pagination.total_page > 1" class="mt-2 flex items-center justify-center gap-3.5">
-        <Button type="button" variant="outline" size="icon" class="rounded-full" :disabled="loading || pagination.page <= 1" @click="changePage(pagination.page - 1)"><ChevronLeft /></Button>
-        <span class="text-sm font-bold">{{ pagination.page }} / {{ pagination.total_page }}</span>
-        <Button type="button" variant="outline" size="icon" class="rounded-full" :disabled="loading || pagination.page >= pagination.total_page" @click="changePage(pagination.page + 1)"><ChevronRight /></Button>
-      </div>
     </div>
   </div>
 </template>
@@ -70,7 +64,7 @@
 import { useI18n } from 'vue-i18n'
 import { withStoreLocaleQuery } from '../../utils/paymentCheckoutLang'
 import { useAppStore } from '../../stores/app'
-import { ChevronLeft, ChevronRight, ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
+import { ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -80,8 +74,8 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  savedAuth, last4, orderNo, loading, error, orders,
+  hasSavedAuth, clearSaved, handleSearch, emptyMessage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

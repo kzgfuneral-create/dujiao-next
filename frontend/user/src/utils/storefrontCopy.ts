@@ -67,6 +67,13 @@ export function sanitizeStorefrontCopy(text: string): string {
   return applyReplacements(applyReplacements(text, STALE_REGION_REPLACEMENTS), STALE_CLAIM_REPLACEMENTS)
 }
 
+/**
+ * rewriteProductCopy 用于改写「以纯文本方式渲染」的文案（例如商品描述）。
+ *
+ * 这里绝对不能追加 HTML 片段：描述在模板里是 `{{ ... }}` 文本插值，
+ * 追加的 `<ul><li>` 会被 Vue 转义成字面量，页面上就出现「把 HTML 标签
+ * 当文字显示」的问题。需要补 HTML 块的地方见 rewriteProductContent。
+ */
 export function rewriteProductCopy(slug: string, locale: string, text: string): string {
   if (!text) return ''
   let next = sanitizeStorefrontCopy(text)
@@ -75,6 +82,20 @@ export function rewriteProductCopy(slug: string, locale: string, text: string): 
   }
   if (slug === 'cmhk-ai-sim' && (locale === 'zh-TW' || locale.startsWith('zh-TW'))) {
     next = next.replace(/可充值續費/g, '可儲值續費')
+  }
+  return next
+}
+
+/**
+ * rewriteProductContent 用于改写「以 HTML 方式渲染」的详情正文（v-html）。
+ *
+ * 与 rewriteProductCopy 分开，是为了让 HK_TW_EXTRA 这类 HTML 补全块
+ * 只进入 content，不会混进按纯文本渲染的 description。
+ */
+export function rewriteProductContent(slug: string, locale: string, text: string): string {
+  if (!text) return ''
+  let next = rewriteProductCopy(slug, locale, text)
+  if (slug === 'cmhk-ai-sim' && (locale === 'zh-TW' || locale.startsWith('zh-TW'))) {
     if (!next.includes('適合誰') && !next.includes('适合谁')) {
       next += HK_TW_EXTRA
     }
@@ -115,6 +136,6 @@ export function applyStorefrontProductCopy<T extends Record<string, any> | null>
   return {
     ...product,
     description: rewriteLocalizedMap(product.description, (locale, text) => rewriteProductCopy(slug, locale, text)),
-    content: rewriteLocalizedMap(product.content, (locale, text) => rewriteProductCopy(slug, locale, text)),
+    content: rewriteLocalizedMap(product.content, (locale, text) => rewriteProductContent(slug, locale, text)),
   }
 }

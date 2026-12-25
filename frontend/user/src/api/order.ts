@@ -53,8 +53,25 @@ export const userOrderAPI = {
     downloadFulfillment: (orderNo: string) => userApi.get(`/orders/${encodeURIComponent(orderNo)}/fulfillment/download`, { blob: true }),
 }
 
+export interface GuestLookupResult {
+    order_no: string
+    status: string
+    total_amount: number
+    currency: string
+    created_at?: string
+    paid_at?: string
+    items?: Array<{ title: string; quantity: number; total_price: number }>
+    fulfillments?: Array<{ payload?: any; delivered_at?: string; status?: string }>
+}
+
 export const guestOrderAPI = {
     preview: (data: any) => userApi.post('/guest/orders/preview', data),
+    // 订单号 + 手机号后四位查询：走独立查询服务 /api/v1/guest/lookup，无需邮箱与订单密码。
+    lookup: (orderNo: string, last4: string) =>
+        userApi.get('/guest/lookup', {
+            params: { order_no: orderNo.trim(), last4: last4.trim() },
+            silentBusinessError: true,
+        }),
     create: (data: any) => userApi.post('/guest/orders', data),
     createAndPay: (data: any) => userApi.post('/guest/orders/create-and-pay', data),
     list: (params: GuestAuthInput) => {

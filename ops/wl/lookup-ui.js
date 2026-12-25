@@ -77,10 +77,29 @@
   }
   function cleanupOld(){
     if (location.pathname !== "/guest/orders") return;
-    var email = document.querySelector('main input[type="email"]');
-    if (email){
-      var form = email.closest("div.rounded-xl") || email.closest("div[class*='rounded-xl']");
+    // 隐藏旧版查单表单。之前靠 main input[type="email"] 定位，但游客订单密码与邮箱
+    // 输入框已移除，email 选择器不再命中，导致旧表单与注入的 ox-lookup 同时显示。
+    // 改为按「订单号 + 手机号后四位」输入框定位，兼容两代表单结构。
+    // 注意：不能用 placeholder*=匹配，注入框的 placeholder 是「订单号，如 DJ2026...」，
+    // 会被通配符先命中。这里要求 placeholder 精确等于「订单号」，且排除注入框自身。
+    var legacy = null;
+    var phs = ["订单号", "訂單號", "Order number"];
+    var cands = document.querySelectorAll("main input");
+    for (var ci = 0; ci < cands.length; ci++){
+      var c = cands[ci];
+      if (c.id === "ox-on") continue;
+      if (phs.indexOf((c.placeholder || "").trim()) >= 0){ legacy = c; break; }
+    }
+    if (legacy){
+      // 旧表单容器：vault 模板是 div.rounded-xl，classic 模板是 div.theme-float.rounded-[22px]。
+      var form = legacy.closest('div.rounded-xl') || legacy.closest('div[class*="rounded-["]') || legacy.closest('div[class*="theme-float"]');
       if (form) form.style.display = "none";
+      // 兜底：容器类名变化时，直接隐藏输入框所在的 grid 行，避免出现重复查单框。
+      else {
+        var grid = legacy.closest('div.grid');
+        if (grid) grid.style.display = "none";
+        else legacy.style.display = "none";
+      }
     }
     Array.prototype.slice.call(document.querySelectorAll("main div.border-dashed")).forEach(function(d){
       var t = (d.textContent || "");
@@ -100,7 +119,7 @@
   sync(); setTimeout(sync, 600); setTimeout(sync, 1600); setTimeout(sync, 3200);
   window.addEventListener("popstate", function(){ setTimeout(sync, 80); });
   new MutationObserver(function(){ if (location.pathname !== "/guest/orders"){ cleanupLookup(); } else if (!document.getElementById("ox-lookup")){ setTimeout(sync, 50); } }).observe(document.body,{childList:true,subtree:true});
-})();  new MutationObserver(function(){ if (location.pathname !== "/guest/orders"){ cleanupLookup(); } else if (!document.getElementById("ox-lookup")){ setTimeout(sync, 50); } }).observe(document.body,{childList:true,subtree:true});
+
 
   // 语言切换：查单区状态文案等注入内容需按新语言重建
   window.addEventListener("ox:locale", function(){

@@ -407,6 +407,23 @@ func (r *Store) GetAnyByOrderNoAndGuestScoped(orderNo, email, password string, s
 	return &order, nil
 }
 
+// GetAnyByOrderNoForGuestLookupScoped 按订单号查找游客订单（不限父/子），不校验邮箱与订单密码。
+//
+// 用于「订单号 + 手机号后四位」查单：先按订单号定位订单，再由应用层校验手机号后四位。
+// 仅供查单接口使用，返回值不应直接暴露给调用方。
+func (r *Store) GetAnyByOrderNoForGuestLookupScoped(orderNo string, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = applyTenantScope(query.Where("order_no = ? AND user_id = 0", orderNo), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
 // ListChildren 获取子订单列表
 func (r *Store) ListChildren(parentID uint) ([]orderdomain.Order, error) {
 	var orders []orderdomain.Order

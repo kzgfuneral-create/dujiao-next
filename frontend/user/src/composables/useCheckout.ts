@@ -47,13 +47,11 @@ const CHECKOUT_DRAFT_STORAGE_KEY = 'checkout_draft'
 
 interface CheckoutDraft {
   guestEmail: string
-  guestPassword: string
   manualFormData: Record<string, Record<string, any>>
 }
 
 const emptyCheckoutDraft = (): CheckoutDraft => ({
   guestEmail: '',
-  guestPassword: '',
   manualFormData: {},
 })
 
@@ -68,7 +66,6 @@ const loadCheckoutDraft = (): CheckoutDraft => {
     const row = parsed as any
     return {
       guestEmail: typeof row.guestEmail === 'string' ? row.guestEmail : '',
-      guestPassword: typeof row.guestPassword === 'string' ? row.guestPassword : '',
       manualFormData:
         row.manualFormData && typeof row.manualFormData === 'object'
           ? (row.manualFormData as Record<string, Record<string, any>>)
@@ -344,9 +341,6 @@ export function useCheckout() {
 
   const checkoutMode = ref<'guest' | 'member'>('guest')
   const guestEmail = ref(loadCheckoutDraft().guestEmail)
-  const guestPassword = ref(loadCheckoutDraft().guestPassword)
-  const GUEST_PASSWORD_MIN_LENGTH = 6
-  const guestPasswordValid = computed(() => guestPassword.value.trim().length >= GUEST_PASSWORD_MIN_LENGTH)
   const guestCaptchaPayload = ref<CaptchaPayload>({})
   const guestTurnstileToken = ref('')
   const guestImageCaptchaRef = ref<InstanceType<typeof ImageCaptcha> | null>(null)
@@ -680,7 +674,7 @@ export function useCheckout() {
     if (requiresOnlineChannel.value && selectedChannelAmountHint.value) return false
     if (userAuthStore.isAuthenticated) return true
     if (checkoutMode.value !== 'guest') return false
-    if (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value || !guestPasswordValid.value) return false
+    if (!guestEmail.value.trim() || !guestEmailValid.value) return false
     if (!guestCaptchaEnabled.value) return true
     if (captchaProvider.value === 'image') {
       return Boolean(guestCaptchaPayload.value.captcha_id && guestCaptchaPayload.value.captcha_code)
@@ -710,9 +704,8 @@ export function useCheckout() {
     if (requiresOnlineChannel.value && selectedChannelAmountHint.value) return selectedChannelAmountHint.value
     if (userAuthStore.isAuthenticated) return ''
     if (checkoutMode.value !== 'guest') return t('checkout.errors.loginOrGuest')
-    if (!guestEmail.value.trim() || !guestPassword.value.trim()) return t('checkout.errors.missingGuest')
+    if (!guestEmail.value.trim()) return t('checkout.errors.missingGuest')
     if (!guestEmailValid.value) return t('error.email_invalid')
-    if (!guestPasswordValid.value) return t('checkout.errors.guestPasswordTooShort')
     if (guestCaptchaEnabled.value) {
       if (captchaProvider.value === 'image' && (!guestCaptchaPayload.value.captcha_id || !guestCaptchaPayload.value.captcha_code)) {
         return t('auth.common.captchaRequired')
@@ -813,7 +806,7 @@ export function useCheckout() {
       couponRefreshing.value = false
       return
     }
-    if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value)) {
+    if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestEmailValid.value)) {
       preview.value = null
       orderPaymentChannels.value = []
       previewError.value = ''
@@ -850,7 +843,6 @@ export function useCheckout() {
         response = await guestOrderAPI.preview({
           ...payload,
           email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
         })
       }
 
@@ -923,12 +915,10 @@ export function useCheckout() {
         const response = await guestOrderAPI.createAndPay({
           ...payload,
           email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
           captcha_payload: getGuestCaptchaPayload(),
         })
         saveGuestOrderAuth({
           email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
         })
         responseData = response.data.data
       }
@@ -964,7 +954,7 @@ export function useCheckout() {
   }
 
   watch(
-    () => [cartItems.value, manualFormFingerprint.value, normalizedCouponCode.value, checkoutMode.value, guestEmail.value, guestPassword.value, userAuthStore.isAuthenticated],
+    () => [cartItems.value, manualFormFingerprint.value, normalizedCouponCode.value, checkoutMode.value, guestEmail.value, userAuthStore.isAuthenticated],
     () => {
       debouncedLoadPreview()
     },
@@ -973,11 +963,10 @@ export function useCheckout() {
 
   // 结算草稿落盘：切语言/刷新后恢复用户已填内容。
   watch(
-    () => [guestEmail.value, guestPassword.value, manualFormFingerprint.value],
+    () => [guestEmail.value, manualFormFingerprint.value],
     () => {
       saveCheckoutDraft({
         guestEmail: guestEmail.value,
-        guestPassword: guestPassword.value,
         manualFormData: manualFormData.value,
       })
     },
@@ -1247,7 +1236,6 @@ export function useCheckout() {
     // mode select / guest
     checkoutMode,
     guestEmail,
-    guestPassword,
     guestEmailValid,
     guestCaptchaEnabled,
     captchaProvider,

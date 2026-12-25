@@ -61,7 +61,7 @@
     if(hero && hero.parentNode) hero.parentNode.insertBefore(wrap, hero.nextSibling); else document.body.insertBefore(wrap, document.body.firstChild);
   }
   build(); setTimeout(build,900); setTimeout(build,2200); setTimeout(build,4000);
-})();  build(); setTimeout(build,900); setTimeout(build,2200); setTimeout(build,4000);
+
 
   // 语言切换：分类区标题等注入文案需按新语言重建
   window.addEventListener("ox:locale", function(){

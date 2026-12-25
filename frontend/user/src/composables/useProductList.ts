@@ -3,6 +3,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { productAPI, categoryAPI } from '../api'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
 import { readFacetsQuery } from '../utils/facets'
+import { filterStorefrontCategories } from '../utils/storefrontCategories'
 import { debounceAsync } from '../utils/debounce'
 import { resetListScrollSignal, resolveListScrollSignal } from '../utils/listScrollSignal'
 
@@ -36,8 +37,11 @@ export function useProductList(options: UseProductListOptions = {}) {
   const total = ref(0)
   const expandedParentIds = ref<number[]>([])
 
-  const categoryGroups = computed(() => buildCategoryGroups(categories.value))
-  const categoryMap = computed(() => createCategoryMap(categories.value))
+  // 桌面分类导航只展示在售地区（香港、英国及欧洲、美国），属于展示层过滤，
+  // 不改动商品、库存、订单或用户数据。
+  const visibleCategories = computed(() => filterStorefrontCategories(categories.value))
+  const categoryGroups = computed(() => buildCategoryGroups(visibleCategories.value))
+  const categoryMap = computed(() => createCategoryMap(visibleCategories.value))
 
   let initializing = true
   // 记录最近一次真正用于请求的页码/关键词，URL 监听据此判断是否需要重新加载。

@@ -58,8 +58,8 @@
           <div class="mt-0.5 font-mono text-[13px] font-semibold text-foreground">{{ orderNoResolved }}</div>
         </div>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input v-model="guestAuth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
-          <Input v-model="guestAuth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
+          <Input v-model="guestAuth.orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
+          <Input v-model="guestAuth.last4" type="text" inputmode="numeric" maxlength="4" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.last4Placeholder')" @keydown.enter="handleGuestAuthSubmit" />
         </div>
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
           <AlertDescription>{{ guestAuthError }}</AlertDescription>

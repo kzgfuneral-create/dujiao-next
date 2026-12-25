@@ -1,12 +1,19 @@
 export interface GuestOrderAuth {
   email: string
-  order_password: string
+  // 游客订单密码已下线：订单查询改为「订单号 + 手机号后四位」。
+  // 这里保留字段只为兼容旧存档的 localStorage/sessionStorage 内容。
+  order_password?: string
+  // 查单凭据：订单号与手机号后四位。
+  orderNo?: string
+  last4?: string
 }
 
 const GUEST_ORDER_AUTH_KEY = 'guest_order_auth'
 const EMPTY_GUEST_ORDER_AUTH: GuestOrderAuth = {
   email: '',
   order_password: '',
+  orderNo: '',
+  last4: '',
 }
 
 type GuestOrderAuthStorage = 'sessionStorage' | 'localStorage'
@@ -16,6 +23,16 @@ let volatileGuestOrderAuth: GuestOrderAuth | null = null
 const normalizeGuestOrderAuth = (auth: Partial<GuestOrderAuth>): GuestOrderAuth => ({
   email: typeof auth.email === 'string' ? auth.email : '',
   order_password: typeof auth.order_password === 'string' ? auth.order_password : '',
+  orderNo: typeof auth.orderNo === 'string' ? auth.orderNo : '',
+  last4: typeof auth.last4 === 'string' ? auth.last4 : '',
+})
+
+// 游客订单不再有用户设置的订单密码，历史存档里的旧密码一并丢弃。
+export const stripGuestOrderPassword = (auth: GuestOrderAuth): GuestOrderAuth => ({
+  email: auth.email,
+  order_password: '',
+  orderNo: auth.orderNo,
+  last4: auth.last4,
 })
 
 const cloneGuestOrderAuth = (auth: GuestOrderAuth): GuestOrderAuth => ({ ...auth })

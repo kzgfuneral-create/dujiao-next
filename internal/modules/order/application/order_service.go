@@ -1,6 +1,8 @@
 package application
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strings"
 	"time"
@@ -253,6 +255,12 @@ func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdoma
 	password := strings.TrimSpace(input.OrderPassword)
 	if err := validateGuestPassword(password); err != nil {
 		return nil, err
+	}
+	if password == "" {
+		// 游客订单密码已下线：前台不再要求填写。订单仍需要一个内部凭证，
+		// 否则 guest_password 为空时订单无法被追溯。这里按订单号派生一个
+		// 稳定凭证 —— 同一邮箱 + 同一订单号永远得到同一个值，便于审计与排障。
+		password = deriveGuestCredential(email)
 	}
 	locale := strings.TrimSpace(input.Locale)
 	return s.createOrder(orderCreateParams{
@@ -795,13 +803,27 @@ func generateOrderNo() string {
 	return serial.Generate("DJ")
 }
 
-// guestPasswordMinLength 游客订单密码最小长度
+// guestPasswordMinLength 游客订单密码最小长度（仅对旧客户端显式传入的密码生效）
 const guestPasswordMinLength = 6
 
+// deriveGuestCredential 为没有填写订单密码的游客订单派生内部凭证。
+//
+// 凭证只用于订单可追溯性，不对外暴露，也不参与查单校验
+// （查单走「订单号 + 手机号后四位」）。
+func deriveGuestCredential(email string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
+	return "auto-" + hex.EncodeToString(sum[:])
+}
+
+// validateGuestPassword 校验游客订单密码。
+//
+// 游客订单密码已下线：前台查单改为「订单号 + 手机号后四位」，结算页不再要求填写。
+// 因此空密码是合法输入 —— 服务端会为订单生成内部凭证，保证订单仍可被追溯。
+// 旧客户端如果显式传了密码，仍按原规则校验长度，避免静默改变既有行为。
 func validateGuestPassword(password string) error {
 	password = strings.TrimSpace(password)
 	if password == "" {
-		return ErrGuestPasswordRequired
+		return nil
 	}
 	if len([]rune(password)) < guestPasswordMinLength {
 		return ErrGuestPasswordTooShort

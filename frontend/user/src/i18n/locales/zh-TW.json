@@ -1238,12 +1238,11 @@
     "modeTitle": "購買方式",
     "guestPurchase": "遊客購買",
     "memberPurchase": "登入會員購買",
-    "guestEmailPlaceholder": "信箱（用於查詢訂單）",
-    "guestPasswordPlaceholder": "訂單密碼（至少 6 碼）",
+    "guestEmailPlaceholder": "信箱（用於接收訂單通知）",
     "guestInstructions": {
       "title": "填寫說明：",
-      "email": "信箱：請填寫一個可接收郵件的信箱，您在付款後我們可通過該信箱向您發送商品資訊並可通過該信箱聯絡您",
-      "password": "訂單密碼：請自行設置一個複雜密碼並妥善保管，該密碼用於您在購買之後，通過“遊客查單”菜單，查詢您所購買的商品"
+      "email": "信箱：用於接收訂單通知與完成付款",
+      "password": "查詢訂單：下單後可在“遊客查單”使用「訂單號 + 手機號後四位」查詢，無需設定訂單密碼"
     },
     "manualFormTitle": "交付資訊填寫",
     "manualFormTip": "人工交付資訊按商品收集：同一商品購買多個 SKU 時僅需填寫一次。",
@@ -1280,8 +1279,7 @@
     "submitting": "提交中...",
     "errors": {
       "emptyCart": "購物車為空",
-      "missingGuest": "請輸入信箱與訂單密碼",
-      "guestPasswordTooShort": "訂單密碼至少 6 位",
+      "missingGuest": "請輸入信箱",
       "loginOrGuest": "請先登入或使用遊客購買",
       "submitFailed": "提交失敗，請稍後重試",
       "manualFormInvalid": "請先完善交付資訊再提交",
@@ -1388,11 +1386,11 @@
     "redirecting": "支付完成，正在跳轉訂單詳情...",
     "orderExpired": "訂單已過期，請重新下單後支付",
     "orderCanceled": "訂單已取消，無法繼續支付",
-    "guestAuthTitle": "補錄遊客憑據",
-    "guestAuthHint": "請輸入下單時的信箱與訂單密碼",
+    "guestAuthTitle": "查詢並支付遊客訂單",
+    "guestAuthHint": "請輸入訂單號與下單時填寫的手機號後四位",
     "guestAuthSubmit": "保存並繼續",
-    "guestAuthRequired": "請填寫信箱與訂單密碼",
-    "guestAuthInvalid": "資訊不匹配，請重新輸入",
+    "guestAuthRequired": "請輸入訂單號與手機號後四位",
+    "guestAuthInvalid": "訂單不存在，或手機號後四位不匹配",
     "status": {
       "initiated": "已建立",
       "pending": "處理中",
@@ -1407,7 +1405,7 @@
     "storeOrderNoLabel": "商城訂單號",
     "paymentRefLabel": "支付單號",
     "paymentRefHint": "支付單號由支付管道產生（以 DJP 開頭），僅用於向支付管道或客服核對付款；查詢訂單請使用商城訂單號（以 DJ 開頭）。",
-    "guestAuthGuide": "請填寫下單時的信箱與訂單密碼後繼續支付。若剛才由系統代填了訂單密碼，可在同一瀏覽器重新打開本頁繼續支付；也可到「訂單查詢」用訂單號加手機號後四位查看訂單，無需密碼。",
+    "guestAuthGuide": "請輸入訂單號與手機號後四位後繼續支付。訂單號與手機號後四位即為查單憑據，無需訂單密碼。",
     "supportEntry": "聯絡客服",
     "supportEntryTitle": "支付遇到問題？聯絡客服協助處理",
     "supportUnavailable": "支付遇到問題？請先查看訂單狀態或聯絡站點客服。"
@@ -1792,13 +1790,10 @@
   },
   "guestOrders": {
     "title": "遊客訂單查詢",
-    "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
-    "emailPlaceholder": "信箱",
-    "passwordPlaceholder": "訂單密碼",
-    "orderNoPlaceholder": "訂單號（可選）",
-    "savedHint": "已保存信箱：{email}",
-    "clearSaved": "清除已保存資訊",
-    "tip": "請輸入下單時的信箱與訂單密碼",
+    "subtitle": "輸入訂單號與收貨手機號後四位查看訂單",
+    "orderNoPlaceholder": "訂單號",
+    "last4Placeholder": "手機號後四位",
+    "tip": "查詢訂單請輸入訂單號與下單時填寫的收貨手機號後四位",
     "search": "查詢訂單",
     "searching": "查詢中...",
     "empty": "暫無訂單紀錄",
@@ -1809,21 +1804,23 @@
     "nextPage": "下一頁",
     "pageInfo": "第 {page} / {total} 頁",
     "errors": {
-      "missing": "請輸入信箱與訂單密碼",
-      "notFound": "未找到匹配訂單，請檢查輸入資訊",
+      "missingOrderNo": "請輸入訂單號",
+      "missingLast4": "請輸入手機號後四位",
+      "notFound": "訂單不存在，或手機號後四位不匹配",
       "searchFailed": "查詢失敗，請檢查資訊"
-    }
+    },
+    "savedHint": "已保存訂單號 {orderNo}，輸入手機號後四位即可查看訂單"
   },
   "guestOrderDetail": {
     "title": "遊客訂單詳情",
     "subtitle": "查看訂單狀態與交付資訊",
     "backSearch": "返回查詢",
     "notFound": "訂單不存在或資訊不匹配",
-    "authTitle": "補錄訂單憑據",
-    "authHint": "請填寫下單時的信箱與訂單密碼",
-    "authRequired": "請填寫信箱與訂單密碼",
-    "authInvalid": "資訊不匹配，請重新輸入",
-    "authSubmit": "保存並查詢",
+    "authTitle": "查看遊客訂單",
+    "authHint": "請輸入訂單號與下單時填寫的手機號後四位",
+    "authRequired": "請輸入訂單號與手機號後四位",
+    "authInvalid": "訂單不存在，或手機號後四位不匹配",
+    "authSubmit": "查詢訂單",
     "authClear": "清除已保存資訊"
   },
   "productInfo": {

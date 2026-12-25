@@ -80,7 +80,7 @@
   run(); setTimeout(run, 800); setTimeout(run, 2000); setTimeout(run, 3500);
   window.addEventListener("popstate", function(){ setTimeout(run, 120); });
   new MutationObserver(function(){ if (isCheckout()) setTimeout(run, 150); }).observe(document.body,{childList:true,subtree:true});
-})();  new MutationObserver(function(){ if (isCheckout()) setTimeout(run, 150); }).observe(document.body,{childList:true,subtree:true});
+
 
   // 语言切换：收货信息提示等注入文案需按新语言重建
   window.addEventListener("ox:locale", function(){

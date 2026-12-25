@@ -95,8 +95,10 @@ type CreateOrderRequest struct {
 
 // CreateGuestOrderRequest 游客订单预览请求体。
 type CreateGuestOrderRequest struct {
-	Email               string                            `json:"email" binding:"required"`
-	OrderPassword       string                            `json:"order_password" binding:"required"`
+	Email string `json:"email" binding:"required"`
+	// OrderPassword 游客订单密码已下线：查单改为「订单号 + 手机号后四位」。
+	// 保留字段仅为兼容旧客户端；留空时由服务端生成内部凭证。
+	OrderPassword       string                            `json:"order_password"`
 	Items               []OrderItemRequest                `json:"items" binding:"required"`
 	CouponCode          string                            `json:"coupon_code"`
 	AffiliateCode       string                            `json:"affiliate_code"`

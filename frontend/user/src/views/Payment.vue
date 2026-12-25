@@ -61,12 +61,14 @@
           <div class="mt-0.5 font-mono text-[13px] font-semibold text-foreground">{{ orderNoResolved }}</div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input v-model="guestAuth.email" type="email"
+          <Input v-model="guestAuth.orderNo" type="text"
             class="h-11"
-            :placeholder="t('guestOrders.emailPlaceholder')" />
-          <Input v-model="guestAuth.order_password" type="password"
+            :placeholder="t('guestOrders.orderNoPlaceholder')" />
+          <Input v-model="guestAuth.last4" type="text"
+            inputmode="numeric"
+            maxlength="4"
             class="h-11"
-            :placeholder="t('guestOrders.passwordPlaceholder')" />
+            :placeholder="t('guestOrders.last4Placeholder')" />
         </div>
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
           <AlertDescription>{{ guestAuthError }}</AlertDescription>

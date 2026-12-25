@@ -18,9 +18,10 @@ export function useGuestOrderDetail() {
   const loading = ref(true)
   const order = ref<any>(null)
   const authError = ref('')
-  const auth = ref({
-    email: '',
-    order_password: '',
+  // 查单凭据统一为「订单号 + 手机号后四位」，不再要求下单邮箱与订单密码。
+  const auth = ref<{ orderNo: string; last4: string }>({
+    orderNo: '',
+    last4: '',
   })
   const fulfillmentDownloading = ref(false)
 
@@ -31,9 +32,9 @@ export function useGuestOrderDetail() {
     fulfillmentDownloading.value = true
     try {
       const res = await guestOrderAPI.downloadFulfillment(orderNo, {
-        email: auth.value.email,
-        order_password: auth.value.order_password,
-      })
+        email: '',
+        order_password: '',
+      } as any)
       const blob = new Blob([res.data], { type: 'text/plain; charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -47,10 +48,14 @@ export function useGuestOrderDetail() {
   }
 
   const loadSavedAuth = () => {
-    auth.value = loadGuestOrderAuth()
+    const saved = loadGuestOrderAuth()
+    auth.value = {
+      orderNo: String(route.params.order_no || '').trim() || saved.orderNo || '',
+      last4: saved.last4 || '',
+    }
   }
 
-  const hasAuth = computed(() => Boolean(auth.value.email && auth.value.order_password))
+  const hasAuth = computed(() => Boolean(auth.value.orderNo && auth.value.last4))
   const showAuthForm = computed(() => !hasAuth.value || authError.value !== '')
   const viewState = computed(() => resolveGuestOrderDetailViewState({
     loading: loading.value,
@@ -66,10 +71,7 @@ export function useGuestOrderDetail() {
         authError.value = t('guestOrderDetail.authRequired')
         return
       }
-      const response = await guestOrderAPI.detail(String(route.params.order_no || '').trim(), {
-        email: auth.value.email,
-        order_password: auth.value.order_password,
-      })
+      const response = await guestOrderAPI.lookup(auth.value.orderNo, auth.value.last4)
       order.value = response.data.data
       authError.value = ''
     } catch (error) {
@@ -84,8 +86,10 @@ export function useGuestOrderDetail() {
 
   const persistAuth = () => {
     saveGuestOrderAuth({
-      email: auth.value.email,
-      order_password: auth.value.order_password,
+      email: '',
+      order_password: '',
+      orderNo: auth.value.orderNo,
+      last4: auth.value.last4,
     })
   }
 
@@ -102,7 +106,7 @@ export function useGuestOrderDetail() {
 
   const clearAuth = () => {
     clearGuestOrderAuth()
-    auth.value = { email: '', order_password: '' }
+    auth.value = { orderNo: String(route.params.order_no || '').trim(), last4: '' }
     order.value = null
     authError.value = t('guestOrderDetail.authRequired')
   }

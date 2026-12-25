@@ -19,6 +19,8 @@ type GuestOrderQuery interface {
 	ListOrdersByGuestForTenant(tenant reseller.TenantContext, email, password string, page, pageSize int) ([]orderdomain.Order, int64, error)
 	GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 	GetAnyOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
+	// LookupGuestOrderByOrderNoAndPhone 按「订单号 + 手机号后四位」查询游客订单。
+	LookupGuestOrderByOrderNoAndPhone(tenant reseller.TenantContext, orderNo, last4 string) (*orderdomain.Order, error)
 }
 
 // GuestHandler 处理前台游客订单只读 HTTP。
@@ -33,6 +35,33 @@ func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refu
 		panic("order guest handler: orders is nil")
 	}
 	return &GuestHandler{orders: orders, payments: payments, refunds: refunds}
+}
+
+// LookupGuestOrder 按「订单号 + 手机号后四位」查询游客订单。
+//
+// 查单不再要求下单邮箱与订单密码：手机号后四位在订单项的人工交付表单里校验。
+// 订单号或手机号后四位不匹配时统一返回 404，避免暴露订单是否存在。
+func (h *GuestHandler) LookupGuestOrder(c *gin.Context) {
+	orderNo := strings.TrimSpace(c.Query("order_no"))
+	last4 := strings.TrimSpace(c.Query("last4"))
+	if orderNo == "" || last4 == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
+		return
+	}
+	order, err := h.orders.LookupGuestOrderByOrderNoAndPhone(tenantFromRequest(c), orderNo, last4)
+	if err != nil {
+		if errors.Is(err, ErrGuestOrderNotFound) {
+			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		return
+	}
+	if order == nil {
+		ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+		return
+	}
+	response.Success(c, orderpresenter.NewOrderSummary(order))
 }
 
 // ListGuestOrders 获取游客订单列表

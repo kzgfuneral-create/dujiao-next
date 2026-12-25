@@ -67,9 +67,10 @@ export function usePayment() {
   const openedPayWindow = ref(false)
   const latestLoaded = ref(false)
   const cachedPayment = ref<any>(null)
-  const guestAuth = ref({
-    email: '',
-    order_password: '',
+  // 查单凭据统一为「订单号 + 手机号后四位」，不再要求下单邮箱与订单密码。
+  const guestAuth = ref<{ orderNo: string; last4: string }>({
+    orderNo: '',
+    last4: '',
   })
   const guestAuthError = ref('')
   const pollTimer = ref<number | null>(null)
@@ -144,7 +145,7 @@ export function usePayment() {
     return order.value?.order_no || orderNoQuery.value || ''
   })
   const backLink = computed(() => (isGuest.value ? '/guest/orders' : '/me/orders'))
-  const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && guestAuth.value.order_password))
+  const hasGuestAuth = computed(() => Boolean(guestAuth.value.orderNo && guestAuth.value.last4))
   const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestAuth.value || guestAuthError.value))
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
   const showBalanceOption = computed(() => !isGuest.value && canPayWithBalance.value)
@@ -649,10 +650,7 @@ export function usePayment() {
           orderPaymentChannelsLoaded.value = false
           return
         }
-        const response = await guestOrderAPI.detail(orderNoQuery.value, {
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        }, { silentBusinessError: true })
+        const response = await guestOrderAPI.lookup(guestAuth.value.orderNo, guestAuth.value.last4)
         order.value = response.data.data
         guestAuthError.value = ''
       } else {
@@ -744,9 +742,9 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        })
+          email: '',
+          order_password: '',
+        } as any)
       } else {
         await paymentAPI.capture(paymentID)
       }
@@ -863,9 +861,9 @@ export function usePayment() {
       if (isGuest.value) {
         response = await guestOrderAPI.latestPayment({
           order_no: orderNoResolved.value,
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        })
+          email: '',
+          order_password: '',
+        } as any)
       } else {
         response = await paymentAPI.latest({ order_no: orderNoResolved.value })
       }
@@ -949,9 +947,9 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        })
+          email: '',
+          order_password: '',
+        } as any)
       } else {
         await paymentAPI.capture(paymentID)
       }
@@ -986,9 +984,9 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        })
+          email: '',
+          order_password: '',
+        } as any)
       } else {
         await paymentAPI.capture(paymentID)
       }
@@ -1061,11 +1059,11 @@ export function usePayment() {
           return
         }
         const response = await guestOrderAPI.createPayment({
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
+          email: '',
+          order_password: '',
           order_no: orderNoResolved.value,
           channel_id: selectedChannelId.value,
-        })
+        } as any)
         paymentResult.value = response.data.data
         if (paymentResult.value?.pay_url || paymentResult.value?.qr_code) {
           cachedPayment.value = paymentResult.value
@@ -1292,7 +1290,11 @@ export function usePayment() {
       return
     }
     if (!orderNoQuery.value) return
-    guestAuth.value = loadGuestOrderAuth()
+    const savedGuestAuth = loadGuestOrderAuth()
+    guestAuth.value = {
+      orderNo: orderNoQuery.value || savedGuestAuth.orderNo || '',
+      last4: savedGuestAuth.last4 || '',
+    }
     loadOrder()
     void loadWallet()
     if (!appStore.config || !Array.isArray(appStore.config?.payment_channels)) {
@@ -1411,8 +1413,10 @@ export function usePayment() {
       return
     }
     saveGuestOrderAuth({
-      email: guestAuth.value.email,
-      order_password: guestAuth.value.order_password,
+      email: '',
+      order_password: '',
+      orderNo: guestAuth.value.orderNo,
+      last4: guestAuth.value.last4,
     })
     await debouncedLoadOrder()
   }

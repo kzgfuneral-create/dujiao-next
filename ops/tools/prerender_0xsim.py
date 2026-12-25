@@ -387,6 +387,16 @@ def main() -> None:
     about = config.get("about") or {}
     legal = config.get("legal") or {}
     site_title = localized(seo.get("title")) or "0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲/美国实体 SIM · 支持 USDT"
+    # 首页 H1 用「站点自己的标题」，不能取轮播 banner 的商品标题，也不能用
+    # 「关于 0xSIM」（那是关于页 hero 的标题）。
+    # seo.title 形如「0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲/美国实体 SIM · 支持 USDT」，
+    # 取第一个「｜」之前的部分作为首页 H1。
+    site_name = localized(brand.get("site_name")) or "0xSIM"
+    home_h1 = site_name
+    _seo_head = str(site_title).split("｜")[0].split("|")[0].strip()
+    if _seo_head:
+        home_h1 = _seo_head
+    home_lead = localized((about.get("hero") or {}).get("subtitle")) or sanitize(site_desc)
     site_desc = sanitize(localized(seo.get("description")) or "0xSIM 流量卡：香港、英国及欧洲、美国实体 SIM，支持游客下单、可充值续费，支持 USDT 支付。")
     og_image = abs_url(str(brand.get("site_logo") or DEFAULT_OG_IMAGE))
     asset_tags = asset_tags_from_shell(args.shell)
@@ -422,8 +432,8 @@ def main() -> None:
         }
     )
     home_body = (
-        "<h1>0xSIM 全球流量卡</h1>"
-        '<p class="lead">香港、英国及欧洲、美国实体 SIM，支持游客下单，可充值续费。</p>'
+        f"<h1>{html.escape(home_h1)}</h1>"
+        f'<p class="lead">{html.escape(home_lead)}</p>'
         f'<section><h2>商品中心</h2><ul class="link-list">{product_links}</ul>'
         '<p><a href="/products">查看全部商品 →</a></p></section>'
         f'<section><h2>商品分类</h2><ul class="link-list">{category_links}</ul></section>'
