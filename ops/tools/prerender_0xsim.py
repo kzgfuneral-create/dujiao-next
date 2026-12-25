@@ -32,7 +32,10 @@ from datetime import date
 from pathlib import Path
 
 EMPTY_CATEGORY_SLUGS = {"thailand", "korea", "japan"}
-ASSET_TAG_RE = r'<script\b[^>]*?src="/assets/[^"]*"[^>]*?>|<link\b[^>]*?href="/assets/[^"]*"[^>]*?>'
+ASSET_TAG_RE = (
+    r'<script\b[^>]*?src=\"/assets/[^\"]*\"[^>]*?>[\s\S]*?</script>'
+    r'|<link\b[^>]*?href=\"/assets/[^\"]*\"[^>]*?>'
+)
 
 SITE = "https://0xsim.shop"
 DEFAULT_OG_IMAGE = f"{SITE}/uploads/common/2026/12/7ec3e40a-97c6-4eb4-84d0-8a4fb9d49a23.png"
@@ -313,7 +316,7 @@ def main() -> None:
     seo = config.get("seo") or {}
     about = config.get("about") or {}
     legal = config.get("legal") or {}
-    site_title = localized(seo.get("title")) or "0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲实体 SIM · 支持 USDT"
+    site_title = localized(seo.get("title")) or "0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲/美国实体 SIM · 支持 USDT"
     site_desc = sanitize(localized(seo.get("description")) or "0xSIM 流量卡：香港、英国及欧洲、美国实体 SIM，支持游客下单、可充值续费，支持 USDT 支付。")
     og_image = abs_url(str(brand.get("site_logo") or DEFAULT_OG_IMAGE))
     asset_tags = asset_tags_from_shell(args.shell)

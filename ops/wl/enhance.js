@@ -180,15 +180,19 @@
     Array.prototype.slice.call(document.querySelectorAll("#ox-hero span, #ox-hero p, main p, main li, footer a")).forEach(function(el){
       var t = el.textContent || "";
       if (/免实名|免實名|No KYC|插卡即用|Plug & Play/.test(t)) {
-        el.textContent = t
+        var n0 = t
           .replace(/｜?免实名 · /g, "｜")
           .replace(/｜?免實名 · /g, "｜")
           .replace(/ \| No KYC · /g, " | ")
           .replace(/插卡即用/g, "收货后按说明启用")
           .replace(/Plug & Play/g, "Activate after delivery");
+        // 只有文字真的变了才写回：写同样的 textContent 也会触发 MutationObserver，
+        // 形成自激死循环（#app 挂不上、渲染进程 CPU 占满）。
+        if (n0 !== t) el.textContent = n0;
       }
       if (el.matches && el.matches("footer a") && /17track/.test(el.getAttribute("href")||"")) {
-        el.textContent = en ? "Tracking" : (tw ? "物流查詢" : "物流查询");
+        var n1 = en ? "Tracking" : (tw ? "物流查詢" : "物流查询");
+        if (n1 !== t) el.textContent = n1;
       }
     });
     if (path === "/about") {
@@ -239,7 +243,9 @@
         box.appendChild(extra);
       }
       Array.prototype.slice.call(document.querySelectorAll("main p")).forEach(function(el){
-        if ((el.textContent || "").indexOf("可充值續費") >= 0) el.textContent = el.textContent.replace(/可充值續費/g, "可儲值續費");
+        var t3 = el.textContent || "";
+        var n3 = t3.replace(/可充值續費/g, "可儲值續費");
+        if (n3 !== t3) el.textContent = n3;
       });
     }
     Array.prototype.slice.call(document.querySelectorAll("img")).forEach(function(img){
@@ -289,7 +295,26 @@
   } catch(e){}
 
   run(); setTimeout(run,700); setTimeout(run,1800); setTimeout(run,3500);
-  new MutationObserver(function(){ rewriteCopy(); }).observe(document.body,{childList:true,subtree:true});
+  // 只在文字真的变化时写回 + 回调期间断开观察，避免 DOM 写入再次触发监听形成死循环。
+  var __oxCopyObs=null;
+  var __oxCopyBusy=false;
+  function __oxCopyRun(){
+    if(__oxCopyBusy) return;
+    __oxCopyBusy=true;
+    if(__oxCopyObs){ __oxCopyObs.disconnect(); __oxCopyObs=null; }
+    try{ rewriteCopy(); }catch(e){}
+    __oxCopyBusy=false;
+    if(!__oxCopyObs){
+      try{
+        __oxCopyObs=new MutationObserver(function(){ __oxCopyRun(); });
+        __oxCopyObs.observe(document.body,{childList:true,subtree:true});
+      }catch(e){}
+    }
+  }
+  try{
+    __oxCopyObs=new MutationObserver(function(){ __oxCopyRun(); });
+    __oxCopyObs.observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
   window.addEventListener("popstate", function(){ onRouteChange(); });
   var __oxNavT=null;
   window.addEventListener("ox:route", function(){ clearTimeout(__oxNavT); __oxNavT=setTimeout(onRouteChange, 60); });
