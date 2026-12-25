@@ -63,8 +63,8 @@ html {
     align-items: center !important;
     justify-content: center !important;
     border-radius: 999px !important;
-    left: 10px !important;
-    right: auto !important;
+    left: auto !important;
+    right: 12px !important;
     bottom: calc(65px + 12px + env(safe-area-inset-bottom, 0px)) !important;
     font-size: 0 !important; /* 隐藏文字标签，只留图标 */
     overflow: hidden !important;

@@ -19,6 +19,10 @@ const STALE_CLAIM_REPLACEMENTS: Array<[RegExp, string]> = [
   [/免实名，插卡即用/g, '收货后按说明启用'],
   [/免實名，插卡即用/g, '收貨後按說明啟用'],
   [/No real-name registration required; /g, ''],
+  // 首页轮播副标题里的过时"免实名"表述（banner #1 的 subtitle_json）
+  [/No real-name registration · /g, 'Guest checkout available · '],
+  [/免实名 · /g, '支持游客下单 · '],
+  [/免實名 · /g, '支援訪客下單 · '],
   [/No real-name registration; plug and use/g, 'Activate after delivery'],
   [/插卡即用/g, '收货后按说明启用'],
 ]

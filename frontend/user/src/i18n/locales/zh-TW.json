@@ -1239,7 +1239,7 @@
     "guestPurchase": "遊客購買",
     "memberPurchase": "登入會員購買",
     "guestEmailPlaceholder": "信箱（用於查詢訂單）",
-    "guestPasswordPlaceholder": "訂單密碼",
+    "guestPasswordPlaceholder": "訂單密碼（至少 6 碼）",
     "guestInstructions": {
       "title": "填寫說明：",
       "email": "信箱：請填寫一個可接收郵件的信箱，您在付款後我們可通過該信箱向您發送商品資訊並可通過該信箱聯絡您",
@@ -1290,7 +1290,8 @@
       "paymentInvalid": "支付方式無效，請重新選擇支付方式",
       "balanceInsufficient": "餘額不足，請充值後再支付",
       "balanceNotAllowed": "目前帳戶不支援餘額支付，請使用其他支付方式"
-    }
+    },
+    "guestInstructions.password": "訂單密碼：請自行設置一個複雜密碼並妥善保管。該密碼用於您在購買之後，通過“遊客查單”菜單，用下單信箱加此密碼查詢訂單與繼續支付。若只想快速查看訂單，也可在“訂單查詢”頁用訂單號加下單手機號後四位查詢，無需密碼。"
   },
   "payment": {
     "title": "發起支付",
@@ -1406,7 +1407,7 @@
     "storeOrderNoLabel": "商城訂單號",
     "paymentRefLabel": "支付單號",
     "paymentRefHint": "支付單號由支付管道產生（以 DJP 開頭），僅用於向支付管道或客服核對付款；查詢訂單請使用商城訂單號（以 DJ 開頭）。",
-    "guestAuthGuide": "請填寫下單時的信箱與訂單密碼後繼續支付。若剛才由系統代填了訂單密碼，可在同一瀏覽器重新打開本頁繼續支付；也可到「訂單查詢」用訂單號加手機號後四位查看訂單。",
+    "guestAuthGuide": "請填寫下單時的信箱與訂單密碼後繼續支付。若剛才由系統代填了訂單密碼，可在同一瀏覽器重新打開本頁繼續支付；也可到「訂單查詢」用訂單號加手機號後四位查看訂單，無需密碼。",
     "supportEntry": "聯絡客服",
     "supportEntryTitle": "支付遇到問題？聯絡客服協助處理",
     "supportUnavailable": "支付遇到問題？請先查看訂單狀態或聯絡站點客服。"

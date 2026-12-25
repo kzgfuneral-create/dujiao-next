@@ -1185,7 +1185,7 @@
     "guestPurchase": "游客购买",
     "memberPurchase": "登录会员购买",
     "guestEmailPlaceholder": "邮箱（用于查询订单）",
-    "guestPasswordPlaceholder": "订单密码",
+    "guestPasswordPlaceholder": "订单密码（至少 6 位）",
     "guestInstructions": {
       "title": "填写说明：",
       "email": "邮箱：请填写一个可接收邮件的邮箱，您在付款后我们可通过该邮箱向您发送商品信息并可通过该邮箱联系您",
@@ -1236,7 +1236,8 @@
       "paymentInvalid": "支付方式无效，请重新选择支付方式",
       "balanceInsufficient": "余额不足，请充值后再支付",
       "balanceNotAllowed": "当前账户不支持余额支付，请使用其他支付方式"
-    }
+    },
+    "guestInstructions.password": "订单密码：请自行设置一个复杂密码并妥善保管。该密码用于您在购买之后，通过“游客查单”菜单，用下单邮箱加此密码查询订单与继续支付。若只想快速查看订单，也可在“订单查询”页用订单号加下单手机号后四位查询，无需密码。"
   },
   "payment": {
     "title": "发起支付",
@@ -1352,7 +1353,7 @@
     "storeOrderNoLabel": "商城订单号",
     "paymentRefLabel": "支付单号",
     "paymentRefHint": "支付单号由支付渠道生成（以 DJP 开头），仅用于向支付渠道或客服核对付款；查询订单请使用商城订单号（以 DJ 开头）。",
-    "guestAuthGuide": "请填写下单时的邮箱与订单密码后继续支付。若刚才由系统代填了订单密码，可在同一浏览器重新打开本页继续支付；也可到「订单查询」用订单号加手机号后四位查看订单。",
+    "guestAuthGuide": "请填写下单时的邮箱与订单密码后继续支付。若刚才由系统代填了订单密码，可在同一浏览器重新打开本页继续支付；也可到「订单查询」用订单号加手机号后四位查看订单，无需密码。",
     "supportEntry": "联系客服",
     "supportEntryTitle": "支付遇到问题？联系客服获取帮助",
     "supportUnavailable": "支付遇到问题？请先查看订单状态或联系站点客服。"

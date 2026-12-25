@@ -11,25 +11,28 @@
       v-if="visible"
       class="theme-safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t bg-card/95 shadow-[var(--shadow)] backdrop-blur-xl lg:hidden"
     >
-      <div class="flex items-center gap-3 px-4 py-3">
-        <!-- 价格 -->
-        <div class="min-w-0 flex-1">
-          <span v-if="showMemberPrice" class="block truncate text-xl font-extrabold tabular-nums text-[color:var(--gold-strong)]">{{ memberPriceDisplay }}</span>
-          <span v-else-if="showSkuPromotionPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ skuPromotionPriceDisplay }}</span>
-          <span v-else-if="showSkuPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ skuPriceDisplay }}</span>
-          <span v-else-if="showProductPromotionPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ productPromotionPriceDisplay }}</span>
-          <span v-else class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ productPriceDisplay }}</span>
+      <div class="px-4 py-3">
+        <!-- 价格：窄屏下两个按钮会挤压价格区，导致金额被截断（如 198 CNY 显示成 1...）。
+             因此价格独占一行（shrink-0 且不截断），按钮另起一行。 -->
+        <div class="flex flex-wrap items-baseline gap-x-2">
+          <span v-if="showMemberPrice" class="shrink-0 text-xl font-extrabold tabular-nums text-[color:var(--gold-strong)]">{{ memberPriceDisplay }}</span>
+          <span v-else-if="showSkuPromotionPrice" class="shrink-0 text-xl font-extrabold tabular-nums text-primary">{{ skuPromotionPriceDisplay }}</span>
+          <span v-else-if="showSkuPrice" class="shrink-0 text-xl font-extrabold tabular-nums text-primary">{{ skuPriceDisplay }}</span>
+          <span v-else-if="showProductPromotionPrice" class="shrink-0 text-xl font-extrabold tabular-nums text-primary">{{ productPromotionPriceDisplay }}</span>
+          <span v-else class="shrink-0 text-xl font-extrabold tabular-nums text-primary">{{ productPriceDisplay }}</span>
         </div>
-        <!-- 操作 -->
-        <Button v-if="requiresLogin" size="lg" class="flex-none rounded-full font-bold" @click="$emit('goLogin')">{{ t('productDetail.loginToBuy') }}</Button>
-        <template v-else>
-          <Button variant="outline" size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
-            <ShoppingCart /> {{ t('productDetail.addToCart') }}
-          </Button>
-          <Button size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
-            <Zap /> {{ t('productDetail.buyNow') }}
-          </Button>
-        </template>
+        <div class="mt-2.5 flex items-center gap-2.5">
+          <!-- 操作 -->
+          <Button v-if="requiresLogin" size="lg" class="flex-none rounded-full font-bold" @click="$emit('goLogin')">{{ t('productDetail.loginToBuy') }}</Button>
+          <template v-else>
+            <Button variant="outline" size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
+              <ShoppingCart /> {{ t('productDetail.addToCart') }}
+            </Button>
+            <Button size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
+              <Zap /> {{ t('productDetail.buyNow') }}
+            </Button>
+          </template>
+        </div>
       </div>
     </div>
   </Transition>

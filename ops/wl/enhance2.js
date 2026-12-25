@@ -114,4 +114,15 @@
   var dt=null;
   new MutationObserver(function(){ clearTimeout(dt); dt=setTimeout(decorateCards, 150); }).observe(document.body,{childList:true,subtree:true});
   setTimeout(decorateCards, 600);
+})();  setTimeout(decorateCards, 600);
+
+  // 语言切换：注入的标签文案在注入时求值，切换后需重算
+  window.addEventListener("ox:locale", function(){
+    try{
+      var tagged=document.querySelectorAll("[data-ox-tag]");
+      Array.prototype.slice.call(tagged).forEach(function(x){ x.removeAttribute("data-ox-tag"); x.remove(); });
+    }catch(e){}
+    setTimeout(function(){ try{ decorateCards(); }catch(e){} }, 40);
+    setTimeout(function(){ try{ decorateCards(); }catch(e){} }, 350);
+  });
 })();

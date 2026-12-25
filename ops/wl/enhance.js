@@ -318,4 +318,22 @@
   window.addEventListener("popstate", function(){ onRouteChange(); });
   var __oxNavT=null;
   window.addEventListener("ox:route", function(){ clearTimeout(__oxNavT); __oxNavT=setTimeout(onRouteChange, 60); });
+
+  // 语言切换：注入的文案在注入时就把 T(cn,tw,en) 求值了，语言切换后不会自行更新，
+  // 会造成「导航已是英文、正文仍是中文」的混排。这里在 ox:locale 事件后清掉标记并重建，
+  // 让 hero / 胶囊 / 使用教程按新语言重新渲染。
+  window.addEventListener("ox:locale", function(){
+    try{
+      // 解除 h1 上的「已处理」标记，强制 productPage() 重新生成胶囊与教程
+      var h1 = q("main h1");
+      if (h1) { delete h1.dataset.ox; delete h1.dataset.oxSlug; }
+      var oldPills = document.querySelector(".ox-pills"); if (oldPills) oldPills.remove();
+      var oldGuide = document.getElementById("guide"); if (oldGuide) oldGuide.remove();
+      // hero 文案也需要重算：heroText() 内部有 dataset.ox 判断，先清掉
+      var heroH1 = q("#ox-hero h1");
+      if (heroH1) delete heroH1.dataset.ox;
+    }catch(e){}
+    setTimeout(function(){ try{ run(); }catch(e){} }, 30);
+    setTimeout(function(){ try{ run(); }catch(e){} }, 300);
+  });
 })();

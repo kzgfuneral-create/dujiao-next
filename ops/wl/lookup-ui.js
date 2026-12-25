@@ -100,4 +100,14 @@
   sync(); setTimeout(sync, 600); setTimeout(sync, 1600); setTimeout(sync, 3200);
   window.addEventListener("popstate", function(){ setTimeout(sync, 80); });
   new MutationObserver(function(){ if (location.pathname !== "/guest/orders"){ cleanupLookup(); } else if (!document.getElementById("ox-lookup")){ setTimeout(sync, 50); } }).observe(document.body,{childList:true,subtree:true});
+})();  new MutationObserver(function(){ if (location.pathname !== "/guest/orders"){ cleanupLookup(); } else if (!document.getElementById("ox-lookup")){ setTimeout(sync, 50); } }).observe(document.body,{childList:true,subtree:true});
+
+  // 语言切换：查单区状态文案等注入内容需按新语言重建
+  window.addEventListener("ox:locale", function(){
+    try{
+      var old=document.getElementById("ox-lookup"); if(old) old.remove();
+    }catch(e){}
+    setTimeout(function(){ try{ sync(); }catch(e){} }, 40);
+    setTimeout(function(){ try{ sync(); }catch(e){} }, 350);
+  });
 })();

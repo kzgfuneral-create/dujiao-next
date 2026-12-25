@@ -61,7 +61,7 @@ a[href$="/categories/us-eu"]::before{background-image:url("/uploads/wl/flags/eu.
 }
 @media (max-width:1023px){
   html:has(a[href="/me"]) #ox-tgsup,
-  body:has([href="/me/orders"]) #ox-tgsup{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;left:10px!important;right:auto!important;}
+  body:has([href="/me/orders"]) #ox-tgsup{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;left:auto!important;right:12px!important;}
 }
 /* enforce palette on vault pages */
 body.vault-tokens, body.vault-tokens .vault-scope, .vault-scope{

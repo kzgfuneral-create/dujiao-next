@@ -64,6 +64,16 @@ export async function setI18nLocale(locale: string): Promise<void> {
     }
     if (pendingLocale !== locale) return
     i18n.global.locale.value = locale
+    // 通知站点自定义脚本（enhance/ux 等）按新语言重算已注入的文案。
+    // 这些脚本在注入时就把 T(cn,tw,en) 求值了，语言切换后不会自行更新，
+    // 会造成「导航已是英文、正文仍是中文」的混排。
+    if (typeof window !== 'undefined') {
+        try {
+            window.dispatchEvent(new CustomEvent('ox:locale', { detail: { locale } }))
+        } catch (error) {
+            console.error('Failed to dispatch ox:locale event:', error)
+        }
+    }
 }
 
 // 空闲时预取其余语言包：让语言切换即时生效，也避免部署更新后旧页面

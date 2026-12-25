@@ -50,15 +50,9 @@
 
   function emptyStates(){
     var path=location.pathname;
-    if(path==="/cart"){
-      var main=document.querySelector("main"); if(!main) return;
-      var tx=(main.textContent||"").replace(/\s/g,"");
-      if((tx.indexOf("购物车是空的")>=0 || tx.indexOf("購物車是空的")>=0 || /cartisempty/i.test(tx)) && !document.getElementById("ox-empty")){
-        var d=ce("p","", T("购物车还是空的，去看看 <a href='/products' style='color:#B4633A'>流量卡</a>，或直接联系客服。","購物車還是空的，去看看 <a href='/products' style='color:#B4633A'>流量卡</a>，或直接聯絡客服。","Your cart is empty. Check out our <a href='/products' style='color:#B4633A'>SIM cards</a> or contact support."));
-        d.id="ox-empty"; d.style.cssText="margin-top:10px;font-size:13px;color:#6B6459";
-        main.appendChild(d);
-      }
-    }
+    // /cart：不再注入额外空态说明。
+    // Vue 的 EmptyState 卡片已经显示“购物车是空的 + 去逛逛”按钮，
+    // 这里再插一段会在卡片外多出一行重复文案（英文下尤其明显）。
     if(path==="/notice"){
       var m=document.querySelector("main"); if(!m) return;
       if(!document.getElementById("ox-empty") && /暂无|No .*yet|No notices|暫無|empty/i.test(m.textContent||"")){
@@ -69,28 +63,6 @@
     }
   }
 
-
-  /* ==== 游客结算简化：订单密码隐藏并自动生成 ==== */
-  function simplifyGuestCheckout(){
-    if (location.pathname !== "/checkout") return;
-    var inp = document.querySelector("main input[type=password]");
-    if (!inp) return;
-    if (!inp.dataset.oxAutoPwd) {
-      var pwd = "Gx" + Math.random().toString(36).slice(2, 11) + "9!";
-      var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-      d.set.call(inp, pwd);
-      inp.dispatchEvent(new Event("input", {bubbles: true}));
-      inp.dispatchEvent(new Event("change", {bubbles: true}));
-      inp.dataset.oxAutoPwd = "1";
-      inp.type = "text";
-      inp.readOnly = true;
-      var tip = document.createElement("p");
-      tip.className = "ox-pwd-tip";
-      tip.style.cssText = "margin-top:6px;font-size:12px;color:#6B6459";
-      tip.textContent = T("请保存此订单密码，稍后继续支付或查单时需要用到。","請保存此訂單密碼，稍後繼續支付或查單時需要用到。","Save this order password. You will need it to continue payment or look up the order.");
-      if (inp.parentNode && !inp.parentNode.querySelector(".ox-pwd-tip")) inp.parentNode.appendChild(tip);
-    }
-  }
 
   /* ==== 注册图形验证码（客户端人机校验 + nginx 限流）==== */
   var regCap = { code: "", draw: null };
@@ -240,9 +212,19 @@
       // 结算页专属的密码自动填充/隐藏字段若残留，这里不处理输入框（由 Vue 卸载）
     }
   }
-  function run(){ cleanupUx(); inlineErrors(); emptyStates(); simplifyGuestCheckout(); regCaptcha(); copyFixes(); }
+  function run(){ cleanupUx(); inlineErrors(); emptyStates(); regCaptcha(); copyFixes(); }
   run(); setTimeout(run,800); setTimeout(run,2000); setTimeout(run,4000);
   window.addEventListener("popstate", function(){ setTimeout(run, 60); });
   document.addEventListener('click', function(){ setTimeout(copyFixes, 80); setTimeout(copyFixes, 400); }, true);
   new MutationObserver(function(){ clearTimeout(window.__oxCopyT); window.__oxCopyT=setTimeout(copyFixes, 120); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+
+  // 语言切换：已注入的文案（空态说明、错误提示、结算提示等）在注入时就把 T(cn,tw,en) 求值了，
+  // 切换语言后不会自行更新。这里在 ox:locale 事件后重建，保证整页语言一致。
+  window.addEventListener("ox:locale", function(){
+    try{
+      var e=document.getElementById("ox-empty"); if(e) e.remove();
+    }catch(e){}
+    setTimeout(function(){ try{ run(); }catch(e){} }, 40);
+    setTimeout(function(){ try{ run(); }catch(e){} }, 350);
+  });
 })();
