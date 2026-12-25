@@ -32,6 +32,8 @@ from datetime import date
 from pathlib import Path
 
 EMPTY_CATEGORY_SLUGS = {"thailand", "korea", "japan"}
+ASSET_TAG_RE = r'<script\b[^>]*?src="/assets/[^"]*"[^>]*?>|<link\b[^>]*?href="/assets/[^"]*"[^>]*?>'
+
 SITE = "https://0xsim.shop"
 DEFAULT_OG_IMAGE = f"{SITE}/uploads/common/2026/12/7ec3e40a-97c6-4eb4-84d0-8a4fb9d49a23.png"
 
@@ -243,10 +245,16 @@ def asset_tags_from_shell(shell_path: str) -> str:
     end = shell.find("<!--prerender:head-->")
     if start >= 0 and end > start:
         return shell[start:end].strip()
+    # 后端 /index.html 这类 shell 没有 prerender 标记：直接抓出 <head> 里的
+    # 所有资源标签（script / modulepreload / stylesheet），保证资源名与新构建一致。
+    # 注意 <title> 可能出现在资源标签之前，不能用「<title> 之前」做切片边界。
     head_start = shell.find("<head>")
-    title_at = shell.find("<title>")
-    if head_start >= 0 and title_at > head_start:
-        return shell[head_start + len("<head>"):title_at].strip()
+    head_end = shell.find("</head>")
+    if head_start >= 0 and head_end > head_start:
+        head = shell[head_start + len("<head>"):head_end]
+        tags = re.findall(ASSET_TAG_RE, head)
+        if tags:
+            return "\n".join(t.strip() for t in tags)
     return ""
 
 
