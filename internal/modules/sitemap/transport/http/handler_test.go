@@ -27,6 +27,11 @@ func (f *fakeGenerator) GenerateRobots(baseURL string) string {
 	return f.robots
 }
 
+func (f *fakeGenerator) GenerateLLMs(_ context.Context, baseURL string) (string, error) {
+	f.base = baseURL
+	return "# 0xSIM\n", f.err
+}
+
 type fakeBrand struct {
 	url string
 	err error
@@ -108,5 +113,27 @@ func TestGetRobotsFallsBackWhenGeneratorMissing(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), "User-agent: *") {
 		t.Fatalf("unexpected robots body %q", w.Body.String())
+	}
+}
+
+func TestGetLLMsUsesConfiguredSiteURL(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	gen := &fakeGenerator{}
+	handler := NewHandler(gen, fakeBrand{url: "https://shop.example/"})
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodGet, "/llms.txt", nil)
+
+	handler.GetLLMs(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status want 200 got %d", w.Code)
+	}
+	if gen.base != "https://shop.example" {
+		t.Fatalf("base URL want https://shop.example got %q", gen.base)
+	}
+	if !strings.Contains(w.Body.String(), "# 0xSIM") {
+		t.Fatalf("unexpected llms body %q", w.Body.String())
 	}
 }

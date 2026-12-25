@@ -94,8 +94,12 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     const usedKeys = new Map<string, number>()
     return links
       .map((item: { name?: unknown; name_json?: unknown; url?: unknown }) => {
-        const name = resolveFooterLinkName(item, appStore.locale)
         const url = String(item?.url || '').trim()
+        let name = resolveFooterLinkName(item, appStore.locale)
+        if (/17track/.test(url) && !item?.name_json) {
+          const locale = String(appStore.locale || '')
+          name = locale.startsWith('en') ? 'Tracking' : (locale.includes('TW') || locale.includes('HK') ? '物流查詢' : '物流查询')
+        }
         // key 以 url 为主（同名链接不会撞 key），url 为空时退回 name；
         // 真有重复时再追加序号，保证 key 唯一。
         const base = url || name

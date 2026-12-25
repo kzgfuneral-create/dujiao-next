@@ -18,7 +18,6 @@
     'ctexcel-uk-europe': {
       pills: [
         ['可充值续费','可儲值續費','Top-up & Renew'],
-        ['可充值续费','可儲值續費','Top-up & Renew'],
         ['可买流量包','可買流量包','Data Packs'],
         ['30天有效期','30天有效期','30-Day Validity'],
         ['英国短信 200','英國簡訊 200','200 UK SMS'],
@@ -231,7 +230,9 @@
     }
     if (path === "/products/cmhk-ai-sim" && tw) {
       var box = document.querySelector("main .prose, main .prose-a\\:text-primary");
-      if (box && box.dataset.oxTw !== "1" && (box.textContent || "").indexOf("适合谁") < 0 && (box.textContent || "").indexOf("適合誰") < 0) {
+      var boxText = box ? (box.textContent || "") : "";
+      // Vue 源码已补齐繁体详情时不再追加，避免「适合谁 / 使用注意事项」重复出现。
+      if (box && box.dataset.oxTw !== "1" && boxText.indexOf("适合谁") < 0 && boxText.indexOf("適合誰") < 0 && boxText.indexOf("使用與注意事項") < 0) {
         box.dataset.oxTw = "1";
         var extra = document.createElement("div");
         extra.innerHTML = "<ul><li>可儲值續費，長期使用不換號</li><li>可隨時加購流量包</li></ul><h3>適合誰</h3><p>需要香港原生號碼註冊海外社媒、使用 Google Gemini 等 AI 服務，或需要一張穩定長期保號的香港實體卡的用戶。</p><h3>使用與注意事項</h3><ul><li>收到後插入手機，打開「數據漫遊」即可使用</li><li>如不需要香港本地服務，可暫不實名</li><li>如無法上網，請檢查數據漫遊開關</li><li>20GB 總量，有效期 365 天，用完即止，不自動續費</li><li>非品質問題、已發貨或已啟用的卡不支援退換</li><li>僅限合法用途，禁止用於詐騙、騷擾、批量註冊等行為</li></ul>";

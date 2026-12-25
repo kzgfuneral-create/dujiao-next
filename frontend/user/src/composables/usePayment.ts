@@ -22,7 +22,7 @@ import {
   shouldAutoOpenPaymentLink,
   type PaymentResetReason,
 } from '../utils/paymentResumePolicy'
-import { withBepusdtLang, normalizeStoreLocale } from '../utils/paymentCheckoutLang'
+import { withBepusdtLang, withBepusdtShopOrder, normalizeStoreLocale } from '../utils/paymentCheckoutLang'
 import { formatSiteDateTime } from '../utils/siteDateTime'
 import QRCode from 'qrcode'
 import { type PageAlert } from '../utils/alerts'
@@ -232,7 +232,10 @@ export function usePayment() {
 
   const payLink = computed(() => String(paymentResult.value?.pay_url || '').trim())
   // 收银台语言跟随商店当前语言（仅对识别 ?lang= 的收银台生效）
-  const payLinkWithLang = computed(() => withBepusdtLang(payLink.value, String(locale.value || '')))
+  const payLinkWithLang = computed(() => withBepusdtShopOrder(
+    withBepusdtLang(payLink.value, String(locale.value || '')),
+    orderNoResolved.value,
+  ))
   const qrCodeContent = computed(() => String(paymentResult.value?.qr_code || '').trim())
   const cryptoWalletAddress = computed(() => String(paymentResult.value?.wallet_address || '').trim())
   const cryptoChainAmount = computed(() => String(paymentResult.value?.chain_amount || '').trim())

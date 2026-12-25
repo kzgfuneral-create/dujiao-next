@@ -30,7 +30,7 @@ func (r *Reader) ListActiveCategories() ([]contract.Category, error) {
 	}
 	result := make([]contract.Category, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, contract.Category{Slug: row.Slug, CreatedAt: row.CreatedAt})
+		result = append(result, contract.Category{Slug: row.Slug, Name: localizedJSON(row.NameJSON), CreatedAt: row.CreatedAt})
 	}
 	return result, nil
 }
@@ -47,7 +47,24 @@ func (r *Reader) ListActiveProducts(limit int) ([]contract.Product, error) {
 	}
 	result := make([]contract.Product, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, contract.Product{Slug: row.Slug, UpdatedAt: row.UpdatedAt})
+		result = append(result, contract.Product{
+			Slug:        row.Slug,
+			UpdatedAt:   row.UpdatedAt,
+			Title:       localizedJSON(row.TitleJSON),
+			Description: localizedJSON(row.DescriptionJSON),
+		})
 	}
 	return result, nil
+}
+
+func localizedJSON(raw map[string]interface{}) string {
+	if raw == nil {
+		return ""
+	}
+	for _, key := range []string{"zh-CN", "zh-TW", "en-US"} {
+		if value, ok := raw[key].(string); ok && value != "" {
+			return value
+		}
+	}
+	return ""
 }

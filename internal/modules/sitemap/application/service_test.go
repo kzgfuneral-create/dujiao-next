@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,17 +10,19 @@ import (
 )
 
 type catalogStub struct {
-	calls int
+	calls      int
+	products   []contract.Product
+	categories []contract.Category
 }
 
 func (c *catalogStub) ListActiveCategories() ([]contract.Category, error) {
 	c.calls++
-	return nil, nil
+	return c.categories, nil
 }
 
 func (c *catalogStub) ListActiveProducts(int) ([]contract.Product, error) {
 	c.calls++
-	return nil, nil
+	return c.products, nil
 }
 
 type postStub struct {
@@ -67,6 +70,34 @@ func TestGenerateReturnsCachedDocumentWithoutReadingSources(t *testing.T) {
 	}
 	if catalog.calls != 0 || posts.calls != 0 {
 		t.Fatalf("cache hit must skip sources: catalog=%d posts=%d", catalog.calls, posts.calls)
+	}
+}
+
+func TestGenerateLLMsOmitsStaleClaimsAndUnsoldRegions(t *testing.T) {
+	catalog := &catalogStub{
+		products: []contract.Product{{
+			Slug:        "cmhk-ai-sim",
+			Title:       "香港 20GB · 365天",
+			Description: "免实名；插卡即用",
+		}},
+		categories: []contract.Category{
+			{Slug: "us-eu", Name: "欧洲"},
+			{Slug: "japan", Name: "日本"},
+		},
+	}
+	service, err := NewService(catalog, &postStub{}, &cacheStub{})
+	if err != nil {
+		t.Fatalf("new service failed: %v", err)
+	}
+	body, err := service.GenerateLLMs(context.Background(), "https://0xsim.shop")
+	if err != nil {
+		t.Fatalf("generate llms failed: %v", err)
+	}
+	if strings.Contains(body, "免实名") || strings.Contains(body, "插卡即用") || strings.Contains(body, "日本") {
+		t.Fatalf("stale copy leaked into llms.txt: %s", body)
+	}
+	if !strings.Contains(body, "英国及欧洲") {
+		t.Fatalf("us-eu title missing: %s", body)
 	}
 }
 
