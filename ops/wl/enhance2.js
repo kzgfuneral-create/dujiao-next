@@ -61,10 +61,13 @@
       nav.querySelectorAll("#ox-home,#ox-guide,#ox-orders").forEach(function(e){ e.remove(); });
       var notice = nav.querySelector("a[href='/notice']"); if (notice) notice.style.display = "none";
       nav.querySelectorAll("a[href='/guest/orders']").forEach(function(a){ if (a.id !== "ox-orders") a.style.display = "none"; });
-      // 去重：顶栏右侧图标区的「商品中心」(/products) 与「游客查单」(/guest/orders)
-      // 和左侧主导航的「全部商品」「订单查询」指向同一页，属于同一功能的重复入口。
-      // 主导航已有文字入口，右侧图标入口隐藏，保留一个入口即可。
+      // 去重：顶栏右侧图标区的「商品中心」(/products) 和左侧主导航的
+      // 「全部商品」指向同一页，属于重复入口，因此隐藏。
       // 范围只限 header 右侧图标区（header > div），不影响页脚与移动端抽屉。
+      //
+      // 游客查单入口（/guest/orders）不在这里隐藏：
+      // 它是顶栏右侧图标入口，位于 nav 之外，不会被 nav 的 max-[900px]:hidden 隐藏，
+      // 是宽度 ≤ 900px 时唯一仍然可见的查单入口。隐藏它会导致窄屏下无法查单。
       var header = document.querySelector("header");
       if (header) {
         var iconZone = null;
@@ -75,9 +78,14 @@
           iconZone = d;
         });
         if (iconZone) {
-          iconZone.querySelectorAll("a[href='/products'], a[href='/guest/orders']").forEach(function(a){
+          iconZone.querySelectorAll("a[href='/products']").forEach(function(a){
             if (a.id === "ox-orders") return;
             a.style.display = "none";
+          });
+          // 图标入口可能被其他逻辑隐藏过，这里显式恢复，保证 ≤ 900px 时仍可见。
+          iconZone.querySelectorAll("a[href='/guest/orders']").forEach(function(a){
+            if (a.id === "ox-orders") return;
+            a.style.removeProperty("display");
           });
         }
       }
@@ -114,7 +122,7 @@
   var dt=null;
   new MutationObserver(function(){ clearTimeout(dt); dt=setTimeout(decorateCards, 150); }).observe(document.body,{childList:true,subtree:true});
   setTimeout(decorateCards, 600);
-})();  setTimeout(decorateCards, 600);
+
 
   // 语言切换：注入的标签文案在注入时求值，切换后需重算
   window.addEventListener("ox:locale", function(){
