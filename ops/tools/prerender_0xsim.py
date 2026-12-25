@@ -1,29 +1,41 @@
 #!/usr/bin/env python3
-"""Generate 0xSIM prerender HTML from the public catalog APIs.
+"""Generate 0xSIM prerender HTML using the filenames nginx already serves.
 
-This is the source generator for crawler HTML. Production currently runs a
-separate copy at /opt/dujiao-tools/prerender_0xsim.py and writes
-/var/www/0xsim-prerender. Those server files are not in this repository.
+Production nginx looks up:
+  /                 -> /index.html
+  /about            -> /about.html
+  /products         -> /products.html
+  /products/<slug>  -> /products/<slug>.html
+  /categories/<slug>-> /categories/<slug>.html
+  /terms            -> /terms.html
+  /privacy          -> /privacy.html
+  /blog             -> /blog.html
+  /notice           -> /notice.html
+  404               -> /404.html
+  /sitemap.xml      -> /sitemap.xml
 
-The generator:
-- uses a shop-level homepage h1
-- titles us-eu as 英国及欧洲
-- drops unsold regions and 免实名 / 插卡即用
-- omits empty blog/notice and Thailand/Korea/Japan categories
+Directory layouts such as about/index.html are not served by that config.
+This generator writes the flat files above, keeps og:image / twitter tags /
+JSON-LD, and corrects stale region and 免实名 / 插卡即用 copy.
+Empty blog/notice pages are generated so nginx still finds them, but they
+stay out of sitemap.xml.
 """
 from __future__ import annotations
 
 import argparse
 import html
 import json
+import shutil
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 EMPTY_CATEGORY_SLUGS = {"thailand", "korea", "japan"}
 SITE = "https://0xsim.shop"
+DEFAULT_OG_IMAGE = f"{SITE}/uploads/common/2026/12/7ec3e40a-97c6-4eb4-84d0-8a4fb9d49a23.png"
 
 
-def fetch_json(url: str) -> dict:
+def fetch_json(url: str):
     with urllib.request.urlopen(url, timeout=20) as resp:
         payload = json.load(resp)
     return payload.get("data", payload)
@@ -44,15 +56,27 @@ def localized(raw: object, locale: str = "zh-CN") -> str:
 def sanitize(text: str) -> str:
     replacements = (
         ("香港、日本、韩国、泰国、美国与欧洲", "香港、英国及欧洲、美国"),
+        ("覆盖香港、日本、韩国、泰国、美国与欧洲", "覆盖香港、英国及欧洲、美国"),
+        ("香港、日本、韓國、泰國、美國與歐洲", "香港、英國及歐洲、美國"),
+        ("Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Hong Kong, the UK & Europe, and the United States"),
+        ("Coverage across Hong Kong, Japan, Korea, Thailand, the United States and Europe", "Coverage across Hong Kong, the UK & Europe, and the United States"),
         ("免实名注册、插卡即用", "支持游客下单"),
         ("免实名注册，插卡即用，无需提供身份信息", "支持游客直接下单，无需先注册账号"),
+        ("免實名註冊，插卡即用，無需提供身分資訊", "支援訪客直接下單，無需先註冊帳號"),
         ("免实名、可充值续费", "可充值续费"),
+        ("免實名、可充值續費", "可儲值續費"),
         ("免实名；", ""),
         ("免实名，插卡即用", "收货后按说明启用"),
         ("插卡即用", "收货后按说明启用"),
         ("免实名注册", "支持游客下单"),
         ("免实名", ""),
-        ("欧洲分类", "英国及欧洲分类"),
+        ("No real-name registration, top-up", "Guest checkout, top-up"),
+        ("no real-name registration, top-up", "guest checkout, top-up"),
+        ("No real-name registration — plug and use, no identity documents required", "Guest checkout — no account required"),
+        ("同一商品下单时备注即可", "请在结算页选择实体卡或 eSIM"),
+        ("（续费约 3 美元/月）", ""),
+        ("（续费约 5 美元/月）", ""),
+        ("（续费约 8 美元/月）", ""),
     )
     for old, new in replacements:
         text = text.replace(old, new)
@@ -66,9 +90,37 @@ def category_name(category: dict) -> str:
     return sanitize(localized(category.get("name")))
 
 
-def page(title: str, description: str, canonical: str, body: str, asset_tags: str) -> str:
-    safe_title = html.escape(title)
-    safe_desc = html.escape(description)
+def abs_url(path: str) -> str:
+    value = str(path or "").strip()
+    if not value:
+        return DEFAULT_OG_IMAGE
+    if value.startswith("http://") or value.startswith("https://"):
+        return value
+    if not value.startswith("/"):
+        value = "/" + value
+    return SITE + value
+
+
+def json_ld(payload: dict) -> str:
+    return '<script type="application/ld+json">' + json.dumps(payload, ensure_ascii=False) + "</script>"
+
+
+def page(
+    title: str,
+    description: str,
+    canonical: str,
+    body: str,
+    asset_tags: str,
+    *,
+    og_image: str = DEFAULT_OG_IMAGE,
+    og_type: str = "website",
+    robots: str = "",
+    extra_head: str = "",
+    body_prefix: str = "",
+) -> str:
+    safe_title = html.escape(sanitize(title))
+    safe_desc = html.escape(sanitize(description).replace("\n", " "))
+    robots_tag = f'<meta name="robots" content="{html.escape(robots)}">\n' if robots else ""
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -79,15 +131,20 @@ def page(title: str, description: str, canonical: str, body: str, asset_tags: st
 <title>{safe_title}</title>
 <meta name="description" content="{safe_desc}">
 <link rel="canonical" href="{html.escape(canonical)}">
-<meta property="og:title" content="{safe_title}">
+{robots_tag}<meta property="og:title" content="{safe_title}">
 <meta property="og:description" content="{safe_desc}">
 <meta property="og:url" content="{html.escape(canonical)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{html.escape(og_type)}">
 <meta property="og:site_name" content="0xSIM">
-<!--/prerender:head-->
+<meta property="og:image" content="{html.escape(og_image)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{safe_title}">
+<meta name="twitter:description" content="{safe_desc}">
+<meta name="twitter:image" content="{html.escape(og_image)}">
+{extra_head}<!--/prerender:head-->
 </head>
 <body>
-  <div id="app"><main class="prerender-main">{body}</main></div>
+  <div id="app">{body_prefix}<main class="prerender-main">{body}</main></div>
 </body>
 </html>
 """
@@ -101,7 +158,10 @@ def product_card(product: dict) -> str:
     images = product.get("images") or []
     image = ""
     if isinstance(images, list) and images:
-        image = f'<img src="{html.escape(str(images[0]))}" alt="{title}" style="max-width:100%;height:auto;border-radius:12px">'
+        image = (
+            f'<img src="{html.escape(abs_url(str(images[0])))}" alt="{title}" '
+            'style="max-width:100%;height:auto;border-radius:12px">'
+        )
     return (
         f'<article class="product-card"><h3><a href="/products/{slug}">{title}</a></h3>'
         f"{image}<p>{desc}</p><p class=\"price\">{price} CNY</p></article>"
@@ -113,12 +173,47 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+def asset_tags_from_shell(shell_path: str) -> str:
+    if not shell_path:
+        return ""
+    shell = Path(shell_path).read_text(encoding="utf-8")
+    start = shell.find("<script data-cfasync")
+    end = shell.find("<!--prerender:head-->")
+    if start >= 0 and end > start:
+        return shell[start:end].strip()
+    head_start = shell.find("<head>")
+    title_at = shell.find("<title>")
+    if head_start >= 0 and title_at > head_start:
+        return shell[head_start + len("<head>"):title_at].strip()
+    return ""
+
+
+def sitemap_xml(urls: list[tuple[str, str, str]]) -> str:
+    today = date.today().isoformat()
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, freq, priority in urls:
+        parts.extend(
+            [
+                "  <url>",
+                f"    <loc>{html.escape(loc)}</loc>",
+                f"    <lastmod>{today}</lastmod>",
+                f"    <changefreq>{freq}</changefreq>",
+                f"    <priority>{priority}</priority>",
+                "  </url>",
+            ]
+        )
+    parts.append("</urlset>")
+    return "\n".join(parts) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("root", help="output directory")
     parser.add_argument("--api", default=SITE)
-    parser.add_argument("--assets", default="", help="optional HTML snippet with SPA asset tags")
-    parser.add_argument("--shell", default="", help="existing prerender or SPA HTML whose asset tags should be reused")
+    parser.add_argument("--shell", default="", help="existing prerender HTML whose SPA asset tags should be reused")
     args = parser.parse_args()
 
     api = args.api.rstrip("/")
@@ -130,8 +225,10 @@ def main() -> None:
     categories = categories_payload if isinstance(categories_payload, list) else (
         categories_payload.get("items") or categories_payload.get("list") or []
     )
+    config = fetch_json(f"{api}/api/v1/public/config")
+    if not isinstance(config, dict):
+        config = {}
 
-    sold_slugs = {str(p.get("slug") or "") for p in products}
     sold_category_ids = {p.get("category_id") for p in products}
     visible_categories = []
     for category in categories:
@@ -142,20 +239,20 @@ def main() -> None:
             continue
         visible_categories.append(category)
 
-    asset_tags = args.assets
-    if not asset_tags and args.shell:
-        shell = Path(args.shell).read_text(encoding="utf-8")
-        start = shell.find("<script data-cfasync")
-        end = shell.find("<!--prerender:head-->")
-        if start >= 0 and end > start:
-            asset_tags = shell[start:end].strip()
-        else:
-            head_start = shell.find("<head>")
-            title_at = shell.find("<title>")
-            if head_start >= 0 and title_at > head_start:
-                asset_tags = shell[head_start + len("<head>"):title_at].strip()
+    brand = config.get("brand") or {}
+    seo = config.get("seo") or {}
+    about = config.get("about") or {}
+    legal = config.get("legal") or {}
+    site_title = localized(seo.get("title")) or "0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲实体 SIM · 支持 USDT"
+    site_desc = sanitize(localized(seo.get("description")) or "0xSIM 流量卡：香港、英国及欧洲、美国实体 SIM，支持游客下单、可充值续费，支持 USDT 支付。")
+    og_image = abs_url(str(brand.get("site_logo") or DEFAULT_OG_IMAGE))
+    asset_tags = asset_tags_from_shell(args.shell)
+
     root = Path(args.root)
-    home_desc = "0xSIM 流量卡：香港、英国及欧洲、美国实体 SIM，支持游客下单、可充值续费，支持 USDT 支付。"
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True, exist_ok=True)
+
     product_links = "".join(
         f'<li><a href="/products/{html.escape(str(p.get("slug") or ""))}">{html.escape(sanitize(localized(p.get("title"))))}</a></li>'
         for p in products
@@ -165,6 +262,17 @@ def main() -> None:
         for c in visible_categories
     )
     cards = "".join(product_card(p) for p in products)
+    org_ld = json_ld(
+        {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": "0xSIM",
+            "url": f"{SITE}/",
+            "logo": og_image,
+            "description": site_desc,
+            "sameAs": ["https://t.me/SIMCard_Niko"],
+        }
+    )
     home_body = (
         "<h1>0xSIM 全球流量卡</h1>"
         '<p class="lead">香港、英国及欧洲、美国实体 SIM，支持游客下单，可充值续费。</p>'
@@ -174,16 +282,46 @@ def main() -> None:
         f'<section><h2>热门商品</h2>{cards}</section>'
         "<section><h2>关于 0xSIM</h2><p>0xSIM 专注为跨境用户、AI 服务重度用户与 Web3 从业者提供香港、英国及欧洲、美国的实体 SIM 卡与 eSIM。"
         "支持游客下单，可充值续费与流量包加购。</p><p><a href=\"/about\">了解更多 →</a></p></section>"
+        '<section><h2>服务条款与隐私政策</h2><ul class="link-list"><li><a href="/terms">服务条款</a></li>'
+        '<li><a href="/privacy">隐私政策</a></li></ul></section>'
     )
-    write(root / "index.html", page("0xSIM · 全球流量卡一站购齐｜香港/英国/欧洲实体 SIM · 支持 USDT", home_desc, f"{SITE}/", home_body, asset_tags))
+    write(
+        root / "index.html",
+        page(site_title, site_desc, f"{SITE}/", home_body, asset_tags, og_image=og_image, extra_head=org_ld + "\n"),
+    )
 
-    about_body = (
-        "<h1>关于 0xSIM</h1>"
-        "<p>0xSIM 专注为跨境用户、AI 服务重度用户与 Web3 从业者提供香港、英国及欧洲、美国的实体 SIM 卡与 eSIM。"
-        "支持游客直接下单，无需先注册账号；可充值续费与流量包加购。</p>"
-        "<p>支付支持 USDT（TRC20 / BEP20）；中国大陆包邮，24–48 小时发出。</p>"
+    about_title = sanitize(localized((about.get("hero") or {}).get("title")) or "关于 0xSIM")
+    about_lead = sanitize(localized((about.get("hero") or {}).get("subtitle")))
+    about_intro = sanitize(localized(about.get("introduction")))
+    service_items = "".join(
+        f"<li>{html.escape(sanitize(localized(item)))}</li>"
+        for item in ((about.get("services") or {}).get("items") or [])
+        if sanitize(localized(item))
     )
-    write(root / "about" / "index.html", page("关于 0xSIM", "关于 0xSIM：香港、英国及欧洲、美国流量卡，支持游客下单与 USDT 支付。", f"{SITE}/about", about_body, asset_tags))
+    contact_text = sanitize(localized((about.get("contact") or {}).get("text")))
+    about_body = (
+        f"<h1>{html.escape(about_title)}</h1>"
+        f'<p class="lead">{html.escape(about_lead)}</p>'
+        f"<section><h2>关于我们</h2><p>{html.escape(about_intro).replace(chr(10), '<br>')}</p></section>"
+        f"<section><h2>{html.escape(sanitize(localized((about.get('services') or {}).get('title')) or '为什么选择 0xSIM'))}</h2>"
+        f'<ul class="link-list">{service_items}</ul></section>'
+        f"<section><h2>联系我们</h2><p>{html.escape(contact_text).replace(chr(10), '<br>')}</p>"
+        '<p><a href="https://t.me/SIMCard_Niko">Telegram 客服</a></p></section>'
+    )
+    write(
+        root / "about.html",
+        page(f"关于 - {site_title}", about_lead or site_desc, f"{SITE}/about", about_body, asset_tags, og_image=og_image),
+    )
+
+    products_body = (
+        "<h1>商品中心</h1>"
+        f'<section><h2>分类</h2><ul class="link-list">{category_links}</ul></section>'
+        f'<section><h2>全部商品</h2>{cards}</section>'
+    )
+    write(
+        root / "products.html",
+        page(f"商品中心 - {site_title}", site_desc, f"{SITE}/products", products_body, asset_tags, og_image=og_image),
+    )
 
     for category in visible_categories:
         slug = str(category.get("slug") or "")
@@ -191,35 +329,199 @@ def main() -> None:
         cat_products = [p for p in products if p.get("category_id") == category.get("id")]
         if not cat_products:
             continue
+        other_links = "".join(
+            f'<li><a href="/categories/{html.escape(str(c.get("slug") or ""))}">{html.escape(category_name(c))}</a></li>'
+            for c in visible_categories
+            if str(c.get("slug") or "") != slug
+        )
+        titles = "、".join(sanitize(localized(p.get("title"))) for p in cat_products)
+        lead = f"{name}分类在售商品：{titles}。0xSIM 支持游客下单、可充值续费，支持 USDT（TRC20 / BEP20）支付。"
         body = (
             f"<h1>{html.escape(name)}</h1>"
-            f'<p class="lead">{html.escape(name)}分类在售商品。</p>'
+            f'<p class="lead">{html.escape(lead)}</p>'
             f'<section><h2>商品列表</h2>{"".join(product_card(p) for p in cat_products)}</section>'
+            f'<section><h2>其他分类</h2><ul class="link-list">{other_links}</ul></section>'
+            '<p><a href="/products">← 返回商品中心</a></p>'
         )
         write(
-            root / "categories" / slug / "index.html",
-            page(f"{name} - 0xSIM", f"{name}分类在售商品。0xSIM 支持游客下单与 USDT 支付。", f"{SITE}/categories/{slug}", body, asset_tags),
+            root / "categories" / f"{slug}.html",
+            page(f"{name} - {site_title}", lead, f"{SITE}/categories/{slug}", body, asset_tags, og_image=og_image),
         )
 
+    category_by_id = {c.get("id"): c for c in visible_categories}
     for product in products:
         slug = str(product.get("slug") or "")
-        if not slug or slug not in sold_slugs:
+        if not slug:
             continue
         title = sanitize(localized(product.get("title")))
-        desc = sanitize(localized(product.get("description")))
-        body = f"<h1>{html.escape(title)}</h1><p class=\"lead\">{html.escape(desc)}</p>{product_card(product)}"
+        seo_desc = sanitize(localized((product.get("seo_meta") or {}).get("description")) or localized(product.get("description")))
+        images = [abs_url(str(img)) for img in (product.get("images") or [])]
+        product_image = images[0] if images else og_image
+        category = category_by_id.get(product.get("category_id")) or product.get("category") or {}
+        cat_slug = str(category.get("slug") or "")
+        cat_name = category_name(category) if category else ""
+        content = sanitize(localized(product.get("content")))
+        availability = "https://schema.org/OutOfStock" if product.get("is_sold_out") else "https://schema.org/InStock"
+        product_ld = json_ld(
+            {
+                "@context": "https://schema.org",
+                "@type": "Product",
+                "name": title,
+                "url": f"{SITE}/products/{slug}",
+                "description": seo_desc,
+                "image": images or [product_image],
+                "category": cat_name,
+                "offers": {
+                    "@type": "Offer",
+                    "price": str(product.get("price_amount") or ""),
+                    "priceCurrency": "CNY",
+                    "availability": availability,
+                },
+            }
+        )
+        cat_link = (
+            f'<li><a href="/categories/{html.escape(cat_slug)}">{html.escape(cat_name)}</a></li>'
+            if cat_slug
+            else ""
+        )
+        body = (
+            f"<h1>{html.escape(title)}</h1>"
+            f'<p class="price">{html.escape(str(product.get("price_amount") or ""))} CNY</p>'
+            f'<p class="lead">{html.escape(seo_desc)}</p>'
+            f'<img src="{html.escape(product_image)}" alt="{html.escape(title)}" style="max-width:100%;height:auto;border-radius:12px">'
+            f'<section class="product-content">{content}</section>'
+            f'<section><h2>商品信息</h2><ul class="link-list">{cat_link}<li><a href="/products">商品中心</a></li></ul></section>'
+            '<p><a href="/products">← 返回商品中心</a></p>'
+        )
         write(
-            root / "products" / slug / "index.html",
-            page(f"{title} - 0xSIM", desc, f"{SITE}/products/{slug}", body, asset_tags),
+            root / "products" / f"{slug}.html",
+            page(
+                title,
+                seo_desc,
+                f"{SITE}/products/{slug}",
+                body,
+                asset_tags,
+                og_image=product_image,
+                og_type="product",
+                body_prefix=product_ld,
+            ),
         )
 
-    llms = ["# 0xSIM", "", "> 0xSIM 提供香港、英国及欧洲、美国流量卡。支持游客下单，可充值续费，支持 USDT 支付。", "", "## 商品", ""]
+    terms_html = localized(legal.get("terms"))
+    privacy_html = localized(legal.get("privacy"))
+    write(
+        root / "terms.html",
+        page(
+            f"服务条款 - {site_title}",
+            "欢迎使用 0xSIM。下单即表示你同意服务条款。",
+            f"{SITE}/terms",
+            f'<h1>服务条款</h1><section class="legal-content">{terms_html}</section><p><a href="/">← 返回首页</a></p>',
+            asset_tags,
+            og_image=og_image,
+        ),
+    )
+    write(
+        root / "privacy.html",
+        page(
+            f"隐私政策 - {site_title}",
+            "0xSIM 隐私政策：只收集完成订单所必需的信息。",
+            f"{SITE}/privacy",
+            f'<h1>隐私政策</h1><section class="legal-content">{privacy_html}</section><p><a href="/">← 返回首页</a></p>',
+            asset_tags,
+            og_image=og_image,
+        ),
+    )
+
+    empty_links = (
+        '<section><h2>快速链接</h2><ul class="link-list">'
+        '<li><a href="/products">商品中心</a></li><li><a href="/about">关于我们</a></li>'
+        '<li><a href="/terms">服务条款</a></li><li><a href="/privacy">隐私政策</a></li>'
+        "</ul></section>"
+    )
+    write(
+        root / "blog.html",
+        page(
+            f"博客 - {site_title}",
+            "博客：0xSIM 最新动态。",
+            f"{SITE}/blog",
+            f"<h1>博客</h1><section><p>暂无文章</p></section>{empty_links}",
+            asset_tags,
+            og_image=og_image,
+            robots="noindex,follow",
+        ),
+    )
+    write(
+        root / "notice.html",
+        page(
+            f"公告 - {site_title}",
+            "公告：0xSIM 站点通知。",
+            f"{SITE}/notice",
+            f"<h1>公告</h1><section><p>暂无公告</p></section>{empty_links}",
+            asset_tags,
+            og_image=og_image,
+            robots="noindex,follow",
+        ),
+    )
+    write(
+        root / "404.html",
+        page(
+            f"页面不存在 - {site_title}",
+            "你访问的页面可能已移动、删除，或链接地址有误。你可以继续浏览 0xSIM 的其他内容。",
+            f"{SITE}/404.html",
+            "<h1>页面不存在</h1><p class=\"lead\">你访问的页面可能已移动、删除，或链接地址有误。你可以继续浏览 0xSIM 的其他内容。</p>"
+            '<section><h2>你可能会用到</h2><ul class="link-list"><li><a href="/">首页</a></li>'
+            '<li><a href="/products">商品中心</a></li><li><a href="/about">关于我们</a></li>'
+            '<li><a href="/terms">服务条款</a></li><li><a href="/privacy">隐私政策</a></li></ul></section>',
+            asset_tags,
+            og_image=og_image,
+            robots="noindex,follow",
+        ),
+    )
+
+    sitemap_urls = [
+        (f"{SITE}/", "daily", "1.0"),
+        (f"{SITE}/products", "daily", "0.9"),
+        (f"{SITE}/about", "monthly", "0.3"),
+        (f"{SITE}/terms", "yearly", "0.2"),
+        (f"{SITE}/privacy", "yearly", "0.2"),
+    ]
+    for category in visible_categories:
+        sitemap_urls.append((f"{SITE}/categories/{category.get('slug')}", "weekly", "0.7"))
     for product in products:
-        llms.append(f"- [{sanitize(localized(product.get('title')))}]({SITE}/products/{product.get('slug')}): {sanitize(localized(product.get('description')))}")
+        sitemap_urls.append((f"{SITE}/products/{product.get('slug')}", "daily", "0.8"))
+    write(root / "sitemap.xml", sitemap_xml(sitemap_urls))
+
+    llms = [
+        "# 0xSIM",
+        "",
+        "> 0xSIM 提供香港、英国及欧洲、美国流量卡。支持游客下单，可充值续费，支持 USDT 支付。",
+        "",
+        "## 商品",
+        "",
+    ]
+    for product in products:
+        llms.append(
+            f"- [{sanitize(localized(product.get('title')))}]({SITE}/products/{product.get('slug')}): "
+            f"{sanitize(localized(product.get('description')))}"
+        )
     llms.extend(["", "## 分类", ""])
     for category in visible_categories:
         llms.append(f"- [{category_name(category)}]({SITE}/categories/{category.get('slug')})")
-    write(root / "llms.txt", "\n".join(llms) + "\n")
+    llms.extend(
+        [
+            "",
+            "## 站点",
+            "",
+            f"- 商品中心: {SITE}/products",
+            f"- 关于我们: {SITE}/about",
+            f"- 服务条款: {SITE}/terms",
+            f"- 隐私政策: {SITE}/privacy",
+            "",
+            "Telegram 客服: https://t.me/SIMCard_Niko",
+            "",
+        ]
+    )
+    write(root / "llms.txt", "\n".join(llms))
 
 
 if __name__ == "__main__":
