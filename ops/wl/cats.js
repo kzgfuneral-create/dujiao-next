@@ -49,7 +49,11 @@
     var l=oxL(); var key=(l.indexOf("zh")<0)?"en":((l.indexOf("tw")>=0||l.indexOf("hk")>=0||l.indexOf("hant")>=0)?"tw":"cn");
     var n=String(name||"").trim();
     if(!n || n.toLowerCase()===String(slug||"").toLowerCase()){
-      var hit=CATN[norm(slug)]; if(hit) return hit[key];
+      // 先按原始 slug 查表（表键如 "us-eu" 本身带连字符），再退回 norm(slug) 查
+      // （表键如 "hk"、"eu" 这类本身即可被 norm 的键）。
+      // 注意：只用 norm 查会把 "us-eu" 变成 "useu"，查不到就会漏出 slug 本身。
+      var raw=String(slug||"").trim().toLowerCase();
+      var hit=CATN[raw]||CATN[norm(raw)]; if(hit) return hit[key];
     }
     return n;
   }

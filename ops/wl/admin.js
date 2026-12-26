@@ -75,7 +75,7 @@
       var kids=Array.isArray(o.children)?o.children:[];
       if(kids.length){
         var tip=document.createElement('div');
-        tip.style.cssText='font-weight:600;margin-bottom:4px;color:#374151';
+        tip.style.cssText='font-weight:600;margin-bottom:4px;color:#6B5D4E';
         tip.textContent='选择要发货的子单（可只勾部分，实现拆包/部分发货）：';
         host.appendChild(tip);
         kids.forEach(function(c){
@@ -104,16 +104,16 @@
     if (document.getElementById('ox-ship-panel')) return;
     var el=document.createElement('div');
     el.id='ox-ship-panel';
-    el.style.cssText='margin-top:16px;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;background:#fafafa;color:#111;font-family:inherit';
+    el.style.cssText='margin-top:16px;border:1px solid #DED6C7;border-radius:12px;padding:14px 16px;background:#FFFDF8;color:#3A2E24;font-family:inherit';
     el.innerHTML=''
       +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">发货 · 录入物流单号（人工交付）</div>'
-      +'<div id="ox-ship-kids" style="font-size:12.5px;color:#374151;margin:0 0 10px">正在加载订单子单...</div>'
+      +'<div id="ox-ship-kids" style="font-size:12.5px;color:#6B5D4E;margin:0 0 10px">正在加载订单子单...</div>'
       +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
-      +'<input id="ox-ship-courier" placeholder="快递公司，如 中通" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:150px">'
-      +'<input id="ox-ship-track" placeholder="运单号" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:200px">'
-      +'<input id="ox-ship-note" placeholder="备注（可选）" style="height:36px;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;width:170px">'
-      +'<button type="button" id="ox-ship-go" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:#111;color:#fff;font-size:13px;font-weight:600;cursor:pointer">录入物流并发货</button>'
-      +'<span id="ox-ship-msg" style="font-size:13px;color:#6b7280"></span>'
+      +'<input id="ox-ship-courier" placeholder="快递公司，如 中通" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:150px">'
+      +'<input id="ox-ship-track" placeholder="运单号" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:200px">'
+      +'<input id="ox-ship-note" placeholder="备注（可选）" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:170px">'
+      +'<button type="button" id="ox-ship-go" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:#B4633A;color:#FFFDF8;font-size:13px;font-weight:600;cursor:pointer">录入物流并发货</button>'
+      +'<span id="ox-ship-msg" style="font-size:13px;color:#6B5D4E"></span>'
       +'</div>';
     dlg.appendChild(el);
     renderKids(orderNo);
@@ -123,7 +123,7 @@
       var tracking=document.getElementById('ox-ship-track').value.trim();
       var note=document.getElementById('ox-ship-note').value.trim();
       if(!courier || !tracking){ msg.style.color='#b91c1c'; msg.textContent='请填写快递公司和运单号'; return; }
-      msg.style.color='#6b7280'; msg.textContent='查询订单中...';
+      msg.style.color='#6B5D4E'; msg.textContent='查询订单中...';
       loadOrderDetail(orderNo).then(function(o){
         var allowedParent=['paid','fulfilling','partially_delivered'];
         if(allowedParent.indexOf(o.status)<0) throw new Error('当前订单状态不可发货：'+o.status);

@@ -269,6 +269,13 @@ EXTRA_ASSET_RE = re.compile(
     re.S,
 )
 
+# 匹配任意版本号的 theme.css link 及其可能紧跟的 ox-ready script，
+# 用于生成前把旧版本副本清干净，避免页面上出现多份 theme.css。
+THEME_LINK_ANY_RE = re.compile(
+    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>(?:<script[^>]*>.*?</script>)?',
+    re.S,
+)
+
 # 预渲染页必须与线上 SPA 页（/cart、/guest/orders）用同一份主题样式，
 # 否则直接打开预渲染页会看到冷灰紫背景 + 蓝色按钮。
 # 下面的常量是 ops/prerender/*.html 里注入块的唯一来源：
@@ -276,7 +283,7 @@ EXTRA_ASSET_RE = re.compile(
 #   - THEME_LINK_TAGS / THEME_SCRIPT_TAGS：拆成精确字符串，用于按字符串幂等去重
 #     （不要改成正则，转义很容易踩坑；也不要写成普通字符串，否则会被逐字符替换）
 THEME_ASSET_TAGS = (
-    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d">'
+    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261226a">'
     '<script>(function(){function r(){var im=document.querySelectorAll("header a img");'
     'for(var k=0;k<im.length;k++){if((im[k].getAttribute("src")||"").indexOf("/uploads/")>=0){'
     'document.documentElement.classList.add("ox-ready");if(o)o.disconnect();return;}}}'
@@ -284,7 +291,7 @@ THEME_ASSET_TAGS = (
     'r();setTimeout(function(){document.documentElement.classList.add("ox-ready");},8000);})();</script>'
 )
 THEME_LINK_TAGS = (
-    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261218d">',
+    '<link rel="stylesheet" href="/uploads/wl/theme.css?v=20261226a">',
 )
 THEME_SCRIPT_TAGS = (
     '<script>(function(){function r(){var im=document.querySelectorAll("header a img");',
@@ -296,11 +303,18 @@ THEME_SCRIPT_TAGS = (
 
 
 def strip_theme_tags(text: str) -> str:
-    """按精确字符串去掉上一轮注入的 theme.css / ox-ready，保证重复生成不叠加。"""
+    """去掉上一轮注入的 theme.css / ox-ready，保证重复生成不叠加。
+
+    除了按精确字符串去重，这里还要按「任意版本号」的 theme.css link 清理：
+    之前的生成结果里可能残留旧版本号（例如 v=20261218d）的 link，
+    只按新版本字符串去重会把旧副本留下来，页面上就会出现两份 theme.css。
+    """
     for old in THEME_LINK_TAGS:
         text = text.replace(old, "")
     for old in THEME_SCRIPT_TAGS:
         text = text.replace(old, "")
+    # 清理任意版本号的 theme.css link（带或不带随后的 ox-ready script）
+    text = THEME_LINK_ANY_RE.sub("", text)
     return text
 
 
