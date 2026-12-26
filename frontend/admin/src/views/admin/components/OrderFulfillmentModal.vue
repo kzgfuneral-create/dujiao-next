@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder } from '@/api/types'
@@ -9,6 +9,7 @@ import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/compon
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const props = defineProps<{
   modelValue: boolean
@@ -27,6 +28,42 @@ const { t } = useI18n()
 const detailLoading = ref(false)
 const detailError = ref('')
 const selectedOrder = ref<AdminOrder | null>(null)
+
+// 当前录入交付的目标子单。
+// 后台订单列表会同时展示父单与子单，若不显式限定，可能把**其它订单**的子单
+// （例如已取消的子单）带进发货表单。这里只允许选择当前订单下、仍可发货的子单。
+const targetOrderId = ref<number | null>(null)
+
+const isFulfillableOrder = (order: AdminOrder | null): boolean => {
+  if (!order) return false
+  if (order.fulfillment) return false
+  if (order.status !== 'paid' && order.status !== 'fulfilling') return false
+  if (Array.isArray(order.items) && order.items.length > 0) {
+    return order.items.every((item) => item.fulfillment_type === 'manual')
+  }
+  return false
+}
+
+// 当前订单（父单或直接子单）下可发货的子单列表。
+const fulfillableChildren = computed<AdminOrder[]>(() => {
+  const order = selectedOrder.value
+  if (!order) return []
+  // 已经是子单：只能给自己发货。
+  if (order.parent_id != null) return isFulfillableOrder(order) ? [order] : []
+  const children = Array.isArray(order.children) ? order.children : []
+  return children.filter((child) => isFulfillableOrder(child))
+})
+
+// 表单里展示的目标订单：父单没有可发货子单时，用父单自身。
+const targetOrder = computed<AdminOrder | null>(() => {
+  const order = selectedOrder.value
+  if (!order) return null
+  const candidates = fulfillableChildren.value
+  if (!candidates.length) return null
+  const picked = candidates.find((c) => c.id === targetOrderId.value)
+  return picked || candidates[0] || null
+})
+
 const fulfillmentSubmitting = ref(false)
 const fulfillmentError = ref('')
 const fulfillmentSuccess = ref('')
@@ -43,6 +80,18 @@ const addDeliveryEntry = () => {
 
 const removeDeliveryEntry = (index: number) => {
   fulfillmentForm.entries.splice(index, 1)
+}
+
+// 交付字段名中文映射：carrier -> 快递公司，tracking_no -> 运单号。
+const DELIVERY_FIELD_LABELS: Record<string, string> = {
+  carrier: '快递公司',
+  tracking_no: '运单号',
+}
+
+const deliveryFieldLabel = (key: string) => {
+  const raw = String(key || '').trim()
+  if (!raw) return t('admin.orders.fulfillmentDeliveryKeyPlaceholder')
+  return DELIVERY_FIELD_LABELS[raw] || t('admin.orders.fulfillmentDeliveryKeyPlaceholder')
 }
 
 const buildDeliveryDataPayload = () => {
@@ -70,6 +119,7 @@ const hasFulfillmentSubmitData = () => {
 }
 
 const resetFulfillmentForm = () => {
+  targetOrderId.value = null
   fulfillmentForm.note = ''
   fulfillmentForm.entries = [createEmptyDeliveryEntry()]
   fulfillmentError.value = ''
@@ -91,7 +141,11 @@ const fetchOrderDetail = async (orderId: number) => {
 }
 
 const submitFulfillment = async () => {
-  if (!selectedOrder.value) return
+  const target = targetOrder.value
+  if (!target) {
+    fulfillmentError.value = t('admin.orders.fulfillmentNoFulfillableTarget')
+    return
+  }
   fulfillmentError.value = ''
   fulfillmentSuccess.value = ''
   if (!hasFulfillmentSubmitData()) {
@@ -101,7 +155,7 @@ const submitFulfillment = async () => {
   fulfillmentSubmitting.value = true
   try {
     await adminAPI.createFulfillment({
-      order_id: Number(selectedOrder.value.id),
+      order_id: Number(target.id),
       delivery_data: buildDeliveryDataPayload(),
     })
     fulfillmentSuccess.value = t('admin.orders.fulfillmentSuccess')
@@ -169,7 +223,11 @@ watch(
             <Card class="rounded-lg border-border bg-background shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
-                <div class="text-foreground mt-1 font-mono">{{ selectedOrder.order_no }}</div>
+                <div class="text-foreground mt-1 font-mono break-all">{{ selectedOrder.order_no }}</div>
+                <div v-if="targetOrder && targetOrder.id !== selectedOrder.id" class="mt-2 rounded-md border border-border bg-muted/30 p-2">
+                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTargetOrder') }}</div>
+                  <div class="mt-0.5 text-xs font-medium text-foreground break-all">{{ targetOrder.order_no }}</div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -184,6 +242,21 @@ watch(
               />
             </div>
 
+            <div v-if="fulfillableChildren.length > 1" class="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+              <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentTargetOrder') }}</div>
+              <Select v-model="targetOrderId" :class="'w-full'">
+                <SelectTrigger class="h-9 w-full">
+                  <SelectValue :placeholder="t('admin.orders.fulfillmentTargetOrderPlaceholder')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="child in fulfillableChildren" :key="child.id" :value="String(child.id)">
+                    {{ child.order_no }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <div class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTargetOrderHint') }}</div>
+            </div>
+
             <div class="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
               <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentDeliveryData') }}</div>
@@ -193,7 +266,7 @@ watch(
               </div>
               <div class="space-y-2">
                 <div v-for="(entry, entryIndex) in fulfillmentForm.entries" :key="entryIndex" class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2">
-                  <Input v-model="entry.key" :placeholder="t('admin.orders.fulfillmentDeliveryKeyPlaceholder')" />
+                  <Input v-model="entry.key" :placeholder="deliveryFieldLabel(entry.key)" />
                   <Input v-model="entry.value" :placeholder="t('admin.orders.fulfillmentDeliveryValuePlaceholder')" />
                   <Button class="w-full md:w-auto" type="button" size="sm" variant="destructive" @click="removeDeliveryEntry(entryIndex)">
                     {{ t('admin.common.delete') }}

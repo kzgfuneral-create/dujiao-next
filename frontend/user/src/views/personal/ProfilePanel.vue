@@ -43,8 +43,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-xs text-muted-foreground">{{ t('personalCenter.profile.subtitle') }}</p>
+      <div class="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-end">
         <Button type="submit" :disabled="userProfileStore.savingProfile" class="h-11 font-bold">
           {{ userProfileStore.savingProfile ? t('personalCenter.profile.saving') : t('personalCenter.profile.save') }}
         </Button>

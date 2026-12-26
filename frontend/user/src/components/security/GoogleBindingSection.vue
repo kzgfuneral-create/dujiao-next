@@ -7,7 +7,8 @@
           {{ googleEnabled ? t('personalCenter.security.googleSubtitle') : t('personalCenter.security.googleDisabledTip') }}
         </p>
       </div>
-      <Badge :variant="googleBound ? 'success' : 'warning'" size="sm">
+      <!-- 未绑定时用普通小标签（neutral），不再用醒目的 warning 徽章 -->
+      <Badge :variant="googleBound ? 'success' : 'default'" size="sm">
         {{ googleBound ? t('personalCenter.security.googleBound') : t('personalCenter.security.googleUnbound') }}
       </Badge>
     </div>
@@ -53,13 +54,13 @@
     </div>
 
     <div v-else class="mt-4 space-y-3">
-      <p class="text-xs text-muted-foreground">
+      <!-- 站点未开启 Google 登录时，标题下方已经有一行「站点暂未开启 Google 登录」说明，
+           这里不再重复一遍；只有站点已开启、账号未绑定时才提示怎么绑定。 -->
+      <p v-if="googleEnabled" class="text-xs text-muted-foreground">
         {{
-          !googleEnabled
-            ? t('personalCenter.security.googleDisabledTip')
-            : isTelegramMiniApp
-              ? t('personalCenter.security.googleMiniAppUnavailable')
-              : t('personalCenter.security.googleUnboundTip')
+          isTelegramMiniApp
+            ? t('personalCenter.security.googleMiniAppUnavailable')
+            : t('personalCenter.security.googleUnboundTip')
         }}
       </p>
       <GoogleIdentityButton

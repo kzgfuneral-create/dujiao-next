@@ -649,19 +649,19 @@ watch(
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[920px]">
+      <Table class="min-w-0 sm:min-w-[920px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="w-10 px-3 py-3">
+            <TableHead class="w-10 px-3 py-3 hidden md:table-cell">
               <Checkbox :model-value="allSelected ? true : (selectedIds.size > 0 ? 'indeterminate' : false)" @update:model-value="toggleSelectAll" />
             </TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.id') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[320px]">{{ t('admin.products.table.name') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.price') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.products.table.category') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.sort') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.status') }}</TableHead>
-            <TableHead class="px-6 py-3 text-right">{{ t('admin.products.table.action') }}</TableHead>
+            <TableHead class="px-6 py-3 hidden md:table-cell">{{ t('admin.products.table.id') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[120px] max-w-[120px] md:min-w-[180px] md:max-w-none">{{ t('admin.products.table.name') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.products.table.price') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[220px] hidden lg:table-cell">{{ t('admin.products.table.category') }}</TableHead>
+            <TableHead class="px-6 py-3 hidden lg:table-cell">{{ t('admin.products.table.sort') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[68px] max-w-[68px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.products.table.status') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.products.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -674,21 +674,21 @@ watch(
             <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.products.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="product in products" :key="product.id" class="hover:bg-muted/30">
-            <TableCell class="w-10 px-3 py-4">
+            <TableCell class="w-10 px-3 py-4 hidden md:table-cell">
               <Checkbox :model-value="selectedIds.has(product.id)" @update:model-value="() => toggleSelect(product.id)" />
             </TableCell>
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 hidden md:table-cell">
               <IdCell :value="product.id" />
             </TableCell>
-            <TableCell class="px-6 py-4">
-              <div class="flex min-w-[320px] items-center gap-4">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-xs text-muted-foreground">
+            <TableCell class="px-6 py-4 min-w-[120px] max-w-[120px] md:min-w-[180px] md:max-w-none">
+              <div class="flex items-center gap-4">
+                <div class="hidden md:flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-xs text-muted-foreground">
                   <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="font-medium text-foreground break-words">{{ getLocalizedText(product.title) }}</div>
-                  <div class="text-xs text-muted-foreground font-mono break-all">{{ product.slug }}</div>
+                  <div class="font-medium text-foreground break-words whitespace-normal">{{ getLocalizedText(product.title) }}</div>
+                  <div class="hidden md:block text-xs text-muted-foreground font-mono break-all">{{ product.slug }}</div>
                   <div class="mt-2 flex flex-wrap gap-2">
                     <span class="rounded-full border px-2 py-0.5 text-[11px]" :class="purchaseTypeBadgeClass(product)">
                       {{ product.purchase_type === 'guest' ? t('admin.products.purchaseType.guest') : t('admin.products.purchaseType.member') }}
@@ -733,13 +733,13 @@ watch(
                 </div>
               </div>
             </TableCell>
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">
               <div class="font-mono text-foreground">{{ formatPrice(product.price_amount, siteCurrency) }}</div>
               <div v-if="formatWholesaleSummary(product)" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
                 {{ formatWholesaleSummary(product) }}
               </div>
             </TableCell>
-            <TableCell class="px-6 py-4 min-w-[220px]">
+            <TableCell class="px-6 py-4 min-w-[220px] hidden lg:table-cell">
               <div v-if="editingCategoryId === product.id" class="min-w-[140px]">
                 <Select
                   :modelValue="String(product.category_id || '')"
@@ -770,7 +770,7 @@ watch(
                 {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 hidden lg:table-cell">
               <div v-if="editingSortId === product.id" class="flex items-center gap-1">
                 <Input
                   :id="`sort-input-${product.id}`"
@@ -792,9 +792,9 @@ watch(
                 {{ product.sort_order || 0 }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 min-w-[68px] max-w-[68px] md:min-w-[120px] md:max-w-none whitespace-nowrap">
               <span
-                class="inline-flex cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
+                class="inline-flex cursor-pointer flex-nowrap items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs leading-5 transition-colors"
                 :class="product.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
                 :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
                 @click="toggleStatus(product)"
@@ -802,7 +802,7 @@ watch(
                 {{ product.is_active ? t('admin.products.status.active') : t('admin.products.status.inactive') }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-right">
+            <TableCell class="min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none px-6 py-4 text-right bg-card sm:sticky sm:right-0 sm:z-10">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(product)">{{ t('admin.products.actions.delete') }}</Button>

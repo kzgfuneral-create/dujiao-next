@@ -47,7 +47,7 @@
         <div class="order-1 lg:order-2">
           <ProductTaxonomy :category-path="categoryPath" :facets="productFacetGroups" />
           <span v-if="categoryName && !String(getLocalizedText(product.title) || '').includes(categoryName)" class="block truncate text-[13px] font-semibold text-muted-foreground">{{ categoryName }}</span>
-          <h1 class="my-2 mb-3 text-[32px] font-extrabold">{{ getLocalizedText(product.title) }}</h1>
+          <h1 class="break-keep-cjk my-2 mb-3 text-[32px] font-extrabold">{{ getLocalizedText(product.title) }}</h1>
 
           <div class="mb-1.5 flex flex-wrap gap-2">
             <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold" :class="stockPillTone">{{ getStockStatusLabel(product) }}</span>
@@ -174,7 +174,10 @@
           <div v-if="purchaseWarning" class="my-3.5 rounded-sm bg-warning/10 px-3.5 py-2.5 text-sm font-semibold text-warning">{{ purchaseWarning }}</div>
 
           <!-- 操作 -->
-          <div ref="purchaseActionsRef" class="mt-[18px] flex flex-wrap gap-3">
+          <!-- 移动端由底部固定两行购买条（VaultProductMobileBar）承担购买操作，
+               这里在移动端隐藏，避免同一屏出现两组「加入购物车 / 立即购买」按钮。
+               桌面端仍显示页面内购买区。 -->
+          <div ref="purchaseActionsRef" class="mt-[18px] hidden flex-wrap gap-3 lg:flex">
             <Button v-if="requiresLogin" class="h-12 w-full rounded-full text-[17px] font-bold" @click="goLogin">{{ t('productDetail.loginToBuy') }}</Button>
             <template v-else>
               <Button class="h-12 flex-1 rounded-full text-[17px] font-bold" :disabled="!canPurchase" @click="buyNow"><Zap /> {{ t('productDetail.buyNow') }}</Button>
@@ -307,7 +310,16 @@ const setupMobileBarObserver = () => {
   observer = new IntersectionObserver(
     (entries) => {
       const entry = entries[0]
-      if (entry) showMobileBar.value = !entry.isIntersecting
+      // 只在桌面端用观察器收起固定条：移动端固定条是唯一的购买入口，必须常驻。
+      // 移动端若跟随观察器收起，主题 enhance.js 会因为找不到 .theme-safe-bottom.fixed
+      // 而注入单行「价格 + 立即购买」的 #ox-buybar（没有「加入购物车」），
+      // 造成「刚打开时底部购买栏只有价格和立即购买」。
+      if (!entry) return
+      if (window.innerWidth < 1024) {
+        showMobileBar.value = true
+        return
+      }
+      showMobileBar.value = !entry.isIntersecting
     },
     { threshold: 0.1 },
   )

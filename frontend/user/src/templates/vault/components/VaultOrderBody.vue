@@ -13,8 +13,9 @@
             <Badge :variant="statusVariant(resolvedChildStatus(child))" size="sm" class="rounded-full">{{ statusLabel(resolvedChildStatus(child)) }}</Badge>
           </div>
 
-          <h3 class="my-2.5 mt-4 text-sm font-bold">{{ t('orderDetail.childItemsTitle') }}</h3>
-          <div v-if="child.items && child.items.length" class="grid">
+          <!-- 子订单里的商品明细不再重复一个小标题：下方「订单明细」区块已经列出商品，
+               这里保留商品列表本身，避免同一个商品在订单详情页出现两次标题。 -->
+          <div v-if="child.items && child.items.length" class="mt-4 grid">
             <VaultOrderItem v-for="(item, cidx) in child.items" :key="cidx" :item="item" :currency="child.currency || order.currency" />
           </div>
           <div v-else class="text-[13px] text-muted-foreground">{{ t('orderDetail.noItems') }}</div>

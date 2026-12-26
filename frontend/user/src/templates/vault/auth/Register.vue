@@ -23,7 +23,7 @@
             <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.register.subtitle') }}</p>
           </div>
 
-          <form class="grid gap-[18px]" @submit.prevent="handleRegister" novalidate>
+          <form class="ox-auth-form grid gap-[18px]" @submit.prevent="handleRegister" novalidate>
             <!-- 邀请码 -->
             <div v-if="inviteOnlyEnabled">
               <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">

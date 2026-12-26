@@ -2,7 +2,7 @@
   <div v-if="appStore.isResellerTenant" class="rounded-2xl border bg-card p-7 shadow-sm">
     <PanelHeading :title="t('personalCenter.affiliate.title')" :description="t('personalCenter.affiliate.subtitle')" :icon="Megaphone" />
     <Alert class="mt-5" :class="pageAlertToneClass('warning')">
-      <AlertDescription>{{ t('personalCenter.affiliate.resellerUnavailable') }}</AlertDescription>
+      <AlertDescription class="break-keep-cjk">{{ t('personalCenter.affiliate.resellerUnavailable') }}</AlertDescription>
     </Alert>
   </div>
   <div v-else class="space-y-6">
@@ -59,7 +59,7 @@
       </template>
 
       <div v-else class="rounded-xl border border-dashed p-5">
-        <p class="text-sm text-muted-foreground">{{ t('personalCenter.affiliate.notOpened') }}</p>
+        <p class="break-keep-cjk text-sm text-muted-foreground">{{ t('personalCenter.affiliate.notOpened') }}</p>
         <Button type="button" :disabled="opening" class="mt-4 font-bold" @click="openAffiliate">
           {{ opening ? t('personalCenter.affiliate.opening') : t('personalCenter.affiliate.openButton') }}
         </Button>
@@ -106,7 +106,7 @@
           />
         </div>
         <div class="flex items-end">
-          <Button type="submit" :disabled="submittingWithdraw || dashboard?.status === 'disabled'" class="h-11 w-full px-5 font-bold">
+          <Button type="submit" :disabled="submittingWithdraw || dashboard?.status === 'disabled'" class="ox-tg-safe-right h-11 w-full px-5 font-bold">
             {{ submittingWithdraw ? t('personalCenter.affiliate.withdrawing') : t('personalCenter.affiliate.withdrawSubmit') }}
           </Button>
         </div>

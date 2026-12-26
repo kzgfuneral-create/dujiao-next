@@ -10,6 +10,7 @@ import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/fo
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import ChineseDateTimeInput from '@/components/admin/ChineseDateTimeInput.vue'
 import { toggleArrayMember } from '@/lib/utils'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog'
@@ -306,37 +307,37 @@ onMounted(() => {
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.users.filterCreatedRange') }}</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.createdFrom"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.users.filterCreatedFrom')"
+            :aria-label="t('admin.users.filterCreatedFrom')"
             @update:modelValue="handleSearch"
           />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.createdTo"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.users.filterCreatedTo')"
+            :aria-label="t('admin.users.filterCreatedTo')"
             @update:modelValue="handleSearch"
           />
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.users.filterLastLoginRange') }}</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.lastLoginFrom"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.users.filterLastLoginFrom')"
+            :aria-label="t('admin.users.filterLastLoginFrom')"
             @update:modelValue="handleSearch"
           />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.lastLoginTo"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.users.filterLastLoginTo')"
+            :aria-label="t('admin.users.filterLastLoginTo')"
             @update:modelValue="handleSearch"
           />
         </div>
@@ -349,19 +350,19 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1020px]">
+      <Table class="min-w-0 sm:min-w-[1020px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="px-6 py-3">
+            <TableHead class="px-6 py-3 hidden md:table-cell">
               <Checkbox :model-value="allSelected" @update:model-value="toggleSelectAll" />
             </TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.id') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px]">{{ t('admin.users.table.email') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[160px]">{{ t('admin.users.table.nickname') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.status') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.locale') }}</TableHead>
+            <TableHead class="px-6 py-3 hidden md:table-cell">{{ t('admin.users.table.id') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[100px] max-w-[100px] md:min-w-[150px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.email') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[96px] hidden lg:table-cell">{{ t('admin.users.table.nickname') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.status') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-6 py-3 hidden lg:table-cell"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -375,9 +376,9 @@ onMounted(() => {
                 <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
               </button>
             </TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px]">{{ t('admin.users.table.memberLevel') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[140px] hidden lg:table-cell">{{ t('admin.users.table.memberLevel') }}</TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-6 py-3 hidden lg:table-cell"
               :aria-sort="sort.by === 'created_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -392,7 +393,7 @@ onMounted(() => {
               </button>
             </TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-6 py-3 hidden lg:table-cell"
               :aria-sort="sort.by === 'last_login_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -406,8 +407,8 @@ onMounted(() => {
                 <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
               </button>
             </TableHead>
-            <TableHead class="px-6 py-3 min-w-[120px]">{{ t('admin.users.table.adminNote') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px] text-right">{{ t('admin.users.table.action') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[120px] hidden lg:table-cell">{{ t('admin.users.table.adminNote') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.users.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -420,26 +421,30 @@ onMounted(() => {
             <TableCell colspan="12" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.users.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="user in users" :key="user.id" class="hover:bg-muted/30">
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 hidden md:table-cell">
               <Checkbox :model-value="selectedIds.includes(user.id)" @update:model-value="(v) => toggleUserSelected(user.id, v)" />
             </TableCell>
-            <TableCell class="px-6 py-4">
+            <TableCell class="px-6 py-4 hidden md:table-cell">
               <IdCell :value="user.id" />
             </TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-foreground break-all">{{ user.email }}</TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 text-muted-foreground break-words">{{ user.display_name || '-' }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(user.status)">
+            <TableCell class="min-w-[100px] max-w-[100px] md:min-w-[150px] md:max-w-none px-6 py-4 text-foreground">
+              <span class="block truncate whitespace-nowrap" :title="user.email">{{ user.email }}</span>
+            </TableCell>
+            <TableCell class="min-w-[96px] px-6 py-4 text-muted-foreground break-words hidden lg:table-cell">{{ user.display_name || '-' }}</TableCell>
+            <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none text-xs whitespace-nowrap">
+              <span class="inline-flex flex-nowrap items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs leading-5" :class="statusClass(user.status)">
                 {{ statusLabel(user.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatLocale(user.locale) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs font-mono text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words">{{ getMemberLevelLabel(user) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.last_login_at) }}</TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px]" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-right">
+            <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">
+              <span class="inline-block whitespace-nowrap">{{ formatLocale(user.locale) }}</span>
+            </TableCell>
+            <TableCell class="px-6 py-4 text-xs font-mono text-foreground hidden lg:table-cell">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words hidden lg:table-cell">{{ getMemberLevelLabel(user) }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.created_at) }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.last_login_at) }}</TableCell>
+            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px] hidden lg:table-cell" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
+            <TableCell class="min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none px-6 py-4 text-right bg-card sm:sticky sm:right-0 sm:z-10">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button as-child size="sm" variant="outline">
                   <router-link :to="userDetailLink(user.id)">{{ t('admin.users.actions.detail') }}</router-link>
