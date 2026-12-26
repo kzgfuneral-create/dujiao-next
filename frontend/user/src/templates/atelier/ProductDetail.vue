@@ -511,7 +511,12 @@ import { Button } from '@/components/ui/button'
 const { t } = useI18n()
 
 const purchaseActionsRef = ref<HTMLElement | null>(null)
-const showMobileBar = ref(false)
+// 首屏即显示固定两行栏（验收项 7）：
+// 原实现只在桌面购买区「滚出视野」后才显示，导致商品页首屏底部只有页面内单行的
+// 「价格 + 立即购买」，与滚下去之后的两行栏（价格行 + 「加入购物车」「立即购买」行）不一致。
+// 香港商品页首屏尤其明显：页面内购买区仍在首屏内 → 首屏没有固定两行栏。
+// 现在首屏即显示固定两行栏，滚到桌面购买区时再隐藏，避免同一屏出现两组购买按钮。
+const showMobileBar = ref(true)
 let observer: IntersectionObserver | null = null
 
 const setupMobileBarObserver = () => {

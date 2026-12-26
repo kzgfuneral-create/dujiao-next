@@ -20,7 +20,7 @@
 
         <form
           v-if="step === 'totp'"
-          class="space-y-6"
+          class="ox-auth-form space-y-6"
           @submit.prevent="handleVerify2FA"
          novalidate>
           <div class="rounded-2xl bg-secondary/60 px-4 py-2 text-center text-xs text-muted-foreground">
@@ -92,7 +92,7 @@
 
         <form
           v-else
-          class="space-y-6"
+          class="ox-auth-form space-y-6"
           @submit.prevent="handleLogin"
           novalidate
         >

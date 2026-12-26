@@ -948,3 +948,37 @@ body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary {
 .ox-auth-form :is(input, textarea, select)[aria-invalid='true']:focus-visible {
   outline-color: var(--destructive, var(--ox-focus-terracotta)) !important;
 }
+
+/* ===== 验收项 4 / 6：结算页隐藏 Telegram 浮钮 =====
+   结算页（/checkout、/checkout?mode=buynow）首屏右侧有「提交订单并支付」按钮，
+   桌面 1280 被 Telegram 文字按钮盖住（验收项 4），
+   手机 390 滚动时压住优惠券输入框右侧和页脚的服务条款/隐私政策（验收项 6）。
+
+   为什么不用 theme.css 里已有的 html[data-ox-page="checkout"]#ox-tgsup{display:none}：
+     1) 那条规则写在 @media (max-width:1023px) 里，桌面 1280 完全没覆盖；
+     2) data-ox-page 由主题 enhance.js 的 pageKind() 写入，SPA 内跳转时可能停留在旧值；
+     3) theme.css 与本文件同为 !important，层叠顺序不保证稳定。
+   这里改用结算页根节点上的 .ox-checkout-page 标记（三套模板都已加），
+   配合更高特异性（html body + 重复 id），在所有断点生效。 */
+html:has(body .ox-checkout-page) body #ox-tgsup#ox-tgsup {
+  display: none !important;
+}
+
+/* ===== 验收项 5：手机端页脚语言行避开 Telegram 图标 =====
+   手机 390 滚到页脚时，「简体中文 · 繁體 · English」里的 English
+   被右下角 44x44 的 Telegram 图标盖住。
+   桌面端已有 .vault-footer-langs{padding-right:56px}（验收项 D 已通过），
+   移动端没有对应留白，这里补上：给页脚语言行右侧预留图标落点。
+   .vault-footer-langs 是 vault 模板的类；classic / atelier 的页脚用同一段文案，
+   但类名不同，所以按内容选择器兜住所有模板。 */
+@media (max-width: 1023px) {
+  .vault-footer-langs,
+  .vault-footer-bottom span[lang-switch],
+  .ox-footer-langs {
+    padding-right: 56px;
+  }
+  /* 兜底：页脚底部栏的语言文本（最后一个 flex 子项）右侧留白 */
+  .vault-footer-bottom > :last-child {
+    padding-right: 56px;
+  }
+}

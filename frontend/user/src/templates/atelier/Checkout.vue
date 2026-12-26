@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen pb-16 pt-[88px] text-foreground">
+  <div class="min-h-screen pb-16 pt-[88px] text-foreground ox-checkout-page">
     <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>

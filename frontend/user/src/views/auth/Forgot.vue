@@ -23,7 +23,7 @@
           </AlertDescription>
         </Alert>
 
-        <form v-else class="space-y-6" @submit.prevent="handleReset" novalidate>
+        <form v-else class="ox-auth-form space-y-6" @submit.prevent="handleReset" novalidate>
           <div>
             <label class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Mail class="h-3.5 w-3.5 opacity-60" />
