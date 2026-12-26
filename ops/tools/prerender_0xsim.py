@@ -264,16 +264,24 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+# 从仓库模板里抽取注入块：theme.css link + 其紧跟的 ox-ready 脚本。
+# 只认 ox-ready 这段脚本（ox-ready 标记 + MutationObserver 特征），
+# 不匹配任意 script，避免把模板里其它紧跟的脚本一起抽走。
 EXTRA_ASSET_RE = re.compile(
-    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>(?:<script[^>]*>.*?</script>)?',
+    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>'
+    r'(?:<script[^>]*>(?:(?!</script>).)*?ox-ready(?:(?!</script>).)*?</script>)?',
     re.S,
 )
 
-# 匹配任意版本号的 theme.css link 及其可能紧跟的 ox-ready script，
-# 用于生成前把旧版本副本清干净，避免页面上出现多份 theme.css。
+# 匹配任意版本号的 theme.css link，用于生成前把旧版本副本清干净，
+# 避免页面上出现多份 theme.css。
+#
+# 注意：这里只匹配 link 本身，不能顺带把后面紧跟的任意 <script> 一起吃掉。
+# 注入块里的 ox-ready 脚本是唯一需要一起移除的脚本，但它只出现在 theme.css
+# link 的紧后方；若这里用「link + 任意 script」，就会误删页面上其它紧跟的脚本
+# （例如 analytics / 支付相关 script）。ox-ready 脚本由 THEME_SCRIPT_TAGS 精确匹配移除。
 THEME_LINK_ANY_RE = re.compile(
-    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>(?:<script[^>]*>.*?</script>)?',
-    re.S,
+    r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>',
 )
 
 # 预渲染页必须与线上 SPA 页（/cart、/guest/orders）用同一份主题样式，
