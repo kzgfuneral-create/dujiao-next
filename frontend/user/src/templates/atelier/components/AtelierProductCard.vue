@@ -276,7 +276,7 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+const { getLocalizedText, getCategoryName, siteCurrency, formatPrice } = useLocalized()
 const {
   getFulfillmentTypeLabel,
   getStockStatusLabel,
@@ -296,7 +296,7 @@ const description = computed(() => getLocalizedText(props.product.description))
 const categoryLabel = computed(() => {
   if (props.categoryName) return props.categoryName
   const cat = props.product?.category
-  return cat?.name ? getLocalizedText(cat.name) : ''
+  return cat ? getCategoryName(cat) : ''
 })
 
 const hasMultipleSkus = computed(() => {

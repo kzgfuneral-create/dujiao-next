@@ -106,7 +106,7 @@ const statusClass = (status?: string) => {
   if (status === RESELLER_BALANCE_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   if (status === RESELLER_BALANCE_STATUS_NEGATIVE) return 'border-red-200 bg-red-50 text-red-700'
   if (status === RESELLER_BALANCE_STATUS_FROZEN_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_BALANCE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+  if (status === RESELLER_BALANCE_STATUS_DISABLED) return 'border-border bg-muted text-muted-foreground'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 

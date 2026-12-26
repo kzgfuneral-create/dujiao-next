@@ -24,13 +24,42 @@
     return "un";
   }
   function ce(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e;}
+  // 分类显示名兜底：锚文本为空或等于 slug 时使用，避免出现空的分类名或直接显示 us-eu。
+  var CATN={
+    "us-eu":{"cn":"英国及欧洲","tw":"英國及歐洲","en":"UK & Europe"},
+    "hk":{"cn":"中国香港","tw":"中國香港","en":"Hong Kong"},
+    "mo":{"cn":"中国澳门","tw":"中國澳門","en":"Macao"},
+    "tw":{"cn":"中国台湾","tw":"中國台灣","en":"Taiwan"},
+    "cn":{"cn":"中国大陆","tw":"中國大陸","en":"Mainland China"},
+    "jp":{"cn":"日本","tw":"日本","en":"Japan"},
+    "kr":{"cn":"韩国","tw":"韓國","en":"Korea"},
+    "sg":{"cn":"新加坡","tw":"新加坡","en":"Singapore"},
+    "th":{"cn":"泰国","tw":"泰國","en":"Thailand"},
+    "my":{"cn":"马来西亚","tw":"馬來西亞","en":"Malaysia"},
+    "id":{"cn":"印度尼西亚","tw":"印度尼西亞","en":"Indonesia"},
+    "ph":{"cn":"菲律宾","tw":"菲律賓","en":"Philippines"},
+    "vn":{"cn":"越南","tw":"越南","en":"Vietnam"},
+    "us":{"cn":"美国","tw":"美國","en":"United States"},
+    "ca":{"cn":"加拿大","tw":"加拿大","en":"Canada"},
+    "au":{"cn":"澳大利亚","tw":"澳大利亞","en":"Australia"},
+    "gb":{"cn":"英国","tw":"英國","en":"United Kingdom"},
+    "eu":{"cn":"欧洲","tw":"歐洲","en":"Europe"},
+    "un":{"cn":"全球","tw":"全球","en":"Global"}}
+  function catName(slug,name){
+    var l=oxL(); var key=(l.indexOf("zh")<0)?"en":((l.indexOf("tw")>=0||l.indexOf("hk")>=0||l.indexOf("hant")>=0)?"tw":"cn");
+    var n=String(name||"").trim();
+    if(!n || n.toLowerCase()===String(slug||"").toLowerCase()){
+      var hit=CATN[norm(slug)]; if(hit) return hit[key];
+    }
+    return n;
+  }
   function labelOf(t){return t.replace(/^[\s🇦-🇿]{0,3}/u,"").replace(/^HK\s*/,"").replace(/^JP\s*/,"").replace(/^KR\s*/,"").trim();}
   function build(){
     if(!isHome()){ cleanup(); return; }
     if (document.getElementById("ox-cats")) return;
     var links = Array.prototype.slice.call(document.querySelectorAll('a[href^="/categories/"]'));
     if (!links.length) return;
-    var items = links.map(function(a){var slug=a.getAttribute("href").split("/").pop(); return {slug:slug,name:labelOf((a.textContent||"").trim())};})
+    var items = links.map(function(a){var slug=a.getAttribute("href").split("/").pop(); return {slug:slug,name:catName(slug,labelOf((a.textContent||"").trim()))};})
       .filter(function(x,i,arr){return x.slug && arr.findIndex(function(y){return y.slug===x.slug;})===i;})
       .filter(function(x){ return ["thailand","korea","japan"].indexOf(x.slug) < 0; });
     var sec = links[0].closest("section"); if (sec) sec.style.display = "none";

@@ -22,3 +22,6 @@ internal/web/dist/
 # Agents 配置
 .agents/
 skills-lock.json
+# Python 字节码缓存
+__pycache__/
+*.pyc

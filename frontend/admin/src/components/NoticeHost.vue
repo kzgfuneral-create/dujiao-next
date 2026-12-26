@@ -66,7 +66,7 @@ const getIcon = (notice: NoticeItem) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              class="-mt-1 -mr-1 h-7 w-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+              class="-mt-1 -mr-1 h-7 w-7 rounded-full hover:bg-muted dark:hover:bg-accent"
               @click="noticeStore.remove(notice.id)"
             >
               <X class="h-4 w-4" />

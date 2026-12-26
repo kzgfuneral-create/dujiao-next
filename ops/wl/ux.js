@@ -58,7 +58,11 @@
       if(!document.getElementById("ox-empty") && /暂无|No .*yet|No notices|暫無|empty/i.test(m.textContent||"")){
         var p=ce("p","", T("有问题可以直接点右下角 Telegram 客服。","有問題可以直接點右下角 Telegram 客服。","Questions? Tap the Telegram support button at bottom-right."));
         p.id="ox-empty"; p.style.cssText="margin-top:12px;font-size:13px;color:#6B6459";
-        m.appendChild(p);
+        // 注入到页面内容容器内部，而不是 main 上：
+        // 公告页内容容器是 .container.mx-auto.max-w-4xl.px-4（左右 16px），
+        // 直接挂在 main 上会让这行提示贴到屏幕最左边，和上方内容左边不对齐。
+        var host=m.querySelector(".container")||m.querySelector("[class*=max-w-]")||m;
+        host.appendChild(p);
       }
     }
   }

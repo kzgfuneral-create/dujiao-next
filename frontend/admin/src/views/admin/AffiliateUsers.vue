@@ -123,7 +123,7 @@ const statusLabel = (status?: string) => {
 
 const statusClass = (status?: string) => {
   if (status === AFFILIATE_PROFILE_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === AFFILIATE_PROFILE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+  if (status === AFFILIATE_PROFILE_STATUS_DISABLED) return 'border-border bg-muted text-muted-foreground'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 

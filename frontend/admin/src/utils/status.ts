@@ -28,13 +28,13 @@ export const orderStatusClass = (status?: string) => {
       return 'text-orange-700 border-orange-200 bg-orange-50'
     case 'delivered':
     case 'completed':
-      return 'text-slate-800 border-slate-200 bg-slate-50'
+      return 'text-foreground border-border bg-muted'
     case 'canceled':
-      return 'text-slate-500 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted'
     case 'refunded':
       return 'text-blue-700 border-blue-200 bg-blue-50'
     default:
-      return 'text-slate-600 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted'
   }
 }
 
@@ -112,9 +112,9 @@ export const paymentStatusClass = (status?: string) => {
     case 'failed':
       return 'text-rose-700 border-rose-200 bg-rose-50'
     case 'expired':
-      return 'text-slate-500 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted'
     default:
-      return 'text-slate-600 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted'
   }
 }
 
@@ -142,5 +142,5 @@ export const userStatusLabel = (t: TranslateFn, status?: string) => {
 export const userStatusClass = (status?: string) => {
   if (status === 'active') return 'text-emerald-700 border-emerald-200 bg-emerald-50'
   if (status === 'disabled') return 'text-rose-700 border-rose-200 bg-rose-50'
-  return 'text-slate-600 border-slate-200 bg-slate-50'
+  return 'text-muted-foreground border-border bg-muted'
 }

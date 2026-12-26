@@ -97,7 +97,7 @@ const statusLabel = (status?: string) => {
 const statusClass = (status?: string) => {
   if (status === AFFILIATE_COMMISSION_STATUS_PENDING_CONFIRM) return 'border-amber-200 bg-amber-50 text-amber-700'
   if (status === AFFILIATE_COMMISSION_STATUS_AVAILABLE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+  if (status === AFFILIATE_COMMISSION_STATUS_REJECTED) return 'border-border bg-muted text-muted-foreground'
   if (status === AFFILIATE_COMMISSION_STATUS_WITHDRAWN) return 'border-sky-200 bg-sky-50 text-sky-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }

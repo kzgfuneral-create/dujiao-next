@@ -50,7 +50,7 @@
             <button type="button" :class="railClass(activeGroup?.id === group.id)" :aria-pressed="activeGroup?.id === group.id" @click="pickCategory(group.id)">
               <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded-full object-cover" />
               <span v-else-if="hasCategoryIcons" class="h-5 w-5 shrink-0"></span>
-              <span class="truncate">{{ getLocalizedText(group.name) }}</span>
+              <span class="truncate">{{ getCategoryName(group) }}</span>
             </button>
             <!-- 只展开当前一级分类的子分类 -->
             <div v-if="activeGroup?.id === group.id && group.children.length" class="col-span-2 my-1 ml-5 flex flex-col gap-0.5 border-l pl-2">
@@ -63,7 +63,7 @@
                 :aria-pressed="selectedCategory === child.id"
                 @click="pickCategory(child.id)"
               >
-                {{ getLocalizedText(child.name) }}
+                {{ getCategoryName(child) }}
               </button>
             </div>
           </template>
@@ -238,7 +238,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const { t } = useI18n()
 const rootRef = ref<HTMLElement | null>(null)
-const { getLocalizedText } = useLocalized()
+const { getCategoryName } = useLocalized()
 
 const {
   loading,
@@ -300,7 +300,7 @@ const railClass = (active: boolean) => [
 
 const selectedName = computed(() => {
   const category = selectedCategory.value ? categoryMap.value.get(selectedCategory.value) : undefined
-  return category ? getLocalizedText(category.name) : ''
+  return category ? getCategoryName(category) : ''
 })
 watch(selectedName, (name) => emit('categoryName', name))
 

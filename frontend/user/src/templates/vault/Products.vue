@@ -101,7 +101,7 @@ import ProductQuickBuy from '../../components/ProductQuickBuy.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const { getLocalizedText } = useLocalized()
+const { getLocalizedText, getCategoryName } = useLocalized()
 
 const quickBuyProduct = ref<any>(null)
 const quickBuyVisible = ref(false)
@@ -128,7 +128,7 @@ const {
   cleanup,
 } = useProductList({ pageSize: 12, homeRouteName: 'products' })
 
-const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
+const catName = (cat: PublicCategory) => getCategoryName(cat) || getLocalizedText(cat.name) || cat.slug || ''
 
 // 筛选维度：状态与 URL 同步在 useProductFacets，商品列表由 useProductList 监听 URL 重新加载
 const {

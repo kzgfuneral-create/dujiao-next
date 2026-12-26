@@ -188,7 +188,7 @@ import { useAnnouncement, type HomeAnnouncement } from '../../composables/useAnn
 
 const route = useRoute()
 const { t } = useI18n()
-const { getLocalizedText } = useLocalized()
+const { getLocalizedText, getCategoryName } = useLocalized()
 const appStore = useAppStore()
 
 const isListMode = computed(() => appStore.config?.template_mode === 'list')
@@ -252,7 +252,7 @@ const catColors = [
   'bg-[color:var(--ink)] text-[color:var(--bg)]',
 ]
 const catColor = (idx: number) => catColors[idx % catColors.length]
-const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
+const catName = (cat: PublicCategory) => getCategoryName(cat) || cat.slug || ''
 
 const navBuiltin = computed(() => (appStore.config?.nav_config as { builtin?: Record<string, boolean> } | undefined)?.builtin)
 const blogEnabled = computed(() => navBuiltin.value?.blog !== false)

@@ -5,6 +5,7 @@ import { amountToCents, centsToAmount } from '../utils/money'
 import { resolveCardDisplayPrice, resolveMemberPriceAmount } from '../utils/productPricing'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
+import { resolveCategoryDisplayName } from '../utils/storefrontCategoryNames'
 
 export function useLocalized() {
   const appStore = useAppStore()
@@ -20,6 +21,15 @@ export function useLocalized() {
     if (!jsonData) return ''
     const locale = currentLocale.value
     return jsonData[locale] || jsonData['zh-CN'] || jsonData['en-US'] || ''
+  }
+
+  /**
+   * 分类展示名：优先用接口返回的多语言名称；
+   * 接口只有 slug / 空名时（例如「英国及欧洲」返回 us-eu），按当前语言补上可读名称。
+   */
+  const getCategoryName = (category: { slug?: unknown; name?: unknown } | null | undefined): string => {
+    if (!category) return ''
+    return resolveCategoryDisplayName(category.slug, category.name, currentLocale.value, getLocalizedText)
   }
 
   const siteCurrency = computed(() => {
@@ -38,7 +48,7 @@ export function useLocalized() {
     return `${displayAmount} ${cur}`
   }
 
-  return { getLocalizedText, siteCurrency, formatPrice }
+  return { getLocalizedText, getCategoryName, siteCurrency, formatPrice }
 }
 
 export function useProductLabels() {

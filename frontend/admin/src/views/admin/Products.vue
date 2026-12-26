@@ -240,7 +240,7 @@ const affiliateBadgeText = (product: AdminProduct) => {
 const manualStockBadgeClass = (product: AdminProduct) => {
   const total = resolveManualStockMetrics(product).total
   if (total === -1) {
-    return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+    return 'border-border bg-muted text-muted-foreground'
   }
   if (total <= 0) {
     return 'border-rose-200 bg-rose-50 text-rose-700'

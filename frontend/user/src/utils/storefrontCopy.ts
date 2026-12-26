@@ -16,15 +16,15 @@ const STALE_CLAIM_REPLACEMENTS: Array<[RegExp, string]> = [
   [/No real-name registration — plug and use, no identity documents required/g, 'Guest checkout available — no account required'],
   [/免实名；/g, ''],
   [/免實名；/g, ''],
-  [/免实名，插卡即用/g, '收货后按说明启用'],
-  [/免實名，插卡即用/g, '收貨後按說明啟用'],
+  // 「免实名，插卡即用」「免實名，插卡即用」不在这里做无条件替换：
+  // 无条件替换会让繁体页面先被替换成简体「收货后按说明启用」。
+  // 交给下面的 PLUG_AND_USE_REPLACEMENTS 按 locale 处理。
   [/No real-name registration required; /g, ''],
   // 首页轮播副标题里的过时"免实名"表述（banner #1 的 subtitle_json）
   [/No real-name registration · /g, 'Guest checkout available · '],
   [/免实名 · /g, '支持游客下单 · '],
   [/免實名 · /g, '支援訪客下單 · '],
   [/No real-name registration; plug and use/g, 'Activate after delivery'],
-  [/插卡即用/g, '收货后按说明启用'],
 ]
 
 const US_RENEWAL_REPLACEMENTS: Array<[RegExp, string]> = [
@@ -62,9 +62,46 @@ function applyReplacements(text: string, pairs: Array<[RegExp, string]>): string
   return next
 }
 
-export function sanitizeStorefrontCopy(text: string): string {
+/**
+ * 「插卡即用」是简体写法，繁体页面里出现同样要换成繁体文案。
+ * 早期实现把它放在无条件替换表里，导致繁体商品详情里出现简体「收货后按说明启用」。
+ */
+const PLUG_AND_USE_REPLACEMENTS: Record<string, Array<[RegExp, string]>> = {
+  'zh-CN': [
+    [/免实名，插卡即用/g, '收货后按说明启用'],
+    [/免實名，插卡即用/g, '收货后按说明启用'],
+    [/插卡即用/g, '收货后按说明启用'],
+  ],
+  'zh-TW': [
+    [/免实名，插卡即用/g, '收貨後按說明啟用'],
+    [/免實名，插卡即用/g, '收貨後按說明啟用'],
+    [/插卡即用/g, '收貨後按說明啟用'],
+  ],
+  'en-US': [
+    [/免实名，插卡即用/g, 'Activate after delivery'],
+    [/免實名，插卡即用/g, 'Activate after delivery'],
+    [/插卡即用/g, 'Activate after delivery'],
+  ],
+}
+
+function isTraditionalLocale(locale: string): boolean {
+  const value = String(locale || '').toLowerCase()
+  return value.includes('zh-tw') || value.includes('zh-hk') || value.includes('hant')
+}
+
+export function sanitizeStorefrontCopy(text: string, locale?: string): string {
   if (!text) return ''
-  return applyReplacements(applyReplacements(text, STALE_REGION_REPLACEMENTS), STALE_CLAIM_REPLACEMENTS)
+  let next = applyReplacements(applyReplacements(text, STALE_REGION_REPLACEMENTS), STALE_CLAIM_REPLACEMENTS)
+  // 「插卡即用」的替换结果要跟随当前语言：繁体必须输出「收貨後按說明啟用」。
+  // 未传 locale 时按简体处理（保持旧行为），避免影响既有调用方。
+  const key = !locale
+    ? 'zh-CN'
+    : isTraditionalLocale(locale)
+      ? 'zh-TW'
+      : String(locale).toLowerCase().startsWith('en') ? 'en-US' : 'zh-CN'
+  const pairs = PLUG_AND_USE_REPLACEMENTS[key]
+  if (pairs) next = applyReplacements(next, pairs)
+  return next
 }
 
 /**
@@ -76,7 +113,7 @@ export function sanitizeStorefrontCopy(text: string): string {
  */
 export function rewriteProductCopy(slug: string, locale: string, text: string): string {
   if (!text) return ''
-  let next = sanitizeStorefrontCopy(text)
+  let next = sanitizeStorefrontCopy(text, locale)
   if (slug === 'tmobile-us-sim') {
     next = applyReplacements(next, US_RENEWAL_REPLACEMENTS)
   }

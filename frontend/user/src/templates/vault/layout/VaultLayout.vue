@@ -132,7 +132,7 @@
           <a v-for="link in footerLinks" :key="link.key" :href="link.url || 'javascript:void(0)'" :target="link.url ? '_blank' : undefined" rel="noopener noreferrer" class="flex items-center gap-[7px] py-[5px] text-[14.5px] text-muted-foreground hover:text-primary">{{ link.name }}</a>
         </div>
       </div>
-      <div class="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-3.5 border-t px-6 pb-[30px] pt-[18px] text-[13.5px] text-muted-foreground">
+      <div class="vault-footer-bottom mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-3.5 border-t px-6 pb-[30px] pt-[18px] text-[13.5px] text-muted-foreground">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>© {{ year }} {{ brandName }}</span>
           <a href="https://github.com/dujiao-next" target="_blank" rel="noopener noreferrer" aria-label="Dujiao-Next on GitHub" class="inline-flex items-center gap-1.5 hover:text-primary">
@@ -140,7 +140,7 @@
             <span>Dujiao-Next</span>
           </a>
         </div>
-        <span>简体中文 · 繁體 · English</span>
+        <span class="vault-footer-langs">简体中文 · 繁體 · English</span>
       </div>
     </footer>
   </div>

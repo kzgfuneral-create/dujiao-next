@@ -141,7 +141,7 @@ const statusLabel = (status?: string) => {
 
 const statusClass = (status?: string) => {
   if (status === RESELLER_WITHDRAW_STATUS_PENDING) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_WITHDRAW_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+  if (status === RESELLER_WITHDRAW_STATUS_REJECTED) return 'border-border bg-muted text-muted-foreground'
   if (status === RESELLER_WITHDRAW_STATUS_PAID) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }

@@ -8,7 +8,7 @@ import { useLocalized } from './useProduct'
 
 export function useBannerCarousel() {
   const router = useRouter()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { getLocalizedText } = useLocalized()
 
   const banners = ref<any[]>([])
@@ -102,7 +102,7 @@ export function useBannerCarousel() {
     const raw = getLocalizedText(heroBanner.value.subtitle)
     if (!raw) return t('home.hero.subtitle')
     // banner 副标题同样要过 store 文案清洗（去掉过时的"免实名/real-name"等表述）
-    return sanitizeStorefrontCopy(raw)
+    return sanitizeStorefrontCopy(raw, String(locale.value || 'zh-CN'))
   })
 
   const heroLink = computed(() => {

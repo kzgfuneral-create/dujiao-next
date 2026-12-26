@@ -963,7 +963,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                       <template v-if="skuMappingByLocalId[sku.id]">
                         <span
                           class="inline-block h-2 w-2 rounded-full"
-                          :class="skuMappingByLocalId[sku.id]?.upstream_is_active ? 'bg-emerald-500' : 'bg-gray-300'"
+                          :class="skuMappingByLocalId[sku.id]?.upstream_is_active ? 'bg-emerald-500' : 'bg-muted-foreground/40'"
                         />
                       </template>
                       <span v-else class="text-muted-foreground">-</span>
@@ -1197,7 +1197,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                               {{ isSkuAvailable(sku.stock_status) ? t('productMappings.import.inStock') : t('productMappings.import.outOfStock') }}
                             </span>
                           </div>
-                          <div class="py-1.5 text-center"><span class="inline-block h-2 w-2 rounded-full" :class="sku.is_active ? 'bg-emerald-500' : 'bg-gray-300'" /></div>
+                          <div class="py-1.5 text-center"><span class="inline-block h-2 w-2 rounded-full" :class="sku.is_active ? 'bg-emerald-500' : 'bg-muted-foreground/40'" /></div>
                         </template>
                       </div>
                     </div>

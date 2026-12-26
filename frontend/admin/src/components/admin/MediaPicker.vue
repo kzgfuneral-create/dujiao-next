@@ -303,10 +303,10 @@ defineExpose({ openPicker })
         >
           <img :src="getImageUrl(img)" class="h-full w-full object-contain" />
           <!-- Hover overlay -->
-          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-overlay/60 opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
-              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-white"
+              class="w-[calc(100%-12px)] truncate rounded-md bg-card/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-card"
               @click.stop="openPicker"
             >
               {{ t('admin.mediaPicker.changeImage') }}

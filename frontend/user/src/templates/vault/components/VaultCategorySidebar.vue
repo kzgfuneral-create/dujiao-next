@@ -100,8 +100,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { getLocalizedText } = useLocalized()
-const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
+const { getLocalizedText, getCategoryName } = useLocalized()
+const catName = (cat: PublicCategory) => getCategoryName(cat) || getLocalizedText(cat.name) || cat.slug || ''
 
 const onFacetToggle = (facetSlug: string, valueSlug: string) => emit('facet-toggle', facetSlug, valueSlug)
 const onFacetClear = (facetSlug: string) => emit('facet-clear', facetSlug)

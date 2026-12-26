@@ -1,5 +1,5 @@
 <template>
-  <div class="relative flex min-h-screen items-center justify-center bg-background text-foreground px-4 py-16 sm:px-6">
+  <div class="ox-auth-form relative flex min-h-screen items-center justify-center bg-background text-foreground px-4 py-16 sm:px-6">
     <div class="relative z-10 w-full max-w-lg">
       <div class="mb-4">
         <router-link to="/" class="theme-pill-link pl-2.5 pr-3.5">

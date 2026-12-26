@@ -31,7 +31,7 @@ export function useAbout() {
 
     for (const candidate of candidates) {
       if (typeof candidate === 'string' && candidate.trim() !== '') {
-        return sanitizeStorefrontCopy(candidate.trim())
+        return sanitizeStorefrontCopy(candidate.trim(), lang)
       }
     }
 

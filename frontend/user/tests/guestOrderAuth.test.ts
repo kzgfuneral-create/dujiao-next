@@ -1,14 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+// 查单凭据已改为「订单号 + 手机号后四位」，存档结构里会带上 orderNo / last4。
 const guestAuth = {
   email: 'guest@example.com',
   order_password: 'order-secret',
+  orderNo: '0X202601010001',
+  last4: '8888',
 }
 
 const emptyGuestAuth = {
   email: '',
   order_password: '',
+  orderNo: '',
+  last4: '',
 }
 
 const createMemoryStorage = (initial: Record<string, string> = {}) => {

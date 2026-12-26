@@ -134,7 +134,7 @@ const statusClass = (status?: string) => {
   if (status === RESELLER_LEDGER_STATUS_PENDING_CONFIRM) return 'border-amber-200 bg-amber-50 text-amber-700'
   if (status === RESELLER_LEDGER_STATUS_AVAILABLE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   if (status === RESELLER_LEDGER_STATUS_LOCKED) return 'border-sky-200 bg-sky-50 text-sky-700'
-  if (status === RESELLER_LEDGER_STATUS_WITHDRAWN) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
+  if (status === RESELLER_LEDGER_STATUS_WITHDRAWN) return 'border-border bg-muted text-muted-foreground'
   if (status === RESELLER_LEDGER_STATUS_CANCELED) return 'border-border bg-muted/30 text-muted-foreground'
   return 'border-border bg-muted/30 text-muted-foreground'
 }

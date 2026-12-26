@@ -14,7 +14,7 @@ export function useProductListGroups(
   products: Ref<any[]>,
   categoryMap: ComputedRef<Map<number, PublicCategory>>,
 ): ComputedRef<ProductGroup[]> {
-  const { getLocalizedText } = useLocalized()
+  const { getCategoryName } = useLocalized()
   const { t } = useI18n()
 
   return computed<ProductGroup[]>(() => {
@@ -28,7 +28,7 @@ export function useProductListGroups(
       const directCatId: number | null = product.category?.id ?? null
 
       let groupCatId = directCatId
-      let groupName = directCatId !== null ? getLocalizedText(product.category?.name) : t('products.allCategories')
+      let groupName = directCatId !== null ? getCategoryName(product.category) : t('products.allCategories')
       let groupIcon: string | null = product.category?.icon ?? null
 
       if (directCatId !== null) {
@@ -39,7 +39,7 @@ export function useProductListGroups(
             const parentEntry = catMap.get(parentId)
             if (parentEntry) {
               groupCatId = parentEntry.id
-              groupName = getLocalizedText(parentEntry.name)
+              groupName = getCategoryName(parentEntry)
               groupIcon = parentEntry.icon ?? null
             }
           }

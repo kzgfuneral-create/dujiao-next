@@ -5,8 +5,16 @@
 /* 底部固定条与底部导航共存：--ox-bottom-nav-h 由各模板外壳按「是否渲染 MobileBottomNav」设置（含安全区） */
 :root {
   --ox-bottom-nav-h: 0px;
-  /* 购买条实际高度：border-t 1px + py-3 24px + 按钮 h-10 40px */
-  --ox-buy-bar-h: 65px;
+  /* 购买条实际高度（移动端）。
+     三套模板的购买条都是「价格一行 + 按钮一行」：
+       border-t 1px + py-3 24px + 价格行 28px + mt-2.5 10px + 按钮行 48px = 111px，
+     取 112px 作为安全值（含 1px 误差）。
+     旧值 65px 只覆盖了单行按钮的旧版布局，导致：
+       1) 页面底部预留高度不足，购买条盖住规格选择区和最后一段内容；
+       2) Telegram 浮钮按 65px 计算 bottom，压在价格行上。 */
+  --ox-buy-bar-h: 112px;
+  /* 购买条与 Telegram 浮钮之间的间距 */
+  --ox-buy-bar-gap: 12px;
 }
 
 /* 顶部固定导航的滚动避让：
@@ -34,7 +42,7 @@ html {
      商品页跳结算页后仍标记为 product），用属性选择会误伤无购买条的结算/购物车页。 */
   html:has(body .ox-fixed-bar) body #ox-tgsup#ox-tgsup {
     /* 购买条 bottom = 底部导航高(56px+s)；锚点需再上抬购买条高(65px)+间距(12px) 才不遮挡 */
-    bottom: calc(3.5rem + 65px + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(3.5rem + var(--ox-buy-bar-h, 112px) + var(--ox-buy-bar-gap, 12px) + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* 商品详情页的底部购买条：vault 模板用 .theme-safe-bottom.fixed（不是 .ox-fixed-bar），
@@ -45,7 +53,7 @@ html {
   html:has(body .theme-safe-bottom.fixed) body #ox-tgsup#ox-tgsup,
   html:has(body .ox-fixed-bar) body #ox-tgsup#ox-tgsup {
     /* 购买条高 65px + 与购买条间距 14px */
-    bottom: calc(65px + 14px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(var(--ox-buy-bar-h, 112px) + var(--ox-buy-bar-gap, 12px) + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Telegram 浮钮在窄屏上是 156px 宽的文字胶囊（"Telegram Support"），
@@ -65,7 +73,7 @@ html {
     border-radius: 999px !important;
     left: auto !important;
     right: 12px !important;
-    bottom: calc(65px + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(var(--ox-buy-bar-h, 112px) + var(--ox-buy-bar-gap, 12px) + env(safe-area-inset-bottom, 0px)) !important;
     font-size: 0 !important; /* 隐藏文字标签，只留图标 */
     overflow: hidden !important;
   }
@@ -78,6 +86,23 @@ html {
     background: currentColor !important;
     -webkit-mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z'/></svg>") !important;
     mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z'/></svg>") !important;
+  }
+}
+
+/* D：桌面端页脚右下角的「简体中文 · 繁體 · English」语言切换，
+   会被主题浮动 Telegram 客服锚点（#ox-tgsup，右下角 fixed）压住。
+   两个措施同时做：
+     1) 桌面端把锚点上抬到页脚底部栏之上（页脚底栏高约 64px + 间距 16px = 80px）；
+     2) 语言切换右侧留出 56px 空位，锚点即便下移也不会压到文字。
+   移动端购买条场景由上面的 --ox-buy-bar-h 规则处理，两者互不冲突。 */
+@media (min-width: 1024px) {
+  html body #ox-tgsup#ox-tgsup {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px !important;
+  }
+  /* 语言切换右侧预留锚点落点 */
+  .vault-footer-bottom .vault-footer-langs {
+    padding-right: 56px;
   }
 }
 
@@ -103,7 +128,7 @@ html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
 
 /* 商品详情页根：移动端只让出购买条高度（购买条自身已含安全区内边距），桌面端保持原有 pb-16 */
 .ox-pad-buy-bar {
-  padding-bottom: calc(var(--ox-buy-bar-h, 65px) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
@@ -902,4 +927,24 @@ body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary {
   --ui-radius-sm: 9999px;
   --ui-radius-md: 9999px;
   border-radius: 9999px;
+}
+
+
+/* 认证表单（登录 / 注册 / 找回密码）的输入框焦点框：统一 2px 陶土色。
+   Input 组件默认是 `focus-visible:ring-1 ring-ring`（1px 通用蓝），
+   这里用 outline 覆盖成 2px 陶土色，保证三个认证页观感一致。
+   陶土色取主题主色 #B4633A（与 vault 的 --red / --gold 同值），
+   同时兼容 vault 模板（--red 已被 theme.css 覆盖为陶土色）。 */
+:root {
+  --ox-focus-terracotta: #B4633A;
+}
+.ox-auth-form :is(input:not([type='checkbox']):not([type='radio']), textarea, select):focus-visible {
+  outline: 2px solid var(--ox-focus-terracotta) !important;
+  outline-offset: 2px;
+  /* 去掉组件自带的 1px 通用色 ring，避免出现双色叠圈 */
+  box-shadow: none !important;
+}
+/* 校验失败态：陶土色之外用错误色提示，但焦点框仍保持 2px 陶土色主调 */
+.ox-auth-form :is(input, textarea, select)[aria-invalid='true']:focus-visible {
+  outline-color: var(--destructive, var(--ox-focus-terracotta)) !important;
 }

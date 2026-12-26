@@ -613,7 +613,7 @@ onMounted(async () => {
 
     <div
       v-if="confirmExportOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 px-4 py-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
@@ -662,7 +662,7 @@ onMounted(async () => {
 
     <div
       v-if="exportResult"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 px-4 py-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >

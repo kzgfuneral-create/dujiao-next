@@ -89,7 +89,7 @@
               loading="lazy"
               class="h-4 w-4 shrink-0 rounded-full object-cover"
             />
-            <span class="max-w-[10rem] truncate">{{ getLocalizedText(group.name) }}</span>
+            <span class="max-w-[10rem] truncate">{{ getCategoryName(group) }}</span>
           </button>
         </nav>
 
@@ -106,7 +106,7 @@
               : 'bg-card/70 text-muted-foreground hover:text-foreground'"
             @click="selectCategory(activeGroup.id)"
           >
-            <span class="truncate">{{ getLocalizedText(activeGroup.name) }}</span>
+            <span class="truncate">{{ getCategoryName(activeGroup) }}</span>
           </button>
           <button
             v-for="child in activeGroup.children"
@@ -119,7 +119,7 @@
             :aria-pressed="selectedCategory === child.id"
             @click="selectCategory(child.id)"
           >
-            <span class="truncate">{{ getLocalizedText(child.name) }}</span>
+            <span class="truncate">{{ getCategoryName(child) }}</span>
           </button>
         </div>
       </section>
@@ -406,7 +406,7 @@ const { t } = useI18n()
 const { brandSiteName, brandDescription } = useFooterConfig()
 const shelfRef = ref<HTMLElement | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
-const { getLocalizedText } = useLocalized()
+const { getLocalizedText, getCategoryName } = useLocalized()
 
 const {
   loading,
@@ -491,7 +491,7 @@ const activeGroup = computed(() => {
 
 const selectedName = computed(() => {
   const category = selectedCategory.value ? categoryMap.value.get(selectedCategory.value) : undefined
-  return category ? getLocalizedText(category.name) : ''
+  return category ? getCategoryName(category) : ''
 })
 watch(selectedName, (name) => emit('categoryName', name))
 

@@ -47,14 +47,25 @@ a[href$="/categories/us-eu"]::before{background-image:url("/uploads/wl/flags/eu.
 #ox-cats a::before{display:none!important;}
 #ox-cats a{background:#FFFDF8!important;}
 @media (max-width:640px){
-  body{padding-bottom:88px}
+  /* 默认只预留底部导航高度(3.5rem)+安全区 */
+  body{padding-bottom:calc(3.5rem + env(safe-area-inset-bottom,0px))}
   /* 原生购买条在场时不再叠第二层自定义购买栏 */
   body:has(.theme-safe-bottom.fixed) #ox-buybar{display:none!important}
+  /* vault 购买条在 bottom-0(覆盖导航)，高度两行=112px：底部需多留 112px，
+     否则商品详情页的规格选择区和最后一段文案会被购买条盖住、点不到。 */
+  body:has(.theme-safe-bottom.fixed){padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+  /* 经典/工坊购买条 .ox-fixed-bar 抬在底部导航之上(3.5rem)，再预留 112px */
+  body:has(.ox-fixed-bar){padding-bottom:calc(3.5rem + 112px + env(safe-area-inset-bottom,0px))}
+  /* 旧版回退购买条 #ox-buybar 在 bottom-0，单行约 48px */
+  body:has(#ox-buybar){padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 }
 /* 浮动 Telegram 客服按钮：内联样式是 "position: fixed"（带空格），旧选择器匹配不到；
    改为按页面类型处理（data-ox-page 由 enhance.js 写入） */
 @media (max-width:1023px){
-  html[data-ox-page="product"] #ox-tgsup{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+  /* 商品页：浮钮抬到购买条上方。购买条为两行(价格行+按钮行)共 112px，再加 12px 间距。
+     vault 模板的购买条在 bottom-0，经典模板的购买条在底部导航之上(再上抬 3.5rem)。 */
+  html[data-ox-page="product"] #ox-tgsup{bottom:calc(112px + 12px + env(safe-area-inset-bottom,0px))!important}
+  html[data-ox-page="product"]:has(body .ox-fixed-bar) #ox-tgsup{bottom:calc(3.5rem + 112px + 12px + env(safe-area-inset-bottom,0px))!important}
   html[data-ox-page="cart"] #ox-tgsup,
   html[data-ox-page="checkout"] #ox-tgsup,
   html[data-ox-page="payment"] #ox-tgsup{display:none!important}

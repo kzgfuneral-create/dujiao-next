@@ -5,57 +5,82 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.5rem;
-    --chart-1: 176 72% 34%;
-    --chart-2: 32 94% 52%;
-    --chart-3: 215 25% 40%;
-    --chart-4: 45 86% 58%;
-    --chart-5: 195 65% 42%;
+    /* 暖色主题：页面底色 #F7F3EA */
+    --background: 41.5 44.8% 94.3%;
+    --foreground: 30 12% 16%;
+    /* 卡片 #FFFDF8 */
+    --card: 42.9 100% 98.6%;
+    --card-foreground: 30 12% 16%;
+    --popover: 42.9 100% 98.6%;
+    --popover-foreground: 30 12% 16%;
+    /* 主按钮 #B4633A / 文字 #FFFDF8 */
+    --primary: 20.2 51.3% 46.7%;
+    /* 主按钮 hover：更深的陶土色 #9E5230 */
+    --primary-hover: 18.5 53.4% 40.4%;
+    --primary-foreground: 42.9 100% 98.6%;
+    --secondary: 40 33% 92%;
+    --secondary-foreground: 30 12% 16%;
+    --muted: 40 25% 91%;
+    /* 次要文字 #6B6459 */
+    --muted-foreground: 36.7 9.2% 38.4%;
+    --accent: 39 30% 89%;
+    --accent-foreground: 30 12% 16%;
+    --destructive: 4 68% 48%;
+    --destructive-foreground: 42.9 100% 98.6%;
+    /* 边框 #DED6C7 */
+    --border: 39.1 25.8% 82.5%;
+    --input: 39.1 25.8% 82.5%;
+    /* 焦点框 #B4633A */
+    --ring: 20.2 51.3% 46.7%;
+    --radius: 0.75rem;
+    --chart-1: 20.2 51.3% 46.7%;
+    --chart-2: 32 60% 52%;
+    --chart-3: 12 45% 42%;
+    --chart-4: 40 55% 58%;
+    --chart-5: 150 25% 42%;
+
+    /* 暖色辅助 token（与前台 frontend/user 的 --ui-* 调色板对齐） */
+    --ui-accent-warm: #b4633a;
+    --ui-accent-warm-hover: #9e5230;
+    --ui-accent-warm-soft: rgba(180, 99, 58, 0.14);
+    --ui-focus-ring: rgba(180, 99, 58, 0.28);
+    /* 弹窗/抽屉遮罩用的暖调暗色 */
+    --overlay: 24 21.7% 13.5%;
   }
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 176 72% 40%;
-    --chart-2: 32 94% 52%;
-    --chart-3: 195 65% 42%;
-    --chart-4: 45 86% 58%;
-    --chart-5: 215 25% 40%;
+    /* 深暖色系 */
+    --background: 24 21.7% 13.5%;
+    --foreground: 32.5 48% 90.2%;
+    --card: 22.1 22.9% 16.3%;
+    --card-foreground: 32.5 48% 90.2%;
+    --popover: 22.1 22.9% 16.3%;
+    --popover-foreground: 32.5 48% 90.2%;
+    --primary: 21.5 53.2% 54.7%;
+    --primary-hover: 24 62% 66%;
+    --primary-foreground: 24 30% 12%;
+    --secondary: 27 19.2% 20.4%;
+    --secondary-foreground: 32.5 48% 90.2%;
+    --muted: 27 19.2% 20.4%;
+    --muted-foreground: 30.8 20.9% 65.3%;
+    --accent: 27 20% 22%;
+    --accent-foreground: 32.5 48% 90.2%;
+    --destructive: 4 55% 45%;
+    --destructive-foreground: 32.5 48% 90.2%;
+    --border: 24.7 23.3% 28.6%;
+    --input: 24.7 23.3% 28.6%;
+    --ring: 21.5 53.2% 54.7%;
+    --chart-1: 21.5 53.2% 54.7%;
+    --chart-2: 32 65% 55%;
+    --chart-3: 12 45% 48%;
+    --chart-4: 40 60% 60%;
+    --chart-5: 150 25% 45%;
+
+    --ui-accent-warm: #c97a4e;
+    --ui-accent-warm-hover: #e0955f;
+    --ui-accent-warm-soft: rgba(201, 122, 78, 0.22);
+    --ui-focus-ring: rgba(201, 122, 78, 0.36);
+    /* 弹窗/抽屉遮罩用的暖调暗色 */
+    --overlay: 24 30% 8%;
   }
 }
 
@@ -67,6 +92,7 @@
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-primary: hsl(var(--primary));
+  --color-primary-hover: hsl(var(--primary-hover));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -84,11 +110,13 @@
   --color-chart-3: hsl(var(--chart-3));
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
+  --color-overlay: hsl(var(--overlay));
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* 圆角与前台 frontend/user 的 --ui-radius-* 保持一致 */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
 
 @layer base {

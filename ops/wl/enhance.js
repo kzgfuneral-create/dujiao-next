@@ -184,7 +184,8 @@
           .replace(/｜?免实名 · /g, "｜")
           .replace(/｜?免實名 · /g, "｜")
           .replace(/ \| No KYC · /g, " | ")
-          .replace(/插卡即用/g, "收货后按说明启用")
+          // 「插卡即用」的替换结果要跟随当前语言：繁体页面不能出现简体「收货后按说明启用」。
+          .replace(/插卡即用/g, en ? "Activate after delivery" : (tw ? "收貨後按說明啟用" : "收货后按说明启用"))
           .replace(/Plug & Play/g, "Activate after delivery");
         // 只有文字真的变了才写回：写同样的 textContent 也会触发 MutationObserver，
         // 形成自激死循环（#app 挂不上、渲染进程 CPU 占满）。

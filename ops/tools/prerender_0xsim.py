@@ -59,7 +59,14 @@ def localized(raw: object, locale: str = "zh-CN") -> str:
     return ""
 
 
-def sanitize(text: str) -> str:
+def sanitize(text: str, locale: str = "zh-CN") -> str:
+    # 「插卡即用」的替换结果要跟随语言：繁体不能出现简体「收货后按说明启用」。
+    if locale == "zh-TW":
+        plug_and_use = "收貨後按說明啟用"
+    elif locale == "en-US":
+        plug_and_use = "Activate after delivery"
+    else:
+        plug_and_use = "收货后按说明启用"
     replacements = (
         ("香港、日本、韩国、泰国、美国与欧洲", "香港、英国及欧洲、美国"),
         ("覆盖香港、日本、韩国、泰国、美国与欧洲", "覆盖香港、英国及欧洲、美国"),
@@ -74,8 +81,8 @@ def sanitize(text: str) -> str:
         ("免实名、可充值续费", "可充值续费"),
         ("免實名、可充值續費", "可儲值續費"),
         ("免实名；", ""),
-        ("免实名，插卡即用", "收货后按说明启用"),
-        ("插卡即用", "收货后按说明启用"),
+        ("免实名，插卡即用", plug_and_use),
+        ("插卡即用", plug_and_use),
         ("免实名注册", "支持游客下单"),
         ("免实名", ""),
         ("No real-name registration, top-up", "Guest checkout, top-up"),
@@ -150,11 +157,26 @@ def unique_service_items(items: list) -> list[str]:
     return result
 
 
-def category_name(category: dict) -> str:
+# 需要兜底显示名的分类 slug → 三语文案（与前端 storefrontCategoryNames.ts 保持一致）
+CATEGORY_DISPLAY_NAMES = {
+    "us-eu": {
+        "zh-CN": "英国及欧洲",
+        "zh-TW": "英國及歐洲",
+        "en-US": "UK & Europe",
+    },
+}
+
+
+def category_name(category: dict, locale: str = "zh-CN") -> str:
     slug = str(category.get("slug") or "")
-    if slug == "us-eu":
-        return "英国及欧洲"
-    return sanitize(localized(category.get("name")))
+    fallback = CATEGORY_DISPLAY_NAMES.get(slug, {}).get(locale)
+    if fallback:
+        return fallback
+    name = sanitize(localized(category.get("name"), locale), locale)
+    # 接口名称为空或干脆等于 slug 时用兜底文案，避免把 us-eu 直接展示出去
+    if not name or name.lower() == slug.lower():
+        return CATEGORY_DISPLAY_NAMES.get(slug, {}).get(locale) or name
+    return name
 
 
 def abs_url(path: str) -> str:

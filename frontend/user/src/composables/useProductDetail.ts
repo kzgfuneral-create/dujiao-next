@@ -38,7 +38,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   const userAuthStore = useUserAuthStore()
   const userProfileStore = useUserProfileStore()
 
-  const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+  const { getLocalizedText, getCategoryName, siteCurrency, formatPrice } = useLocalized()
   const {
     getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
     hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
@@ -421,8 +421,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     return t('productDetail.stockUnavailable')
   })
   const categoryName = computed(() => {
-    const category = product.value?.category?.name
-    return category ? getLocalizedText(category) : ''
+    const category = product.value?.category
+    return category ? getCategoryName(category) : ''
   })
 
   /**

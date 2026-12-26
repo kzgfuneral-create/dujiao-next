@@ -331,7 +331,7 @@ onMounted(() => fetchMedia(1))
             <Checkbox :model-value="selectedIds.has(item.id)" @update:model-value="() => toggleSelect(item.id)" />
           </div>
           <!-- Hover overlay with delete -->
-          <div v-if="!batchMode" class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+          <div v-if="!batchMode" class="absolute inset-0 flex items-center justify-center bg-overlay/55 opacity-0 transition-opacity group-hover:opacity-100">
             <Button size="sm" variant="destructive" @click="handleDelete(item)">
               {{ t('admin.common.delete') }}
             </Button>
