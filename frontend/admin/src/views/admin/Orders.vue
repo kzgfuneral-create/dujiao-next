@@ -352,18 +352,18 @@ watch(
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto relative">
-      <Table class="min-w-0 sm:min-w-[1000px]">
+      <Table class="min-w-0 sm:min-w-[1120px]">
         <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.id') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[150px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.orderNo') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[96px] hidden lg:table-cell">{{ t('admin.orders.table.items') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[96px] hidden xl:table-cell">{{ t('admin.orders.table.items') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] hidden xl:table-cell">{{ t('admin.orders.table.user') }}</TableHead>
             <TableHead class="px-4 py-3 hidden xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
             <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.amount') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap bg-muted/40">{{ t('admin.orders.table.updatedAt') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
@@ -388,7 +388,7 @@ watch(
                 </button>
               </div>
             </TableCell>
-            <TableCell class="min-w-[96px] px-4 py-3 hidden lg:table-cell">
+            <TableCell class="min-w-[96px] px-4 py-3 hidden xl:table-cell">
               <div v-if="order.items && order.items.length > 0" class="space-y-1">
                 <div v-for="item in order.items" :key="item.id" class="text-xs">
                   <span class="text-foreground">{{ getLocalizedText(item.title) || '-' }}</span>
@@ -421,7 +421,7 @@ watch(
                 {{ statusLabel(order.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground hidden lg:table-cell">
+            <TableCell class="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground hidden xl:table-cell">
               <span class="inline-block whitespace-nowrap">{{ formatDate(order.created_at) }}</span>
             </TableCell>
             <TableCell class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[120px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">

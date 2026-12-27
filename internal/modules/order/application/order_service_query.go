@@ -456,6 +456,32 @@ func (s *OrderService) LookupGuestOrderByOrderNoAndPhone(tenant resellercontract
 	return order, nil
 }
 
+// LookupGuestOrderByIDAndPhone 按「订单 ID + 手机号后四位」校验游客订单归属。
+//
+// 游客支付捕获接口只拿到支付单，需要反查支付单所属订单；此时没有订单号，
+// 因此按订单 ID 定位后，同样用人工交付表单里的手机号后四位完成鉴权。
+func (s *OrderService) LookupGuestOrderByIDAndPhone(tenant resellercontract.TenantContext, orderID uint, last4 string) (*orderdomain.Order, error) {
+	last4 = strings.TrimSpace(last4)
+	if orderID == 0 {
+		return nil, ErrGuestOrderNotFound
+	}
+	if !isValidPhoneSuffix(last4) {
+		return nil, ErrGuestOrderNotFound
+	}
+	order, err := s.orderStore.GetByIDForGuestLookupScoped(orderID, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	if !orderMatchesPhoneSuffix(order, last4) {
+		return nil, ErrGuestOrderNotFound
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
 // isValidPhoneSuffix 判断入参是否为合法的手机号后四位（纯数字且恰好 4 位）。
 func isValidPhoneSuffix(last4 string) bool {
 	if len([]rune(last4)) != 4 {

@@ -39,6 +39,9 @@ type Store interface {
 	// GetAnyByOrderNoForGuestLookupScoped 按订单号定位游客订单，不校验邮箱与订单密码。
 	// 仅供「订单号 + 手机号后四位」查单使用，调用方必须自行完成手机号后四位校验。
 	GetAnyByOrderNoForGuestLookupScoped(orderNo string, scope TenantScope) (*orderdomain.Order, error)
+	// GetByIDForGuestLookupScoped 按订单 ID 定位游客订单，不校验邮箱与订单密码。
+	// 仅供「订单 ID + 手机号后四位」鉴权使用，调用方必须自行完成后四位校验。
+	GetByIDForGuestLookupScoped(id uint, scope TenantScope) (*orderdomain.Order, error)
 	ListChildren(parentID uint) ([]orderdomain.Order, error)
 	ListByUser(filter ListFilter) ([]orderdomain.Order, int64, error)
 	StatsByUser(filter ListFilter) (map[string]int64, error)

@@ -32,6 +32,16 @@ func (a guestOrderLookupAdapter) GetOrderByGuestForTenant(tenant reseller.Tenant
 	return order, mapTransportError(err)
 }
 
+func (a guestOrderLookupAdapter) LookupGuestOrderByOrderNoAndPhone(tenant reseller.TenantContext, orderNo, last4 string) (*orderdomain.Order, error) {
+	order, err := a.orders.LookupGuestOrderByOrderNoAndPhone(tenant, orderNo, last4)
+	return order, mapTransportError(err)
+}
+
+func (a guestOrderLookupAdapter) LookupGuestOrderByIDAndPhone(tenant reseller.TenantContext, orderID uint, last4 string) (*orderdomain.Order, error) {
+	order, err := a.orders.LookupGuestOrderByIDAndPhone(tenant, orderID, last4)
+	return order, mapTransportError(err)
+}
+
 type userOrderLookupAdapter struct {
 	orders *orderapp.OrderService
 }

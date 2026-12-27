@@ -73,6 +73,12 @@ export const guestOrderAPI = {
             silentBusinessError: true,
         }),
     create: (data: any) => userApi.post('/guest/orders', data),
+    // guest order payment channels; auth = order_no + phone last4
+    getPaymentChannels: (orderNo: string, last4: string) =>
+        userApi.post('/guest/order/payment-channels', {
+            order_no: orderNo.trim(),
+            last4: last4.trim(),
+        }),
     createAndPay: (data: any) => userApi.post('/guest/orders/create-and-pay', data),
     list: (params: GuestAuthInput) => {
         const request = withGuestAuth(params)
@@ -86,17 +92,24 @@ export const guestOrderAPI = {
         const request = withGuestAuth(params, { blob: true })
         return userApi.get(`/guest/orders/${encodeURIComponent(orderNo)}/fulfillment/download`, { ...request.options, params: request.payload })
     },
+    // 游客支付鉴权改用「订单号 + 手机号后四位」：游客订单密码已下线，
+    // 前台不再持有邮箱 + 订单密码凭据，服务端改校验订单里填写的手机号后四位。
     createPayment: (data: GuestAuthInput) => {
-        const request = withGuestAuth(data)
-        return userApi.post('/guest/payments', request.payload, request.options)
+        const { last4 = '', ...payload } = data
+        return userApi.post('/guest/payments', { ...payload, last4: String(last4).trim() })
     },
     capturePayment: (id: number, data: GuestAuthInput) => {
-        const request = withGuestAuth(data)
-        return userApi.post(`/guest/payments/${id}/capture`, request.payload, request.options)
+        const { last4 = '' } = data
+        return userApi.post(`/guest/payments/${id}/capture`, undefined, {
+            params: { last4: String(last4).trim() },
+        })
     },
     latestPayment: (params: GuestAuthInput) => {
-        const request = withGuestAuth(params, { silentBusinessError: true })
-        return userApi.get('/guest/payments/latest', { ...request.options, params: request.payload })
+        const { last4 = '', ...payload } = params
+        return userApi.get('/guest/payments/latest', {
+            params: { ...payload, last4: String(last4).trim() },
+            silentBusinessError: true,
+        })
     },
 }
 

@@ -954,13 +954,21 @@ body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdi
 }
 /* 分销控制台里的主按钮（「开通申请」「提交申请」「工作台」等）走陶土色。
    默认模板在 style.css 后面还有一条 body:not(.vault-tokens):not(.atelier-tokens)
-   [data-slot='button'].bg-primary 的墨色规则，特异性比这里的 .reseller-console 前缀高，
-   会把分销控制台的主按钮压回墨色（黑底）。这里补上同样的 body: 前缀，
-   靠 .reseller-console 后出现来赢下这条规则。 */
-body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary {
+   [data-slot='button'].bg-primary 的墨色规则（黑底）。两条规则特异性相同，
+   后出现的那条会赢，所以分销控制台的陶土色规则必须放在默认墨色规则之后，
+   并且多带一层选择器把特异性抬高一档，保证陶土色稳定生效。 */
+body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary,
+body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:hover,
+body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:focus-visible {
   --ui-accent: #B4633A;
   --ui-accent-hover: #9E542F;
   --ui-text-on-accent: #FFFDF8;
+  background-color: var(--ui-accent);
+  color: var(--ui-text-on-accent);
+}
+body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:hover {
+  --ui-accent-hover: #9E542F;
+  background-color: var(--ui-accent-hover);
 }
 
 /* 分销控制台侧边导航 / 抽屉导航的选中项：

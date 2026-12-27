@@ -196,6 +196,10 @@ const canCreateFulfillment = (order: AdminOrder | null) => {
 // 父单 items 与子订单 items 天然重复；子订单自身的 items 因为 json:"items,omitempty"
 // 可能被整体省略，此时不能靠 child.items 判断，只要存在子订单就应隐藏父单重复块。
 const hasChildOrderItems = computed(() => {
+  // 后端 has_children 标记在发货子单过滤之前算好，反映的是「这个订单本来
+  // 有没有子订单」。不能只看 children 是否为空：过滤掉不可发货的子单后
+  // children 可能变空，那样父单的重复商品就会重新显示出来。
+  if (selectedOrder.value?.has_children === true) return true
   const children = selectedOrder.value?.children
   if (!Array.isArray(children) || children.length === 0) return false
   return true

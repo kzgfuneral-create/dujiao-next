@@ -257,6 +257,9 @@ export interface AdminOrder {
   items?: AdminOrderItem[]
   fulfillment?: AdminFulfillment
   children?: AdminOrder[]
+  // 后端返回：该订单是否挂了子订单。父单 items 是子单聚合副本，
+  // 据此隐藏父单「订单明细」里的重复商品，只保留子订单区那一份。
+  has_children?: boolean
   payments?: AdminPayment[]
   user_display_name?: string
   user_email?: string

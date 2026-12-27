@@ -142,6 +142,9 @@ type AdminOrderDetail struct {
 	CouponCode      string                  `json:"coupon_code,omitempty"`
 	PromotionName   string                  `json:"promotion_name,omitempty"`
 	Payments        []AdminOrderPaymentItem `json:"payments,omitempty"`
+	// HasChildren 表示该订单挂了子订单。父单的 items 是由子单聚合而来的副本，
+	// 前端据此隐藏父单「订单明细」里的重复商品，只保留子订单区那一份。
+	HasChildren bool `json:"has_children,omitempty"`
 	// RefundReversesCost 为 true 时，订单详情利润在退款时按比例冲回成本。
 	RefundReversesCost bool `json:"refund_reverses_cost"`
 }
@@ -394,6 +397,11 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 	}
 
 	order.TruncateFulfillmentPayload()
+	// 记录该订单是否挂了子订单：父单的 items 是由子单聚合而来的副本，
+	// 子订单区已经逐条列出商品，父单「订单明细」不应再重复渲染同一批商品。
+	// 这个标记必须独立于发货子单过滤结果，否则「子单全部不可发货」时
+	// children 被过滤成空，前端又会显示出重复商品。
+	hasChildren := len(order.Children) > 0
 	filterAdminFulfillableChildren(order)
 	response.Success(c, AdminOrderDetail{
 		Order:           *order,
@@ -402,6 +410,7 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 		CouponCode:      couponCode,
 		PromotionName:   promotionName,
 		Payments:        paymentItems,
+		HasChildren:     hasChildren,
 
 		RefundReversesCost: h.accounting.RefundReversesCost(),
 	})

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	paymentpresenter "github.com/dujiao-next/internal/modules/payment/transport/presenter"
 
@@ -82,6 +83,8 @@ type CreatePaymentRequest struct {
 type CreateGuestPaymentRequest struct {
 	OrderNo   string `json:"order_no" binding:"required"`
 	ChannelID uint   `json:"channel_id" binding:"required"`
+	// Last4 订单项人工交付表单里的手机号后四位，作为游客支付鉴权凭据。
+	Last4 string `json:"last4"`
 }
 
 // WriteHandler 处理前台支付创建与捕获 HTTP。
@@ -192,16 +195,12 @@ func (h *WriteHandler) CreateGuestPayment(c *gin.Context) {
 		ginutil.RespondBindError(c, err)
 		return
 	}
-	email, password, ok := ginutil.GetGuestCredentials(c)
-	if !ok || email == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
+	last4 := strings.TrimSpace(req.Last4)
+	if last4 == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_phone_suffix_required", nil)
 		return
 	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
-		return
-	}
-	guestOrder, err := h.guestOrders.GetOrderByGuestOrderNoForTenant(tenantFromRequest(c), req.OrderNo, email, password)
+	guestOrder, err := h.guestOrders.LookupGuestOrderByOrderNoAndPhone(tenantFromRequest(c), req.OrderNo, last4)
 	if err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
@@ -238,13 +237,9 @@ func (h *WriteHandler) CaptureGuestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.payment_invalid", nil)
 		return
 	}
-	email, password, ok := ginutil.GetGuestCredentials(c)
-	if !ok || email == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
-		return
-	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
+	last4 := strings.TrimSpace(c.Query("last4"))
+	if last4 == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_phone_suffix_required", nil)
 		return
 	}
 
@@ -257,7 +252,7 @@ func (h *WriteHandler) CaptureGuestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.payment_fetch_failed", err)
 		return
 	}
-	if _, err := h.guestOrders.GetOrderByGuestForTenant(tenantFromRequest(c), payment.OrderID, email, password); err != nil {
+	if _, err := h.guestOrders.LookupGuestOrderByIDAndPhone(tenantFromRequest(c), payment.OrderID, last4); err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
 			return

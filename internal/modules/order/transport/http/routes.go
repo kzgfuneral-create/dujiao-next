@@ -64,6 +64,7 @@ func RegisterGuestReadRoutes(guest gin.IRoutes, handler *GuestHandler) {
 		panic("order guest read routes: required dependency is nil")
 	}
 	guest.GET("/lookup", handler.LookupGuestOrder)
+	guest.POST("/order/payment-channels", handler.GetGuestPaymentChannels)
 	guest.GET("/orders", handler.ListGuestOrders)
 	guest.GET("/orders/:order_no", handler.GetGuestOrderByOrderNo)
 	guest.GET("/orders/:order_no/fulfillment/download", handler.DownloadGuestFulfillment)

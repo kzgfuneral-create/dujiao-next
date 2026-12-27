@@ -230,6 +230,11 @@ func (a orderGuestQueryAdapter) LookupGuestOrderByOrderNoAndPhone(tenant reselle
 	return order, mapOrderTransportError(err)
 }
 
+func (a orderGuestQueryAdapter) LookupGuestOrderByIDAndPhone(tenant reseller.TenantContext, orderID uint, last4 string) (*orderdomain.Order, error) {
+	order, err := a.orders.LookupGuestOrderByIDAndPhone(tenant, orderID, last4)
+	return order, mapOrderTransportError(err)
+}
+
 type orderAdminRefundAdapter struct {
 	refunds *orderrefund.Service
 }

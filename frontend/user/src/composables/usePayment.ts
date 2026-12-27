@@ -575,7 +575,8 @@ export function usePayment() {
   })
 
   const loadOrderPaymentChannels = async () => {
-    if (isGuest.value) {
+    // 游客也需要可用支付渠道来展示收款信息；缺少手机号后四位时无法鉴权。
+    if (isGuest.value && !hasGuestAuth.value) {
       orderPaymentChannels.value = []
       orderPaymentChannelsLoaded.value = false
       return
@@ -600,10 +601,12 @@ export function usePayment() {
 
     const requestID = ++orderPaymentChannelsRequestId.value
     try {
-      const response = await userOrderAPI.getPaymentChannels({
-        order_no: orderNoResolved.value,
-        amount,
-      })
+      const response = isGuest.value
+        ? await guestOrderAPI.getPaymentChannels(orderNoResolved.value, guestAuth.value.last4)
+        : await userOrderAPI.getPaymentChannels({
+          order_no: orderNoResolved.value,
+          amount,
+        })
       if (requestID !== orderPaymentChannelsRequestId.value) return
       const channels = response.data.data
       orderPaymentChannels.value = Array.isArray(channels) ? channels : []
@@ -742,8 +745,7 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: '',
-          order_password: '',
+          last4: guestAuth.value.last4,
         } as any)
       } else {
         await paymentAPI.capture(paymentID)
@@ -861,8 +863,7 @@ export function usePayment() {
       if (isGuest.value) {
         response = await guestOrderAPI.latestPayment({
           order_no: orderNoResolved.value,
-          email: '',
-          order_password: '',
+          last4: guestAuth.value.last4,
         } as any)
       } else {
         response = await paymentAPI.latest({ order_no: orderNoResolved.value })
@@ -947,8 +948,7 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: '',
-          order_password: '',
+          last4: guestAuth.value.last4,
         } as any)
       } else {
         await paymentAPI.capture(paymentID)
@@ -984,8 +984,7 @@ export function usePayment() {
           return
         }
         await guestOrderAPI.capturePayment(paymentID, {
-          email: '',
-          order_password: '',
+          last4: guestAuth.value.last4,
         } as any)
       } else {
         await paymentAPI.capture(paymentID)
@@ -1059,8 +1058,7 @@ export function usePayment() {
           return
         }
         const response = await guestOrderAPI.createPayment({
-          email: '',
-          order_password: '',
+          last4: guestAuth.value.last4,
           order_no: orderNoResolved.value,
           channel_id: selectedChannelId.value,
         } as any)
@@ -1291,9 +1289,17 @@ export function usePayment() {
     }
     if (!orderNoQuery.value) return
     const savedGuestAuth = loadGuestOrderAuth()
+    // 查单凭据必须「订单号 + 手机号后四位」成对来自同一个订单。
+    // 之前订单号取 URL、last4 取本地缓存，两边可能属于不同订单
+    // （例如游客换了新订单，浏览器里还留着上一单的 last4），
+    // 拼出来的组合后端必然校验失败，页面又退回查单表单。
+    // 这里只在订单号与缓存一致时才沿用缓存的 last4，
+    // 否则把 last4 留空，让用户重新填一次正确的后四位。
+    const restoredOrderNo = orderNoQuery.value || savedGuestAuth.orderNo || ''
+    const restoredLast4 = savedGuestAuth.orderNo === restoredOrderNo ? (savedGuestAuth.last4 || '') : ''
     guestAuth.value = {
-      orderNo: orderNoQuery.value || savedGuestAuth.orderNo || '',
-      last4: savedGuestAuth.last4 || '',
+      orderNo: restoredOrderNo,
+      last4: restoredLast4,
     }
     loadOrder()
     void loadWallet()

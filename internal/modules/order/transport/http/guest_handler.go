@@ -4,12 +4,16 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
+	"github.com/dujiao-next/internal/constants"
 	orderpresenter "github.com/dujiao-next/internal/modules/order/transport/presenter"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,6 +25,8 @@ type GuestOrderQuery interface {
 	GetAnyOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 	// LookupGuestOrderByOrderNoAndPhone 按「订单号 + 手机号后四位」查询游客订单。
 	LookupGuestOrderByOrderNoAndPhone(tenant reseller.TenantContext, orderNo, last4 string) (*orderdomain.Order, error)
+	// LookupGuestOrderByIDAndPhone 按「订单 ID + 手机号后四位」查询游客订单。
+	LookupGuestOrderByIDAndPhone(tenant reseller.TenantContext, orderID uint, last4 string) (*orderdomain.Order, error)
 }
 
 // GuestHandler 处理前台游客订单只读 HTTP。
@@ -172,4 +178,92 @@ func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
 		return
 	}
 	respondFulfillmentDownload(c, order)
+}
+
+// GuestPaymentChannelsRequest 游客查询订单可用支付渠道请求。
+type GuestPaymentChannelsRequest struct {
+	OrderNo string `json:"order_no" binding:"required"`
+	// Last4 订单项人工交付表单里的手机号后四位，作为鉴权凭据。
+	Last4 string `json:"last4" binding:"required"`
+}
+
+// GetGuestPaymentChannels 查询游客订单可用支付渠道。
+//
+// 游客订单密码已下线，这里改用「订单号 + 手机号后四位」鉴权：
+// 校验通过后返回该订单商品允许的支付渠道，前台据此展示收款信息。
+func (h *GuestHandler) GetGuestPaymentChannels(c *gin.Context) {
+	var req GuestPaymentChannelsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ginutil.RespondBindError(c, err)
+		return
+	}
+
+	last4 := strings.TrimSpace(req.Last4)
+	if last4 == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_phone_suffix_required", nil)
+		return
+	}
+
+	order, err := h.orders.LookupGuestOrderByOrderNoAndPhone(tenantFromRequest(c), strings.TrimSpace(req.OrderNo), last4)
+	if err != nil {
+		if errors.Is(err, ErrGuestOrderNotFound) {
+			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		return
+	}
+
+	amount, err := h.guestPayableAmount(order)
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", err)
+		return
+	}
+
+	channels, err := h.payments.GetAvailableChannels(AvailablePaymentChannelFilter{
+		TargetAmount: amount,
+		User:         nil,
+		PaymentType:  constants.PaymentTypeOrder,
+	})
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.payment_fetch_failed", err)
+		return
+	}
+
+	allItems := append([]orderdomain.OrderItem{}, order.Items...)
+	for _, child := range order.Children {
+		allItems = append(allItems, child.Items...)
+	}
+	allowedIDs := h.payments.GetAllowedChannelIDsForOrder(allItems)
+	if allowedIDs != nil {
+		allowedSet := make(map[uint]struct{}, len(allowedIDs))
+		for _, id := range allowedIDs {
+			allowedSet[id] = struct{}{}
+		}
+		filtered := make([]map[string]interface{}, 0, len(channels))
+		for _, channel := range channels {
+			channelID, ok := channel["id"].(uint)
+			if !ok {
+				continue
+			}
+			if _, matched := allowedSet[channelID]; matched {
+				filtered = append(filtered, channel)
+			}
+		}
+		channels = filtered
+	}
+
+	response.Success(c, channels)
+}
+
+// guestPayableAmount 计算游客订单待支付金额。
+func (h *GuestHandler) guestPayableAmount(order *orderdomain.Order) (*money.Amount, error) {
+	total := decimal.Zero
+	if order != nil {
+		total = order.TotalAmount.Decimal
+	}
+	if total.LessThanOrEqual(decimal.Zero) {
+		return nil, errors.New("order amount is not positive")
+	}
+	return &money.Amount{Decimal: total}, nil
 }

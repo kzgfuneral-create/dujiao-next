@@ -3,6 +3,7 @@ package architecture
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -115,4 +116,179 @@ func TestOrderAdminHTTPLivesInTransport(t *testing.T) {
 		}
 	}
 	assertDirectoryGoFileBudget(t, wiringRoot, 4)
+}
+
+// TestOrderAdminDetailDedupesParentItems 约束后台订单详情的去重与发货子单过滤规则。
+//
+// 背景：父单的 items 是 FillOrderItemsFromChildren 从子单聚合而来的副本，
+// 子订单区已经逐条列出同一批商品。后台订单详情不能把同一件商品显示两次。
+//
+// 关键点：filterAdminFulfillableChildren 会在响应前把不可发货的子单（例如已取消子单）
+// 从 children 里移除。如果「是否隐藏父单商品块」这个判断依赖于过滤后的 children 是否为空，
+// 那么「子单全部不可发货」时 children 变空，父单那份重复商品就会重新出现。
+//
+// 因此后端必须：在过滤之前先算出 has_children，并把它单独返回给前端。
+func TestOrderAdminDetailDedupesParentItems(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	adminHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "admin_handler.go")
+
+	source, err := os.ReadFile(adminHandler)
+	if err != nil {
+		t.Fatalf("read %s: %v", adminHandler, err)
+	}
+	text := string(source)
+
+	// 1) 详情响应必须带 has_children 标记，前端据此隐藏父单商品块。
+	if !strings.Contains(text, "json:\"has_children,omitempty\"") {
+		t.Error("admin_handler.go must expose HasChildren with json tag has_children")
+	}
+
+	// 2) 标记必须在过滤之前计算，否则子单全部不可发货时会丢失标记。
+	hasChildrenIdx := strings.Index(text, "hasChildren := len(order.Children) > 0")
+	filterIdx := strings.Index(text, "filterAdminFulfillableChildren(order)")
+	if hasChildrenIdx < 0 {
+		t.Fatal("admin_handler.go must compute hasChildren from the unfiltered children")
+	}
+	if filterIdx < 0 {
+		t.Fatal("admin_handler.go must keep filtering unfulfillable children")
+	}
+	if hasChildrenIdx > filterIdx {
+		t.Error("hasChildren must be computed BEFORE filterAdminFulfillableChildren(order), " +
+			"otherwise a fully filtered children list makes the parent items reappear")
+	}
+
+	// 3) 过滤后的 children 必须被写回响应结构。
+	if !strings.Contains(text, "HasChildren:     hasChildren,") {
+		t.Error("admin_handler.go must return HasChildren in the admin order detail response")
+	}
+
+	// 4) 后端不得清空父单 items：orderProfit / 退款 / 手续费 / 利润汇总都依赖 order.items。
+	forbidden := []string{
+		"order.Items = nil",
+		"order.Items = []orderdomain.OrderItem{}",
+	}
+	for _, token := range forbidden {
+		if strings.Contains(text, token) {
+			t.Errorf("admin_handler.go must not clear the parent order items (%q): "+
+				"profit and refund summaries depend on order.items", token)
+		}
+	}
+}
+
+// TestOrderAdminFulfillableChildStatuses 约束发货区只列出仍可发货的子单状态。
+//
+// 已取消 / 待付款 / 已退款 / 已完成的子单都无法发货，不应出现在发货区。
+func TestOrderAdminFulfillableChildStatuses(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	adminHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "admin_handler.go")
+
+	source, err := os.ReadFile(adminHandler)
+	if err != nil {
+		t.Fatalf("read %s: %v", adminHandler, err)
+	}
+	text := string(source)
+
+	if !strings.Contains(text, "func isAdminFulfillableOrderStatus(status string) bool {") {
+		t.Fatal("admin_handler.go must declare isAdminFulfillableOrderStatus")
+	}
+
+	// 可发货状态必须保留。
+	for _, status := range []string{
+		"constants.OrderStatusPaid",
+		"constants.OrderStatusFulfilling",
+		"constants.OrderStatusPartiallyDelivered",
+		"constants.OrderStatusDelivered",
+	} {
+		if !strings.Contains(text, status) {
+			t.Errorf("admin_handler.go must keep %s fulfillable", status)
+		}
+	}
+
+	// 不可发货状态靠 default 分支排除，因此这里锁定「白名单 + default false」的结构：
+	// 只要还有 default: return false，新增的未列举状态就不会被放进发货区。
+	if !strings.Contains(text, "default:\n\t\treturn false") {
+		t.Error("admin_handler.go must exclude every unlisted order status from the fulfillable children " +
+			"(isAdminFulfillableOrderStatus needs a default: return false branch)")
+	}
+}
+
+// TestOrderGuestLookupUsesPhoneSuffix 约束游客查单与游客支付的鉴权方式。
+//
+// 游客订单密码已下线，查单与支付改用「订单号 + 手机号后四位」。
+// 这里锁定三条规则：
+//  1. 应用层提供按订单号 / 订单 ID + 后四位查单的方法；
+//  2. 后四位必须校验为恰好 4 位纯数字；
+//  3. 空后四位不得被当作已鉴权（自动交付订单没有手机号字段时必须拒绝）。
+func TestOrderGuestLookupUsesPhoneSuffix(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	applicationRoot := filepath.Join(repositoryRoot, "internal", "modules", "order", "application")
+
+	querySource, err := os.ReadFile(filepath.Join(applicationRoot, "order_service_query.go"))
+	if err != nil {
+		t.Fatalf("read order_service_query.go: %v", err)
+	}
+	queryText := string(querySource)
+
+	for _, fn := range []string{
+		"func (s *OrderService) LookupGuestOrderByOrderNoAndPhone(",
+		"func (s *OrderService) LookupGuestOrderByIDAndPhone(",
+		"func isValidPhoneSuffix(last4 string) bool {",
+		"func orderMatchesPhoneSuffix(order *orderdomain.Order, last4 string) bool {",
+	} {
+		if !strings.Contains(queryText, fn) {
+			t.Errorf("order_service_query.go must declare %s", fn)
+		}
+	}
+
+	// 旧的邮箱 + 订单密码查单方法不应再作为游客鉴权入口。
+	if strings.Contains(queryText, "func (s *OrderService) LookupGuestOrderByCredentials(") {
+		t.Error("guest credential lookup by email+password must stay removed")
+	}
+}
+
+// TestGuestPaymentRequiresPhoneSuffix 约束游客支付接口必须要求后四位凭据。
+//
+// 游客支付路由（创建 / 捕获 / 查询最新支付）都必须带 last4，
+// 不能出现空凭据也能支付的情况。
+func TestGuestPaymentRequiresPhoneSuffix(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	paymentTransport := filepath.Join(repositoryRoot, "internal", "modules", "payment", "transport", "http")
+
+	for _, file := range []string{"write_handler.go", "latest_handler.go"} {
+		path := filepath.Join(paymentTransport, file)
+		source, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		text := string(source)
+		if !strings.Contains(text, "error.guest_phone_suffix_required") {
+			t.Errorf("%s must reject guest payments without a phone suffix", file)
+		}
+		if !strings.Contains(text, "LookupGuestOrderByOrderNoAndPhone") &&
+			!strings.Contains(text, "LookupGuestOrderByIDAndPhone") {
+			t.Errorf("%s must authorize guest payments via the order+phone suffix lookup", file)
+		}
+	}
+}
+
+// TestGuestOrderPaymentChannelsRequiresPhoneSuffix 约束游客支付渠道接口的鉴权。
+func TestGuestOrderPaymentChannelsRequiresPhoneSuffix(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	guestHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "guest_handler.go")
+
+	source, err := os.ReadFile(guestHandler)
+	if err != nil {
+		t.Fatalf("read %s: %v", guestHandler, err)
+	}
+	text := string(source)
+
+	if !strings.Contains(text, "json:\"last4\" binding:\"required\"") {
+		t.Error("guest_handler.go must require last4 in the payment channels request")
+	}
+	if !strings.Contains(text, "LookupGuestOrderByOrderNoAndPhone") {
+		t.Error("guest_handler.go must authorize the payment channels lookup via order no + phone suffix")
+	}
+	if !strings.Contains(text, "error.guest_phone_suffix_required") {
+		t.Error("guest_handler.go must reject an empty phone suffix")
+	}
 }

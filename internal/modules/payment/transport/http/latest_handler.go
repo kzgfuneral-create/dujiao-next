@@ -2,6 +2,7 @@ package paymenthttp
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	paymentpresenter "github.com/dujiao-next/internal/modules/payment/transport/presenter"
@@ -25,9 +26,16 @@ var (
 )
 
 // GuestOrderLookup 游客订单查询端口。
+//
+// 游客订单密码已下线，前台不再持有邮箱 + 订单密码凭证；游客支付改用
+// 「订单号 + 手机号后四位」这一组已校验的凭据完成鉴权。
 type GuestOrderLookup interface {
 	GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 	GetOrderByGuestForTenant(tenant reseller.TenantContext, orderID uint, email, password string) (*orderdomain.Order, error)
+	// LookupGuestOrderByOrderNoAndPhone 按「订单号 + 手机号后四位」校验游客订单。
+	LookupGuestOrderByOrderNoAndPhone(tenant reseller.TenantContext, orderNo, last4 string) (*orderdomain.Order, error)
+	// LookupGuestOrderByIDAndPhone 按「订单 ID + 手机号后四位」校验游客订单。
+	LookupGuestOrderByIDAndPhone(tenant reseller.TenantContext, orderID uint, last4 string) (*orderdomain.Order, error)
 }
 
 // UserOrderLookup 用户订单查询端口。
@@ -44,6 +52,8 @@ type PendingPaymentLookup interface {
 // LatestGuestPaymentQuery 游客最新待支付查询参数。
 type LatestGuestPaymentQuery struct {
 	OrderNo string `form:"order_no" binding:"required"`
+	// Last4 手机号后四位，游客支付鉴权凭据。
+	Last4 string `form:"last4"`
 }
 
 // LatestPaymentQuery 用户最新待支付查询参数。
@@ -76,17 +86,13 @@ func (h *LatestHandler) GetGuestLatestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", err)
 		return
 	}
-	email, password, ok := ginutil.GetGuestCredentials(c)
-	if !ok || email == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
-		return
-	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
+	last4 := strings.TrimSpace(query.Last4)
+	if last4 == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_phone_suffix_required", nil)
 		return
 	}
 
-	order, err := h.guestOrders.GetOrderByGuestOrderNoForTenant(tenantFromRequest(c), query.OrderNo, email, password)
+	order, err := h.guestOrders.LookupGuestOrderByOrderNoAndPhone(tenantFromRequest(c), query.OrderNo, last4)
 	if err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)

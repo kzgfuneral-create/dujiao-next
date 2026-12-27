@@ -626,6 +626,30 @@ export function useCheckout() {
 
   const manualFormFingerprint = computed(() => JSON.stringify(manualFormData.value))
 
+  // 游客下单后要把「订单号 + 手机号后四位」带去支付页，这样支付页能直接
+  // 展示金额、二维码与收款地址，不必让用户再填一次。
+  //
+  // 后端 orderMatchesPhoneSuffix 校验的正是订单项人工交付表单里的手机号末四位，
+  // 这里从同一份表单数据推导，与后端校验口径一致；校验仍由后端完成，
+  // 前端只是把用户刚填过的值带过去，并不绕过任何鉴权。
+  const GUEST_PHONE_FIELD_KEYS = ['receiver_phone', 'contact_phone', 'phone', 'mobile', 'telephone', 'tel']
+
+  const deriveGuestPhoneLast4 = (): string => {
+    for (const product of manualFormProducts.value) {
+      const values = manualFormData.value[product.itemKey] || {}
+      for (const key of GUEST_PHONE_FIELD_KEYS) {
+        const raw = values[key]
+        if (typeof raw !== 'string') continue
+        const digits = raw.replace(/[^0-9]/g, '')
+        if (digits.length >= 4) {
+          return digits.slice(-4)
+        }
+      }
+    }
+    return ''
+  }
+
+
   const isGuestCheckout = computed(() => !userAuthStore.isAuthenticated && checkoutMode.value === 'guest')
   const guestEmailValid = computed(() => {
     if (!isGuestCheckout.value) return true
@@ -917,9 +941,6 @@ export function useCheckout() {
           email: guestEmail.value.trim(),
           captcha_payload: getGuestCaptchaPayload(),
         })
-        saveGuestOrderAuth({
-          email: guestEmail.value.trim(),
-        })
         responseData = response.data.data
       }
 
@@ -933,6 +954,16 @@ export function useCheckout() {
       }
 
       clearSourceStore()
+
+      // 游客：把订单号与手机号后四位一起带到支付页，支付页直接展示付款信息，
+      // 不再要求用户重新输入订单号和手机号后四位。
+      if (!userAuthStore.isAuthenticated) {
+        saveGuestOrderAuth({
+          email: guestEmail.value.trim(),
+          orderNo: outcome.orderNo,
+          last4: deriveGuestPhoneLast4(),
+        })
+      }
 
       // Redirect to the existing Payment page which handles all payment display
       const query = userAuthStore.isAuthenticated
