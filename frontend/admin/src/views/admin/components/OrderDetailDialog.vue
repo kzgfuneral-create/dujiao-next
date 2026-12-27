@@ -208,6 +208,10 @@ const hasChildOrderItems = computed(() => {
 const canCreateChildFulfillment = (order: AdminOrder | null) => {
   if (!canCreateFulfillment(order)) return false
   if (!order || !order.items || !order.items.length) return false
+  // 已取消 / 已交付的子单不显示「创建发货」按钮：详情里仍然列出它们，
+  // 但不能发货。canCreateFulfillment 已经按 paid/fulfilling 过滤了状态，
+  // 这里再兜一层 fulfillable_children，避免任何来源的子单被误判为可发货。
+  if (!fulfillableChildOrderIds.value.has(Number(order.id))) return false
   return order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')
 }
 
@@ -223,19 +227,43 @@ const isFulfillableChildOrder = (child: AdminOrder | null): boolean => {
   return status === 'paid' || status === 'fulfilling'
 }
 
-// 当前订单下仍可发货的子订单列表（发货区专用）。
+// 当前订单下的全部子订单（订单详情「子订单区」用）。
+//
+// 后端 children 保留全部子订单（包括已取消、已交付的），fulfillable_children
+// 只放仍可发货的子单。订单详情必须展示**全部**子订单：客服要能看到
+// 「这一单被取消了」「这一单已交付」，否则父级商品块又被隐藏之后，
+// 这批商品会两边都不显示。
+//
+// 可发货的判断只影响「创建发货」按钮，不影响子订单是否出现在详情里。
+const allChildOrders = computed<AdminOrder[]>(() => {
+  const children = selectedOrder.value?.children
+  if (!Array.isArray(children)) return []
+  const parentId = Number(selectedOrder.value?.id)
+  return children.filter((child) => {
+    if (!child) return false
+    if (child.parent_id != null && Number(child.parent_id) !== parentId) return false
+    return true
+  })
+})
+
+// 当前订单下仍可发货的子订单集合（用于判断某个子单能不能点「创建发货」）。
 //
 // 后端已经把可发货子单单独放在 fulfillable_children 里，children 仍然保留
 // 全部子订单（包括已取消的），这样订单详情里还能看到「这一单被取消了」。
-// 发货区只读 fulfillable_children，并在前端再兜一层状态过滤。
-const fulfillableChildOrders = computed<AdminOrder[]>(() => {
+// 这里不整份渲染，只用作「创建发货」按钮的准入判断；发货弹窗
+// （OrderFulfillmentModal）自己也是读 fulfillable_children。
+const fulfillableChildOrderIds = computed<Set<number>>(() => {
   const source = selectedOrder.value?.fulfillable_children
-  if (!Array.isArray(source)) return []
-  return source.filter((child) => {
-    if (!child) return false
-    if (child.parent_id != null && Number(child.parent_id) !== Number(selectedOrder.value?.id)) return false
-    return isFulfillableChildOrder(child)
+  if (!Array.isArray(source)) return new Set<number>()
+  const parentId = Number(selectedOrder.value?.id)
+  const ids = new Set<number>()
+  source.forEach((child) => {
+    if (!child) return
+    if (child.parent_id != null && Number(child.parent_id) !== parentId) return
+    if (!isFulfillableChildOrder(child)) return
+    ids.add(Number(child.id))
   })
+  return ids
 })
 
 const formatManualValue = (value: unknown) => {
@@ -952,10 +980,10 @@ watch(
             <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
           </div>
 
-          <div v-if="fulfillableChildOrders.length" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="allChildOrders.length" class="rounded-xl border border-border bg-muted/20 p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
             <div class="space-y-4">
-              <div v-for="child in fulfillableChildOrders" :key="child.id" class="rounded-xl border border-border bg-background p-4">
+              <div v-for="child in allChildOrders" :key="child.id" class="rounded-xl border border-border bg-background p-4">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div class="min-w-0">
                     <div class="break-all text-xs text-muted-foreground">{{ t('orderDetail.childOrderNo') }}：{{ child.order_no }}</div>

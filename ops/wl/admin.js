@@ -68,11 +68,23 @@
     if (typeof t === 'object') return t['zh-CN'] || t['en-US'] || t['zh-TW'] || '';
     return String(t);
   }
+  // 仍允许发货的子单状态。已取消/已关闭/已退款的子单不能再发货。
+  function canShipStatus(status){
+    return ['paid','fulfilling','partially_delivered'].indexOf(String(status||'').toLowerCase())>=0;
+  }
   function renderKids(orderNo){
     var host=document.getElementById('ox-ship-kids'); if(!host) return;
     loadOrderDetail(orderNo).then(function(o){
       host.innerHTML='';
-      var kids=Array.isArray(o.children)?o.children:[];
+      // 发货区只列**仍可发货**的子单。
+      // 后端 fulfillable_children 只放仍可发货的子单（children 保留全部子单，
+      // 供订单详情展示已取消/已交付的子单）。这里优先读 fulfillable_children，
+      // 拿不到时退回 children 并按状态过滤，避免把不能发货的子单列进发货区。
+      var kids=Array.isArray(o.fulfillable_children)?o.fulfillable_children:[];
+      if(!kids.length){
+        var all=Array.isArray(o.children)?o.children:[];
+        kids=all.filter(function(c){ return canShipStatus(c.status); });
+      }
       if(kids.length){
         var tip=document.createElement('div');
         tip.style.cssText='font-weight:600;margin-bottom:4px;color:#6B5D4E';
@@ -84,7 +96,7 @@
           var cb=document.createElement('input');
           cb.type='checkbox';
           cb.dataset.shipChild=c.id;
-          var can=['paid','fulfilling'].indexOf(c.status)>=0;
+          var can=canShipStatus(c.status);
           cb.checked=can; cb.disabled=!can;
           if(cb.disabled) cb.style.cursor='not-allowed';
           var s=document.createElement('span');
@@ -94,7 +106,12 @@
           host.appendChild(row);
         });
       } else {
-        host.textContent='整单发货：'+o.order_no+' · '+(o.status||'');
+        var allKids=Array.isArray(o.children)?o.children:[];
+        if(allKids.length){
+          host.textContent='该订单没有可发货的子单（子单状态：'+allKids.map(function(c){return c.order_no+' '+c.status;}).join('、')+'）。';
+        } else {
+          host.textContent='整单发货：'+o.order_no+' · '+(o.status||'');
+        }
       }
     }).catch(function(e){
       host.textContent='加载子单信息失败：'+((e&&e.message)||e);
