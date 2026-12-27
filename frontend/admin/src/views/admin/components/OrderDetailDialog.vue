@@ -223,11 +223,15 @@ const isFulfillableChildOrder = (child: AdminOrder | null): boolean => {
   return status === 'paid' || status === 'fulfilling'
 }
 
-// 当前订单下仍可发货的子订单列表。
+// 当前订单下仍可发货的子订单列表（发货区专用）。
+//
+// 后端已经把可发货子单单独放在 fulfillable_children 里，children 仍然保留
+// 全部子订单（包括已取消的），这样订单详情里还能看到「这一单被取消了」。
+// 发货区只读 fulfillable_children，并在前端再兜一层状态过滤。
 const fulfillableChildOrders = computed<AdminOrder[]>(() => {
-  const children = selectedOrder.value?.children
-  if (!Array.isArray(children)) return []
-  return children.filter((child) => {
+  const source = selectedOrder.value?.fulfillable_children
+  if (!Array.isArray(source)) return []
+  return source.filter((child) => {
     if (!child) return false
     if (child.parent_id != null && Number(child.parent_id) !== Number(selectedOrder.value?.id)) return false
     return isFulfillableChildOrder(child)

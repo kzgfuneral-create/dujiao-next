@@ -51,12 +51,16 @@ const isFulfillableOrder = (order: AdminOrder | null): boolean => {
 }
 
 // 当前订单（父单或直接子单）下可发货的子单列表。
+//
+// 后端已经把可发货子单单独放在 fulfillable_children 里，children 仍然保留
+// 全部子订单（包括已取消的），这样订单详情里还能看到「这一单被取消了」，
+// 只是它不会进到发货候选里。
 const fulfillableChildren = computed<AdminOrder[]>(() => {
   const order = selectedOrder.value
   if (!order) return []
   // 已经是子单：只能给自己发货。
   if (order.parent_id != null) return isFulfillableOrder(order) ? [order] : []
-  const children = Array.isArray(order.children) ? order.children : []
+  const children = Array.isArray(order.fulfillable_children) ? order.fulfillable_children : []
   // 只列出**当前订单**下仍可发货的子单：
   //   1) parent_id 必须指向当前订单（挡住别的订单的子单）；
   //   2) 状态必须仍可发货（挡住已取消的子单）。

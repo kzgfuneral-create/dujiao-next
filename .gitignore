@@ -25,3 +25,6 @@ skills-lock.json
 # Python 字节码缓存
 __pycache__/
 *.pyc
+
+# 临时验收记录，不入库
+memory/

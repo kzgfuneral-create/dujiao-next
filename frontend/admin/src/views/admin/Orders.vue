@@ -363,8 +363,8 @@ watch(
             <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.amount') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap bg-muted/40">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.orders.table.action') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[110px] max-w-[110px] md:min-w-[130px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -427,7 +427,7 @@ watch(
             <TableCell class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[120px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">
               <span class="inline-block whitespace-nowrap">{{ formatDate(order.updated_at) }}</span>
             </TableCell>
-            <TableCell class="min-w-[84px] md:min-w-[120px] px-4 py-3 bg-card sm:sticky sm:right-0 sm:z-10">
+            <TableCell class="min-w-[84px] md:min-w-[120px] px-4 py-3 bg-card">
               <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
                   <SelectTrigger class="h-7 w-[130px] text-xs">

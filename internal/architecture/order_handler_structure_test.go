@@ -123,11 +123,12 @@ func TestOrderAdminHTTPLivesInTransport(t *testing.T) {
 // 背景：父单的 items 是 FillOrderItemsFromChildren 从子单聚合而来的副本，
 // 子订单区已经逐条列出同一批商品。后台订单详情不能把同一件商品显示两次。
 //
-// 关键点：filterAdminFulfillableChildren 会在响应前把不可发货的子单（例如已取消子单）
-// 从 children 里移除。如果「是否隐藏父单商品块」这个判断依赖于过滤后的 children 是否为空，
-// 那么「子单全部不可发货」时 children 变空，父单那份重复商品就会重新出现。
+// 关键点：可发货子单（fulfillable_children）与全部子单（children）是两份数据。
+// children 保留全部子订单（包括已取消的），订单详情里仍要能看到「这一单被取消了」；
+// fulfillable_children 只放仍可发货的子单，发货区只读它。
 //
-// 因此后端必须：在过滤之前先算出 has_children，并把它单独返回给前端。
+// 「是否隐藏父单商品块」用 has_children 判断，它反映「这个订单本来有没有子订单」，
+// 不能依赖 fulfillable_children 是否为空。
 func TestOrderAdminDetailDedupesParentItems(t *testing.T) {
 	repositoryRoot := findRepositoryRoot(t)
 	adminHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "admin_handler.go")
@@ -143,23 +144,32 @@ func TestOrderAdminDetailDedupesParentItems(t *testing.T) {
 		t.Error("admin_handler.go must expose HasChildren with json tag has_children")
 	}
 
-	// 2) 标记必须在过滤之前计算，否则子单全部不可发货时会丢失标记。
+	// 2) has_children 必须由未过滤的 children 算出。
 	hasChildrenIdx := strings.Index(text, "hasChildren := len(order.Children) > 0")
-	filterIdx := strings.Index(text, "filterAdminFulfillableChildren(order)")
 	if hasChildrenIdx < 0 {
 		t.Fatal("admin_handler.go must compute hasChildren from the unfiltered children")
 	}
-	if filterIdx < 0 {
-		t.Fatal("admin_handler.go must keep filtering unfulfillable children")
+
+	// 2b) 可发货子单必须单独输出，不能再就地过滤 children。
+	if !strings.Contains(text, "json:\"fulfillable_children,omitempty\"") {
+		t.Error("admin_handler.go must expose FulfillableChildren with json tag fulfillable_children")
 	}
-	if hasChildrenIdx > filterIdx {
-		t.Error("hasChildren must be computed BEFORE filterAdminFulfillableChildren(order), " +
-			"otherwise a fully filtered children list makes the parent items reappear")
+	if !strings.Contains(text, "collectAdminFulfillableChildren(order)") {
+		t.Error("admin_handler.go must collect the fulfillable children for the shipping area")
+	}
+	// 就地过滤会把已取消子单从订单详情里一起删掉，违反「发货区不列已取消子单、
+	// 但订单详情仍要保留」的要求。
+	if strings.Contains(text, "filterAdminFulfillableChildren") {
+		t.Error("admin_handler.go must NOT mutate order.Children in place: " +
+			"canceled children must stay visible in the order detail, only excluded from the shipping area")
 	}
 
-	// 3) 过滤后的 children 必须被写回响应结构。
+	// 3) 两个标记都必须被写回响应结构。
 	if !strings.Contains(text, "HasChildren:     hasChildren,") {
 		t.Error("admin_handler.go must return HasChildren in the admin order detail response")
+	}
+	if !strings.Contains(text, "FulfillableChildren: fulfillableChildren,") {
+		t.Error("admin_handler.go must return FulfillableChildren in the admin order detail response")
 	}
 
 	// 4) 后端不得清空父单 items：orderProfit / 退款 / 手续费 / 利润汇总都依赖 order.items。

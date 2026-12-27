@@ -953,22 +953,34 @@ body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdi
   background-color: #F7F3EA;
 }
 /* 分销控制台里的主按钮（「开通申请」「提交申请」「工作台」等）走陶土色。
-   默认模板在 style.css 后面还有一条 body:not(.vault-tokens):not(.atelier-tokens)
-   [data-slot='button'].bg-primary 的墨色规则（黑底）。两条规则特异性相同，
-   后出现的那条会赢，所以分销控制台的陶土色规则必须放在默认墨色规则之后，
-   并且多带一层选择器把特异性抬高一档，保证陶土色稳定生效。 */
+
+   根因：默认模板的墨色规则
+     body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary
+   会设置 --ui-accent: var(--ui-text-primary)（墨色）。而 utilities 层的
+   .bg-primary { background-color: var(--ui-accent) } 是在**计算值阶段**
+   解析 var() 的，不是解析样式表里的字面量。所以只要墨色规则里定义的
+   --ui-accent 最终赢了，按钮底色就是墨色——哪怕分销规则写了
+   background-color: var(--ui-accent)，它解析到的仍然是墨色的那个变量值。
+   之前只靠「加一层 .reseller-console 提高特异性」压不住：墨色规则与分销
+   规则命中的是同一个元素，变量定义按特异性/顺序决胜，背景色再引用这个
+   变量，结果仍然变回墨色。
+
+   正确做法：分销按钮直接写**字面量**颜色，不再引用 --ui-accent，
+   这样无论哪个 --ui-accent 最后生效，底色都是陶土色。 */
 body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary,
 body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:hover,
 body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:focus-visible {
   --ui-accent: #B4633A;
   --ui-accent-hover: #9E542F;
   --ui-text-on-accent: #FFFDF8;
-  background-color: var(--ui-accent);
-  color: var(--ui-text-on-accent);
+  /* 字面量，不能用 var(--ui-accent)：默认模板的墨色规则会重新定义 --ui-accent，
+     而 .bg-primary 在计算值阶段解析该变量，结果会变回墨色。 */
+  background-color: #B4633A;
+  color: #FFFDF8;
 }
 body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:hover {
   --ui-accent-hover: #9E542F;
-  background-color: var(--ui-accent-hover);
+  background-color: #9E542F;
 }
 
 /* 分销控制台侧边导航 / 抽屉导航的选中项：

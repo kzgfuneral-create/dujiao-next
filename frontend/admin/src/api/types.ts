@@ -257,6 +257,10 @@ export interface AdminOrder {
   items?: AdminOrderItem[]
   fulfillment?: AdminFulfillment
   children?: AdminOrder[]
+  // 后端返回：当前订单下仍可发货的子订单。发货区只读这个字段；
+  // children 仍然保留全部子订单（包括已取消的），所以订单详情里
+  // 还能看到「这一单被取消了」，只是它不出现在发货候选里。
+  fulfillable_children?: AdminOrder[]
   // 后端返回：该订单是否挂了子订单。父单 items 是子单聚合副本，
   // 据此隐藏父单「订单明细」里的重复商品，只保留子订单区那一份。
   has_children?: boolean

@@ -145,6 +145,10 @@ type AdminOrderDetail struct {
 	// HasChildren 表示该订单挂了子订单。父单的 items 是由子单聚合而来的副本，
 	// 前端据此隐藏父单「订单明细」里的重复商品，只保留子订单区那一份。
 	HasChildren bool `json:"has_children,omitempty"`
+	// FulfillableChildren 是当前订单下仍可发货的子订单。
+	// 发货区只读这个字段；Children 仍然保留全部子订单（包括已取消的），
+	// 这样订单详情里还能看到「这一单被取消了」，只是它不出现在发货候选里。
+	FulfillableChildren []orderdomain.Order `json:"fulfillable_children,omitempty"`
 	// RefundReversesCost 为 true 时，订单详情利润在退款时按比例冲回成本。
 	RefundReversesCost bool `json:"refund_reverses_cost"`
 }
@@ -232,15 +236,18 @@ func (h *AdminHandler) AdminListOrders(c *gin.Context) {
 	response.SuccessWithPage(c, items, pagination)
 }
 
-// filterAdminFulfillableChildren 只保留当前订单下仍可发货的子订单。
+// collectAdminFulfillableChildren 返回当前订单下仍可发货的子订单。
 //
 // 后端 withChildren 预加载子订单时只过滤软删除，不过滤状态，已取消的子单
-// （例如 DJ20261225122910760805-01）会被原样返回，并出现在后台订单详情的
-// 「发货」区域里。发货接口本身会拒绝已取消订单，所以这里在响应层就把
-// 不可能发货的子单剔除，保证发货区域只列出当前订单里可以发货的子单。
-func filterAdminFulfillableChildren(order *orderdomain.Order) {
+// （例如 DJ20261225122910760805-01）会被原样返回。发货接口本身会拒绝已取消
+// 订单，所以发货区只能列出仍可发货的子单。
+//
+// 关键：这个函数**不修改** order.Children。已取消的子单必须仍然留在订单详情里
+// （客服要能看到「这一单被取消了」），只是不能出现在发货候选里。
+// 因此可发货子单单独放在 FulfillableChildren 字段里，前端发货区只读它。
+func collectAdminFulfillableChildren(order *orderdomain.Order) []orderdomain.Order {
 	if order == nil || len(order.Children) == 0 {
-		return
+		return nil
 	}
 	kept := make([]orderdomain.Order, 0, len(order.Children))
 	for _, child := range order.Children {
@@ -248,7 +255,10 @@ func filterAdminFulfillableChildren(order *orderdomain.Order) {
 			kept = append(kept, child)
 		}
 	}
-	order.Children = kept
+	if len(kept) == 0 {
+		return nil
+	}
+	return kept
 }
 
 // isAdminFulfillableOrderStatus 判断子订单状态是否仍允许发货。
@@ -402,7 +412,7 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 	// 这个标记必须独立于发货子单过滤结果，否则「子单全部不可发货」时
 	// children 被过滤成空，前端又会显示出重复商品。
 	hasChildren := len(order.Children) > 0
-	filterAdminFulfillableChildren(order)
+	fulfillableChildren := collectAdminFulfillableChildren(order)
 	response.Success(c, AdminOrderDetail{
 		Order:           *order,
 		UserEmail:       email,
@@ -411,6 +421,7 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 		PromotionName:   promotionName,
 		Payments:        paymentItems,
 		HasChildren:     hasChildren,
+		FulfillableChildren: fulfillableChildren,
 
 		RefundReversesCost: h.accounting.RefundReversesCost(),
 	})

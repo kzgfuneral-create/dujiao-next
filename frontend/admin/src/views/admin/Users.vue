@@ -362,7 +362,7 @@ onMounted(() => {
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3 min-w-[120px] max-w-[120px] md:min-w-[140px] md:max-w-none whitespace-nowrap hidden md:table-cell bg-muted/40"
+              class="px-6 py-3 min-w-[120px] max-w-[120px] md:min-w-[140px] md:max-w-none whitespace-nowrap hidden md:table-cell"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -408,7 +408,7 @@ onMounted(() => {
               </button>
             </TableHead>
             <TableHead class="px-6 py-3 min-w-[120px] hidden lg:table-cell">{{ t('admin.users.table.adminNote') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.users.table.action') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none text-right bg-muted/40">{{ t('admin.users.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -444,7 +444,7 @@ onMounted(() => {
             <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.created_at) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.last_login_at) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px] hidden lg:table-cell" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
-            <TableCell class="min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none px-6 py-4 text-right bg-card sm:sticky sm:right-0 sm:z-10">
+            <TableCell class="min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none px-6 py-4 text-right bg-card">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button as-child size="sm" variant="outline">
                   <router-link :to="userDetailLink(user.id)">{{ t('admin.users.actions.detail') }}</router-link>
