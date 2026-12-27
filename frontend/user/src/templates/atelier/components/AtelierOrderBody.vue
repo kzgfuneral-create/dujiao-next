@@ -237,11 +237,10 @@
 
     <!-- 商品明细
          后端 FillOrderItemsFromChildren 会把子订单的商品复制到父单的 items 上，
-         父单 items 与子订单 items 天然重复。子订单区已经逐条列出商品，
+         父单 items 与子订单 items 天然重复。子订单区已经逐条列出商品时，
          父单这一整块（连标题）一起隐藏，只保留子订单里的那一份。
-         不能靠 order.items 是否为空判断：子订单自身的 items 可能因
-         json:"items,omitempty" 被整体省略。 -->
-    <section v-if="!hasChildOrders" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
+         子订单存在但 items 被省略时，父单是唯一还能看到商品的地方，必须保留。 -->
+    <section v-if="showParentItems" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
       <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('orderDetail.itemsTitle') }}</h2>
       <div v-if="order.items && order.items.length > 0" class="divide-y">
         <div
@@ -412,6 +411,7 @@ import { Badge, type BadgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import SmartImage from '../../../components/SmartImage.vue'
+import { shouldShowParentOrderItems } from '../../../utils/orderItemDisplay'
 
 const props = withDefaults(defineProps<{
   order: any
@@ -447,11 +447,8 @@ const props = withDefaults(defineProps<{
   hasAmount: () => false,
 })
 
-// 该订单是否挂了子订单。存在子订单时，父单的「商品明细」区整体隐藏，
-// 避免同一个商品在子订单区和订单明细区各出现一次。
-const hasChildOrders = computed(
-  () => Array.isArray(props.order?.children) && props.order.children.length > 0,
-)
+// 子订单已经列出商品时隐藏父单商品块；子订单没有 items 时保留父单这一份。
+const showParentItems = computed(() => shouldShowParentOrderItems(props.order))
 
 defineEmits<{
   copyFulfillment: [fulfillment: any]

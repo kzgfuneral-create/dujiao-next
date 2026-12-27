@@ -16,6 +16,7 @@ import { resolveAutoStockLimit } from '../utils/publicStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { deriveGuestPhoneLast4 as deriveGuestPhoneLast4FromForm } from '../utils/guestPhoneLast4'
 import { resolveCreateAndPayOutcome } from '../utils/paymentError'
 import { withStoreLocaleQuery } from '../utils/paymentCheckoutLang'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
@@ -632,22 +633,10 @@ export function useCheckout() {
   // 后端 orderMatchesPhoneSuffix 校验的正是订单项人工交付表单里的手机号末四位，
   // 这里从同一份表单数据推导，与后端校验口径一致；校验仍由后端完成，
   // 前端只是把用户刚填过的值带过去，并不绕过任何鉴权。
-  const GUEST_PHONE_FIELD_KEYS = ['receiver_phone', 'contact_phone', 'phone', 'mobile', 'telephone', 'tel']
-
-  const deriveGuestPhoneLast4 = (): string => {
-    for (const product of manualFormProducts.value) {
-      const values = manualFormData.value[product.itemKey] || {}
-      for (const key of GUEST_PHONE_FIELD_KEYS) {
-        const raw = values[key]
-        if (typeof raw !== 'string') continue
-        const digits = raw.replace(/[^0-9]/g, '')
-        if (digits.length >= 4) {
-          return digits.slice(-4)
-        }
-      }
-    }
-    return ''
-  }
+  //
+  // 必须在 clearSourceStore() 之前调用：清空购物车 / 立即购买后，
+  // manualFormProducts 会变成空列表，再推导就会得到空后四位。
+  const deriveGuestPhoneLast4 = (): string => deriveGuestPhoneLast4FromForm(manualFormData.value)
 
 
   const isGuestCheckout = computed(() => !userAuthStore.isAuthenticated && checkoutMode.value === 'guest')
@@ -953,6 +942,10 @@ export function useCheckout() {
         return
       }
 
+      // 先取出后四位，再清空购物车 / 立即购买。清空后表单商品列表会变空，
+      // 支付页就会因为 last4 为空而退回「订单号 + 后四位」输入框。
+      const guestPhoneLast4 = userAuthStore.isAuthenticated ? '' : deriveGuestPhoneLast4()
+
       clearSourceStore()
 
       // 游客：把订单号与手机号后四位一起带到支付页，支付页直接展示付款信息，
@@ -961,7 +954,7 @@ export function useCheckout() {
         saveGuestOrderAuth({
           email: guestEmail.value.trim(),
           orderNo: outcome.orderNo,
-          last4: deriveGuestPhoneLast4(),
+          last4: guestPhoneLast4,
         })
       }
 

@@ -50,11 +50,10 @@
 
     <!-- 商品
          后端 FillOrderItemsFromChildren 会把子订单的商品复制到父单的 items 上，
-         父单 items 与子订单 items 天然重复。子订单区已经逐条列出商品，
+         父单 items 与子订单 items 天然重复。子订单区已经逐条列出商品时，
          父单这一整块（连标题）就一起隐藏，只保留子订单里的那一份。
-         注意：不能靠 order.items 是否为空判断，因为子订单自身的 items
-         可能因 json:"items,omitempty" 被整体省略。 -->
-    <section v-if="!hasChildOrders" class="rounded-xl border bg-card p-[22px]">
+         子订单存在但 items 被省略时，父单是唯一还能看到商品的地方，必须保留。 -->
+    <section v-if="showParentItems" class="rounded-xl border bg-card p-[22px]">
       <h2 class="mb-4 text-lg font-bold">{{ t('orderDetail.itemsTitle') }}</h2>
       <div v-if="order.items && order.items.length > 0" class="grid">
         <VaultOrderItem v-for="(item, idx) in order.items" :key="idx" :item="item" :currency="order.currency" />
@@ -153,6 +152,7 @@ import { Badge } from '@/components/ui/badge'
 import VaultOrderItem from './VaultOrderItem.vue'
 import VaultOrderFulfillment from './VaultOrderFulfillment.vue'
 import { useOrderDisplayHelpers } from '../../../composables/useOrderDisplayHelpers'
+import { shouldShowParentOrderItems } from '../../../utils/orderItemDisplay'
 
 const props = defineProps<{
   order: any
@@ -166,11 +166,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// 该订单是否挂了子订单。存在子订单时，父单的「商品」区整体隐藏，
-// 避免同一个商品在子订单区和订单明细区各出现一次。
-const hasChildOrders = computed(
-  () => Array.isArray(props.order?.children) && props.order.children.length > 0,
-)
+// 子订单已经列出商品时隐藏父单商品块；子订单没有 items 时保留父单这一份。
+const showParentItems = computed(() => shouldShowParentOrderItems(props.order))
 
 const {
   showTimeCard, showRefundRecordsCard, refundRecords, resolvedChildStatus,

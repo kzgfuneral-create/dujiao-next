@@ -264,9 +264,9 @@
           </div>
         </div>
 
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div v-if="showParentItems" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.itemsTitle') }}</h2>
-          <div v-if="!hasChildOrders && order.items && order.items.length > 0" class="space-y-4">
+          <div v-if="order.items && order.items.length > 0" class="space-y-4">
             <div v-for="(item, idx) in order.items" :key="idx"
               class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 border-b pb-3 last:border-b-0 last:pb-0">
               <div class="flex min-w-0 items-start gap-3">
@@ -431,6 +431,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { shouldShowParentOrderItems } from '../utils/orderItemDisplay'
 import { Copy, Check, Download, Info } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { withStoreLocaleQuery } from '../utils/paymentCheckoutLang'
@@ -445,9 +446,9 @@ import { useOrderDetail } from '../composables/useOrderDetail'
 
 const { t } = useI18n()
 
-// 父单 order.items 是由子单聚合而来的副本，子订单区已经逐条列出同一批商品。
-// 有子订单时隐藏父单「订单明细」，避免同一商品显示两次。
-const hasChildOrders = computed(() => Boolean(order.value?.children && order.value.children.length > 0))
+// 父单 order.items 是由子单聚合而来的副本。子订单已经列出商品时隐藏父单「订单明细」；
+// 子订单没有 items 时保留父单这一份，避免商品两边都不显示。
+const showParentItems = computed(() => shouldShowParentOrderItems(order.value))
 const appStore = useAppStore()
 
 const {
