@@ -165,7 +165,7 @@ func TestOrderAdminDetailDedupesParentItems(t *testing.T) {
 	}
 
 	// 3) 两个标记都必须被写回响应结构。
-	if !strings.Contains(text, "HasChildren:     hasChildren,") {
+	if !strings.Contains(text, "HasChildren:") || !strings.Contains(text, "hasChildren,") {
 		t.Error("admin_handler.go must return HasChildren in the admin order detail response")
 	}
 	if !strings.Contains(text, "FulfillableChildren: fulfillableChildren,") {
@@ -187,7 +187,8 @@ func TestOrderAdminDetailDedupesParentItems(t *testing.T) {
 
 // TestOrderAdminFulfillableChildStatuses 约束发货区只列出仍可发货的子单状态。
 //
-// 已取消 / 待付款 / 已退款 / 已完成的子单都无法发货，不应出现在发货区。
+// 人工发货接口只接受 paid / fulfilling。已取消 / 待付款 / 已退款 /
+// 部分交付 / 已交付 / 已完成的子单都无法再发货，不应出现在发货区。
 func TestOrderAdminFulfillableChildStatuses(t *testing.T) {
 	repositoryRoot := findRepositoryRoot(t)
 	adminHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "admin_handler.go")
@@ -198,25 +199,40 @@ func TestOrderAdminFulfillableChildStatuses(t *testing.T) {
 	}
 	text := string(source)
 
-	if !strings.Contains(text, "func isAdminFulfillableOrderStatus(status string) bool {") {
+	fnStart := strings.Index(text, "func isAdminFulfillableOrderStatus(status string) bool {")
+	if fnStart < 0 {
 		t.Fatal("admin_handler.go must declare isAdminFulfillableOrderStatus")
+	}
+	fnBody := text[fnStart:]
+	if end := strings.Index(fnBody, "\n}\n"); end >= 0 {
+		fnBody = fnBody[:end]
 	}
 
 	// 可发货状态必须保留。
 	for _, status := range []string{
 		"constants.OrderStatusPaid",
 		"constants.OrderStatusFulfilling",
-		"constants.OrderStatusPartiallyDelivered",
-		"constants.OrderStatusDelivered",
 	} {
-		if !strings.Contains(text, status) {
-			t.Errorf("admin_handler.go must keep %s fulfillable", status)
+		if !strings.Contains(fnBody, status) {
+			t.Errorf("isAdminFulfillableOrderStatus must keep %s fulfillable", status)
+		}
+	}
+
+	// 已交付等终态不能再发货，不能出现在可发货白名单里。
+	for _, status := range []string{
+		"constants.OrderStatusDelivered",
+		"constants.OrderStatusPartiallyDelivered",
+		"constants.OrderStatusCompleted",
+		"constants.OrderStatusCanceled",
+	} {
+		if strings.Contains(fnBody, status) {
+			t.Errorf("isAdminFulfillableOrderStatus must not treat %s as fulfillable", status)
 		}
 	}
 
 	// 不可发货状态靠 default 分支排除，因此这里锁定「白名单 + default false」的结构：
 	// 只要还有 default: return false，新增的未列举状态就不会被放进发货区。
-	if !strings.Contains(text, "default:\n\t\treturn false") {
+	if !strings.Contains(fnBody, "default:\n\t\treturn false") {
 		t.Error("admin_handler.go must exclude every unlisted order status from the fulfillable children " +
 			"(isAdminFulfillableOrderStatus needs a default: return false branch)")
 	}

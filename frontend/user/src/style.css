@@ -975,12 +975,12 @@ body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='butto
   --ui-text-on-accent: #FFFDF8;
   /* 字面量，不能用 var(--ui-accent)：默认模板的墨色规则会重新定义 --ui-accent，
      而 .bg-primary 在计算值阶段解析该变量，结果会变回墨色。 */
-  background-color: #B4633A;
-  color: #FFFDF8;
+  background-color: #B4633A !important;
+  color: #FFFDF8 !important;
 }
 body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary:hover {
   --ui-accent-hover: #9E542F;
-  background-color: #9E542F;
+  background-color: #9E542F !important;
 }
 
 /* 分销控制台侧边导航 / 抽屉导航的选中项：

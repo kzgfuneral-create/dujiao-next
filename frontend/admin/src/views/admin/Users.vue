@@ -350,7 +350,7 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-0 sm:min-w-[1200px]">
+      <Table class="min-w-0 w-full">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3 hidden md:table-cell">
@@ -358,11 +358,11 @@ onMounted(() => {
             </TableHead>
             <TableHead class="px-6 py-3 hidden md:table-cell">{{ t('admin.users.table.id') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[100px] max-w-[100px] md:min-w-[150px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.email') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[96px] hidden xl:table-cell">{{ t('admin.users.table.nickname') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[96px] hidden 2xl:table-cell">{{ t('admin.users.table.nickname') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3 min-w-[120px] max-w-[120px] md:min-w-[140px] md:max-w-none whitespace-nowrap hidden md:table-cell"
+              class="px-6 py-3 min-w-[140px] whitespace-nowrap hidden md:table-cell"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -376,9 +376,9 @@ onMounted(() => {
                 <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
               </button>
             </TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px] hidden lg:table-cell">{{ t('admin.users.table.memberLevel') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[140px] hidden 2xl:table-cell">{{ t('admin.users.table.memberLevel') }}</TableHead>
             <TableHead
-              class="px-6 py-3 hidden lg:table-cell"
+              class="px-6 py-3 hidden 2xl:table-cell"
               :aria-sort="sort.by === 'created_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -393,7 +393,7 @@ onMounted(() => {
               </button>
             </TableHead>
             <TableHead
-              class="px-6 py-3 hidden lg:table-cell"
+              class="px-6 py-3 hidden 2xl:table-cell"
               :aria-sort="sort.by === 'last_login_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -407,7 +407,7 @@ onMounted(() => {
                 <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
               </button>
             </TableHead>
-            <TableHead class="px-6 py-3 min-w-[120px] hidden lg:table-cell">{{ t('admin.users.table.adminNote') }}</TableHead>
+            <TableHead class="px-6 py-3 min-w-[120px] hidden 2xl:table-cell">{{ t('admin.users.table.adminNote') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none text-right bg-muted/40">{{ t('admin.users.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
@@ -430,7 +430,7 @@ onMounted(() => {
             <TableCell class="min-w-[100px] max-w-[100px] md:min-w-[150px] md:max-w-none px-6 py-4 text-foreground">
               <span class="block truncate whitespace-nowrap" :title="user.email">{{ user.email }}</span>
             </TableCell>
-            <TableCell class="min-w-[96px] px-6 py-4 text-muted-foreground break-words hidden xl:table-cell">{{ user.display_name || '-' }}</TableCell>
+            <TableCell class="min-w-[96px] px-6 py-4 text-muted-foreground break-words hidden 2xl:table-cell">{{ user.display_name || '-' }}</TableCell>
             <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none text-xs whitespace-nowrap">
               <span class="inline-flex flex-nowrap items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs leading-5" :class="statusClass(user.status)">
                 {{ statusLabel(user.status) }}
@@ -439,11 +439,11 @@ onMounted(() => {
             <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">
               <span class="inline-block whitespace-nowrap">{{ formatLocale(user.locale) }}</span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-xs font-mono text-foreground whitespace-nowrap hidden md:table-cell bg-card">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words hidden lg:table-cell">{{ getMemberLevelLabel(user) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.created_at) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.last_login_at) }}</TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px] hidden lg:table-cell" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
+            <TableCell class="min-w-[140px] px-6 py-4 text-xs font-mono text-foreground whitespace-nowrap hidden md:table-cell">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words hidden 2xl:table-cell">{{ getMemberLevelLabel(user) }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden 2xl:table-cell">{{ formatDate(user.created_at) }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden 2xl:table-cell">{{ formatDate(user.last_login_at) }}</TableCell>
+            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px] hidden 2xl:table-cell" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
             <TableCell class="min-w-[72px] max-w-[72px] md:min-w-[120px] md:max-w-none px-6 py-4 text-right bg-card">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button as-child size="sm" variant="outline">

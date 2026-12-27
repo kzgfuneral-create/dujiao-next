@@ -262,10 +262,10 @@ func collectAdminFulfillableChildren(order *orderdomain.Order) []orderdomain.Ord
 }
 
 // isAdminFulfillableOrderStatus 判断子订单状态是否仍允许发货。
+// 人工发货接口只接受 paid / fulfilling；已交付、部分交付、已取消的子单都不能再发货。
 func isAdminFulfillableOrderStatus(status string) bool {
 	switch strings.ToLower(strings.TrimSpace(status)) {
-	case constants.OrderStatusPaid, constants.OrderStatusFulfilling,
-		constants.OrderStatusPartiallyDelivered, constants.OrderStatusDelivered:
+	case constants.OrderStatusPaid, constants.OrderStatusFulfilling:
 		return true
 	default:
 		return false
@@ -414,13 +414,13 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 	hasChildren := len(order.Children) > 0
 	fulfillableChildren := collectAdminFulfillableChildren(order)
 	response.Success(c, AdminOrderDetail{
-		Order:           *order,
-		UserEmail:       email,
-		UserDisplayName: displayName,
-		CouponCode:      couponCode,
-		PromotionName:   promotionName,
-		Payments:        paymentItems,
-		HasChildren:     hasChildren,
+		Order:               *order,
+		UserEmail:           email,
+		UserDisplayName:     displayName,
+		CouponCode:          couponCode,
+		PromotionName:       promotionName,
+		Payments:            paymentItems,
+		HasChildren:         hasChildren,
 		FulfillableChildren: fulfillableChildren,
 
 		RefundReversesCost: h.accounting.RefundReversesCost(),
