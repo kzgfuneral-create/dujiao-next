@@ -8,7 +8,7 @@
         </p>
       </div>
       <!-- 未绑定时用普通小标签（neutral），不再用醒目的 warning 徽章 -->
-      <Badge :variant="googleBound ? 'success' : 'default'" size="sm">
+      <Badge :variant="googleBound ? 'success' : 'neutral'" size="xs" class="w-fit shrink-0 self-start">
         {{ googleBound ? t('personalCenter.security.googleBound') : t('personalCenter.security.googleUnbound') }}
       </Badge>
     </div>

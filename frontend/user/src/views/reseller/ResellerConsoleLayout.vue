@@ -17,7 +17,7 @@
                   :to="item.to"
                   class="flex h-10 items-center gap-2.5 rounded-[14px] px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                   :class="isActive(item.to)
-                    ? 'bg-foreground font-semibold text-background'
+                    ? 'reseller-nav-active font-semibold'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
                   :aria-current="isActive(item.to) ? 'page' : undefined"
                 >

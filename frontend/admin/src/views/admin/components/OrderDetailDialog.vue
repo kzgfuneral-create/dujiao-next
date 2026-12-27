@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Package } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
@@ -189,6 +189,14 @@ const canCreateFulfillment = (order: AdminOrder | null) => {
   return order.status === 'paid' || order.status === 'fulfilling'
 }
 
+// 子订单区已经逐条列出商品，父单的「订单明细」就不再重复渲染同一批商品。
+// 只要存在带商品的子订单，父单商品块整体隐藏，只保留子订单里的那一份。
+const hasChildOrderItems = computed(() => {
+  const children = selectedOrder.value?.children
+  if (!Array.isArray(children) || children.length === 0) return false
+  return children.some((child) => Array.isArray(child.items) && child.items.length > 0)
+})
+
 const canCreateChildFulfillment = (order: AdminOrder | null) => {
   if (!canCreateFulfillment(order)) return false
   if (!order || !order.items || !order.items.length) return false
@@ -296,6 +304,19 @@ const orderItemSkuSpecText = (item: AdminOrderItem & Record<string, unknown>) =>
   return t('admin.orders.itemSkuSpecEmpty')
 }
 
+// 交付字段名中文映射：carrier -> 快递公司，tracking_no -> 运单号。
+// 交付信息在后台是只读展示，字段名不能直接暴露英文 key。
+const DELIVERY_FIELD_LABELS: Record<string, string> = {
+  carrier: '快递公司',
+  tracking_no: '运单号',
+}
+
+const deliveryFieldLabel = (key: string) => {
+  const raw = String(key || '').trim()
+  if (!raw) return ''
+  return DELIVERY_FIELD_LABELS[raw] || raw
+}
+
 const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string, unknown>) => {
   const lines: string[] = []
   const logistics = (fulfillment?.delivery_data || fulfillment?.logistics) as Record<string, unknown> | undefined
@@ -316,7 +337,7 @@ const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string,
       } else if (!value) {
         lines.push(key)
       } else {
-        lines.push(`${key}: ${value}`)
+        lines.push(`${deliveryFieldLabel(key)}: ${value}`)
       }
     })
 
@@ -324,7 +345,7 @@ const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string,
       if (key === 'note' || key === 'entries') return
       const text = String(value ?? '').trim()
       if (!text) return
-      lines.push(`${key}: ${text}`)
+      lines.push(`${deliveryFieldLabel(key)}: ${text}`)
     })
   }
   return lines
@@ -797,7 +818,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="!(selectedOrder.children && selectedOrder.children.length)" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="!hasChildOrderItems" class="rounded-xl border border-border bg-muted/20 p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
             <div v-if="selectedOrder.items && selectedOrder.items.length" class="space-y-3">
               <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground">

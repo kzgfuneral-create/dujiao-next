@@ -137,7 +137,7 @@
               :key="item.to"
               :to="item.to"
               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors"
-              :class="isActive(item.to) ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
+              :class="isActive(item.to) ? 'reseller-nav-active' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
               @click="drawerOpen = false"
             >
               <component :is="item.icon" class="h-5 w-5 shrink-0" />

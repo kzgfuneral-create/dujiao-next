@@ -362,8 +362,8 @@ watch(
             <TableHead class="px-4 py-3 hidden xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
             <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.amount') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
-            <TableHead class="px-4 py-3 hidden lg:table-cell">{{ t('admin.orders.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] hidden lg:table-cell">{{ t('admin.orders.table.createdAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>

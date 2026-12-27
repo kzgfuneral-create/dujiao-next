@@ -34,9 +34,15 @@ const selectedOrder = ref<AdminOrder | null>(null)
 // （例如已取消的子单）带进发货表单。这里只允许选择当前订单下、仍可发货的子单。
 const targetOrderId = ref<number | null>(null)
 
+// 已取消 / 已关闭的订单状态：这些子单一律不能进入发货目标列表。
+const NON_FULFILLABLE_STATUSES = ['canceled', 'cancelled', 'closed', 'refunded', 'failed']
+
 const isFulfillableOrder = (order: AdminOrder | null): boolean => {
   if (!order) return false
   if (order.fulfillment) return false
+  // 已取消的子单（例如 DJ20261225122910760805-01）不能发货。
+  const status = String(order.status || '').toLowerCase()
+  if (NON_FULFILLABLE_STATUSES.includes(status)) return false
   if (order.status !== 'paid' && order.status !== 'fulfilling') return false
   if (Array.isArray(order.items) && order.items.length > 0) {
     return order.items.every((item) => item.fulfillment_type === 'manual')
@@ -51,7 +57,14 @@ const fulfillableChildren = computed<AdminOrder[]>(() => {
   // 已经是子单：只能给自己发货。
   if (order.parent_id != null) return isFulfillableOrder(order) ? [order] : []
   const children = Array.isArray(order.children) ? order.children : []
-  return children.filter((child) => isFulfillableOrder(child))
+  // 只列出**当前订单**下仍可发货的子单：
+  //   1) parent_id 必须指向当前订单（挡住别的订单的子单）；
+  //   2) 状态必须仍可发货（挡住已取消的子单）。
+  return children.filter((child) => {
+    if (!child) return false
+    if (child.parent_id != null && Number(child.parent_id) !== Number(order.id)) return false
+    return isFulfillableOrder(child)
+  })
 })
 
 // 表单里展示的目标订单：父单没有可发货子单时，用父单自身。

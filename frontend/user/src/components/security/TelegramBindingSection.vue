@@ -8,7 +8,7 @@
         </p>
       </div>
       <!-- 未绑定时用普通小标签（neutral），不再用醒目的 warning 徽章 -->
-      <Badge :variant="telegramBound ? 'success' : 'default'" size="sm">
+      <Badge :variant="telegramBound ? 'success' : 'neutral'" size="xs" class="w-fit shrink-0 self-start">
         {{ telegramBound ? t('personalCenter.security.telegramBound') : t('personalCenter.security.telegramUnbound') }}
       </Badge>
     </div>

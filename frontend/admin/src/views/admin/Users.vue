@@ -362,12 +362,12 @@ onMounted(() => {
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3 hidden lg:table-cell"
+              class="px-6 py-3 min-w-[120px] max-w-[120px] lg:max-w-none whitespace-nowrap hidden lg:table-cell"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
                 type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground"
+                class="inline-flex items-center gap-1 whitespace-nowrap uppercase transition-colors hover:text-foreground"
                 @click="toggleSort('wallet_balance')"
               >
                 {{ t('admin.users.table.walletBalance') }}

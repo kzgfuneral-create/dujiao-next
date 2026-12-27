@@ -957,6 +957,18 @@ body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdi
   --ui-accent-hover: #9E542F;
   --ui-text-on-accent: #FFFDF8;
 }
+
+/* 分销控制台侧边导航 / 抽屉导航的选中项：
+   原来用 bg-foreground（墨色）做选中底色，黑底观感重、且和暖色底板冲突。
+   改成陶土色底 + 米白字，和「开通申请」等主按钮同一套暖色。 */
+.reseller-console .reseller-nav-active {
+  background-color: #B4633A;
+  color: #FFFDF8;
+}
+.reseller-console .reseller-nav-active:hover {
+  background-color: #9E542F;
+  color: #FFFDF8;
+}
 body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
   /* 上面 utilities 层用 !important 把 rounded-2xl/3xl 钉在这两个变量上，只能改变量 */
   --ui-radius-lg: 28px;
