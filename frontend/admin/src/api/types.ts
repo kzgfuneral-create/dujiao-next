@@ -221,6 +221,8 @@ export interface AdminFulfillment {
   payload?: string
   payload_line_count?: number
   delivery_data?: Record<string, unknown>
+  // 部分历史交付记录把物流信息放在 logistics 字段下，后台只读展示需要兼容。
+  logistics?: Record<string, unknown>
 }
 
 export interface AdminOrder {

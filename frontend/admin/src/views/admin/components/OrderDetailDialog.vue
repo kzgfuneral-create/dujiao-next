@@ -190,11 +190,15 @@ const canCreateFulfillment = (order: AdminOrder | null) => {
 }
 
 // 子订单区已经逐条列出商品，父单的「订单明细」就不再重复渲染同一批商品。
-// 只要存在带商品的子订单，父单商品块整体隐藏，只保留子订单里的那一份。
+// 只要父单下挂了子订单，父单商品块整体隐藏，只保留子订单里的那一份。
+//
+// 注意：后端 FillOrderItemsFromChildren 会把子订单的商品复制到父单的 items 上，
+// 父单 items 与子订单 items 天然重复；子订单自身的 items 因为 json:"items,omitempty"
+// 可能被整体省略，此时不能靠 child.items 判断，只要存在子订单就应隐藏父单重复块。
 const hasChildOrderItems = computed(() => {
   const children = selectedOrder.value?.children
   if (!Array.isArray(children) || children.length === 0) return false
-  return children.some((child) => Array.isArray(child.items) && child.items.length > 0)
+  return true
 })
 
 const canCreateChildFulfillment = (order: AdminOrder | null) => {
@@ -202,6 +206,29 @@ const canCreateChildFulfillment = (order: AdminOrder | null) => {
   if (!order || !order.items || !order.items.length) return false
   return order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')
 }
+
+// 已取消 / 已关闭的子订单不能发货，也不应出现在发货区域。
+// 后端已经过滤掉这类子单，这里再做一层兜底，避免任何来源的
+// 已取消子单（例如 DJ20261225122910760805-01）被列进发货候选。
+const NON_FULFILLABLE_CHILD_STATUSES = ['canceled', 'cancelled', 'closed', 'refunded', 'failed']
+
+const isFulfillableChildOrder = (child: AdminOrder | null): boolean => {
+  if (!child) return false
+  const status = String(child.status || '').toLowerCase()
+  if (NON_FULFILLABLE_CHILD_STATUSES.includes(status)) return false
+  return status === 'paid' || status === 'fulfilling'
+}
+
+// 当前订单下仍可发货的子订单列表。
+const fulfillableChildOrders = computed<AdminOrder[]>(() => {
+  const children = selectedOrder.value?.children
+  if (!Array.isArray(children)) return []
+  return children.filter((child) => {
+    if (!child) return false
+    if (child.parent_id != null && Number(child.parent_id) !== Number(selectedOrder.value?.id)) return false
+    return isFulfillableChildOrder(child)
+  })
+})
 
 const formatManualValue = (value: unknown) => {
   if (Array.isArray(value)) {
@@ -280,7 +307,7 @@ const manualSubmissionRows = (
   return rows
 }
 
-const parseOrderItemSkuId = (item: AdminOrderItem & Record<string, unknown>) => {
+const parseOrderItemSkuId = (item: AdminOrderItem) => {
   const snapshot = item?.sku_snapshot as Record<string, unknown> | undefined
   const value = Number(item?.sku_id || snapshot?.sku_id || 0)
   if (!Number.isFinite(value)) return 0
@@ -288,7 +315,7 @@ const parseOrderItemSkuId = (item: AdminOrderItem & Record<string, unknown>) => 
   return normalized > 0 ? normalized : 0
 }
 
-const orderItemSkuCodeText = (item: AdminOrderItem & Record<string, unknown>) => {
+const orderItemSkuCodeText = (item: AdminOrderItem) => {
   const code = resolveSkuCodeFromSnapshot(item?.sku_snapshot, {
     defaultLabel: t('admin.orders.itemSkuDefaultCode'),
   })
@@ -298,7 +325,7 @@ const orderItemSkuCodeText = (item: AdminOrderItem & Record<string, unknown>) =>
   return t('admin.orders.itemSkuUnknown')
 }
 
-const orderItemSkuSpecText = (item: AdminOrderItem & Record<string, unknown>) => {
+const orderItemSkuSpecText = (item: AdminOrderItem) => {
   const specText = resolveSkuSpecFromSnapshot(item?.sku_snapshot, locale.value)
   if (specText) return specText
   return t('admin.orders.itemSkuSpecEmpty')
@@ -317,7 +344,7 @@ const deliveryFieldLabel = (key: string) => {
   return DELIVERY_FIELD_LABELS[raw] || raw
 }
 
-const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string, unknown>) => {
+const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment) => {
   const lines: string[] = []
   const logistics = (fulfillment?.delivery_data || fulfillment?.logistics) as Record<string, unknown> | undefined
   if (logistics && typeof logistics === 'object') {
@@ -917,10 +944,10 @@ watch(
             <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
           </div>
 
-          <div v-if="selectedOrder.children && selectedOrder.children.length" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="fulfillableChildOrders.length" class="rounded-xl border border-border bg-muted/20 p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
             <div class="space-y-4">
-              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-xl border border-border bg-background p-4">
+              <div v-for="child in fulfillableChildOrders" :key="child.id" class="rounded-xl border border-border bg-background p-4">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div class="min-w-0">
                     <div class="break-all text-xs text-muted-foreground">{{ t('orderDetail.childOrderNo') }}：{{ child.order_no }}</div>

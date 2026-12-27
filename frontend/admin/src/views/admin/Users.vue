@@ -350,7 +350,7 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-0 sm:min-w-[1020px]">
+      <Table class="min-w-0 sm:min-w-[1080px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3 hidden md:table-cell">
@@ -362,7 +362,7 @@ onMounted(() => {
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3 min-w-[120px] max-w-[120px] lg:max-w-none whitespace-nowrap hidden lg:table-cell"
+              class="px-6 py-3 min-w-[120px] max-w-[120px] md:min-w-[140px] md:max-w-none whitespace-nowrap hidden md:table-cell"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -439,7 +439,7 @@ onMounted(() => {
             <TableCell class="px-6 py-4 min-w-[84px] max-w-[84px] md:min-w-[96px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">
               <span class="inline-block whitespace-nowrap">{{ formatLocale(user.locale) }}</span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-xs font-mono text-foreground hidden lg:table-cell">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs font-mono text-foreground whitespace-nowrap hidden md:table-cell">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words hidden lg:table-cell">{{ getMemberLevelLabel(user) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.created_at) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground hidden lg:table-cell">{{ formatDate(user.last_login_at) }}</TableCell>

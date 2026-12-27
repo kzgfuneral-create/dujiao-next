@@ -952,7 +952,12 @@ body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdi
   --ui-accent-soft: #B4633A1A;
   background-color: #F7F3EA;
 }
-.reseller-console [data-slot='button'].bg-primary {
+/* 分销控制台里的主按钮（「开通申请」「提交申请」「工作台」等）走陶土色。
+   默认模板在 style.css 后面还有一条 body:not(.vault-tokens):not(.atelier-tokens)
+   [data-slot='button'].bg-primary 的墨色规则，特异性比这里的 .reseller-console 前缀高，
+   会把分销控制台的主按钮压回墨色（黑底）。这里补上同样的 body: 前缀，
+   靠 .reseller-console 后出现来赢下这条规则。 */
+body:not(.vault-tokens):not(.atelier-tokens) .reseller-console [data-slot='button'].bg-primary {
   --ui-accent: #B4633A;
   --ui-accent-hover: #9E542F;
   --ui-text-on-accent: #FFFDF8;

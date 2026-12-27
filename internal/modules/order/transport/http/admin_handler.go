@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
+
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -227,6 +229,36 @@ func (h *AdminHandler) AdminListOrders(c *gin.Context) {
 	response.SuccessWithPage(c, items, pagination)
 }
 
+// filterAdminFulfillableChildren 只保留当前订单下仍可发货的子订单。
+//
+// 后端 withChildren 预加载子订单时只过滤软删除，不过滤状态，已取消的子单
+// （例如 DJ20261225122910760805-01）会被原样返回，并出现在后台订单详情的
+// 「发货」区域里。发货接口本身会拒绝已取消订单，所以这里在响应层就把
+// 不可能发货的子单剔除，保证发货区域只列出当前订单里可以发货的子单。
+func filterAdminFulfillableChildren(order *orderdomain.Order) {
+	if order == nil || len(order.Children) == 0 {
+		return
+	}
+	kept := make([]orderdomain.Order, 0, len(order.Children))
+	for _, child := range order.Children {
+		if isAdminFulfillableOrderStatus(child.Status) {
+			kept = append(kept, child)
+		}
+	}
+	order.Children = kept
+}
+
+// isAdminFulfillableOrderStatus 判断子订单状态是否仍允许发货。
+func isAdminFulfillableOrderStatus(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case constants.OrderStatusPaid, constants.OrderStatusFulfilling,
+		constants.OrderStatusPartiallyDelivered, constants.OrderStatusDelivered:
+		return true
+	default:
+		return false
+	}
+}
+
 // AdminGetOrder 管理端订单详情
 func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 	orderID, err := ginutil.ParseParamUint(c, "id")
@@ -362,6 +394,7 @@ func (h *AdminHandler) AdminGetOrder(c *gin.Context) {
 	}
 
 	order.TruncateFulfillmentPayload()
+	filterAdminFulfillableChildren(order)
 	response.Success(c, AdminOrderDetail{
 		Order:           *order,
 		UserEmail:       email,
