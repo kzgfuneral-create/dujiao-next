@@ -7,7 +7,8 @@
           {{ telegramEnabled ? t('personalCenter.security.telegramSubtitle') : t('personalCenter.security.telegramDisabledTip') }}
         </p>
       </div>
-      <Badge :variant="telegramBound ? 'success' : 'warning'" size="sm">
+      <!-- 未绑定时用普通小标签（neutral），不再用醒目的 warning 徽章 -->
+      <Badge :variant="telegramBound ? 'success' : 'default'" size="sm">
         {{ telegramBound ? t('personalCenter.security.telegramBound') : t('personalCenter.security.telegramUnbound') }}
       </Badge>
     </div>
@@ -60,11 +61,13 @@
     </div>
 
     <div v-else class="mt-4 space-y-3">
-      <p class="text-xs text-muted-foreground">
+      <!-- 站点未开启 Telegram 登录时，标题下方已经有一行「站点暂未开启 Telegram 登录」说明，
+           这里不再重复一遍；只有站点已开启、账号未绑定时才提示怎么绑定。 -->
+      <p v-if="telegramEnabled" class="text-xs text-muted-foreground">
         {{
-          telegramEnabled
-            ? (showMiniAppBindAction ? t('personalCenter.security.telegramMiniAppBindHint') : t('personalCenter.security.telegramUnboundTip'))
-            : t('personalCenter.security.telegramDisabledTip')
+          showMiniAppBindAction
+            ? t('personalCenter.security.telegramMiniAppBindHint')
+            : t('personalCenter.security.telegramUnboundTip')
         }}
       </p>
       <Button

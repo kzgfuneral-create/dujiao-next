@@ -22,7 +22,7 @@
           <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.register.subtitle') }}</p>
         </div>
 
-        <form class="space-y-6" @submit.prevent="handleRegister" novalidate>
+        <form class="ox-auth-form space-y-6" @submit.prevent="handleRegister" novalidate>
           <div v-if="inviteOnlyEnabled">
             <label class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Ticket class="h-3.5 w-3.5 opacity-60" />

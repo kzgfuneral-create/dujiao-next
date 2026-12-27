@@ -96,7 +96,7 @@ html:has(body.vault-tokens){background-color:#F7F3EA!important;}
    原选择器会把整个 #app 永久隐藏 -> 分销控制台整页空白。
    这里排除带 .reseller-console 的页面；:has() 不支持的老浏览器会整条规则失效，
    退化为不隐藏（只失去防闪烁，不出现白屏）。 */
-body:not(.vault-tokens):not(:has(.reseller-console)) #app{visibility:hidden!important}
+body:not(.vault-tokens):not(.atelier-tokens):not(:has(.reseller-console)) #app{visibility:hidden!important}
 body{background-color:#F7F3EA}
 @media (max-width:640px){.ox-sep{display:none!important}#ox-hero>div{padding:26px 16px 4px!important}#ox-hero h1{font-size:29px!important;line-height:1.12!important}#ox-hero p{font-size:14px!important}}
 #ox-hero h1{color:#0B0B0B;}

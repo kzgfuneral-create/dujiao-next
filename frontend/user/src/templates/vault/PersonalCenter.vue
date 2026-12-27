@@ -11,7 +11,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold" :class="emailVerifiedVariant === 'success' ? 'bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]' : 'bg-[color:var(--gold-soft)] text-[color:var(--gold-strong)]'">{{ emailVerifiedLabel }}</span>
+        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-semibold" :class="emailVerifiedVariant === 'success' ? 'bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]' : 'bg-[color:var(--gold-soft)] text-[color:var(--gold-strong)]'">{{ emailVerifiedLabel }}</span>
         <span v-if="userProfileStore.currentLevel" class="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--gold-soft)] px-2.5 py-1 text-[12.5px] font-semibold text-[color:var(--gold-strong)]">
           <img v-if="isImagePath(userProfileStore.currentLevel?.icon)" :src="getImageUrl(userProfileStore.currentLevel!.icon)" class="h-3.5 w-3.5 object-contain" alt="" />
           <span v-else-if="userProfileStore.currentLevel?.icon">{{ userProfileStore.currentLevel.icon }}</span>
@@ -79,7 +79,7 @@
               <div class="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]"><ShieldCheck class="h-5 w-5" /></div>
               <div>
                 <div class="text-xs text-muted-foreground">{{ t('personalCenter.overview.accountLabel') }}</div>
-                <div class="mt-[3px]"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-[12.5px] font-semibold" :class="emailVerifiedVariant === 'success' ? 'bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]' : 'bg-[color:var(--gold-soft)] text-[color:var(--gold-strong)]'">{{ emailVerifiedLabel }}</span></div>
+                <div class="mt-[3px]"><span class="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-semibold" :class="emailVerifiedVariant === 'success' ? 'bg-[color:var(--teal-soft)] text-[color:var(--teal-strong)]' : 'bg-[color:var(--gold-soft)] text-[color:var(--gold-strong)]'">{{ emailVerifiedLabel }}</span></div>
               </div>
             </div>
           </div>
@@ -195,7 +195,7 @@
                   <div class="my-[3px] text-base font-bold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
                   <div class="text-[12.5px] text-muted-foreground">{{ formatDate(order.created_at) }}</div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div class="ox-tg-safe-right flex flex-wrap items-center gap-2.5">
                   <Badge :variant="statusVariant(order.status)" class="rounded-full">{{ statusLabel(order.status) }}</Badge>
                   <Button as-child variant="outline" size="sm" class="rounded-full"><RouterLink :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</RouterLink></Button>
                   <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full"><RouterLink :to="withStoreLocaleQuery(`/pay?order_no=${order.order_no}`, appStore.locale)">{{ t('orders.payNow') }}</RouterLink></Button>
@@ -205,8 +205,10 @@
           </div>
         </template>
 
-        <!-- 其余面板：复用现有组件（shadcn 风，嵌于 vault 作用域内） -->
-        <div v-else class="min-w-0">
+        <!-- 其余面板：复用现有组件（shadcn 风，嵌于 vault 作用域内）
+             验收项 6：手机宽度下右下角 Telegram 图标（44x44, right:12px）会压住内容右边，
+             给面板容器右侧留 56px 空槽（图标 44px + 12px 边距），内容整体左移不被压住。 -->
+        <div v-else class="ox-tg-panel-safe min-w-0">
           <ProfilePanel v-if="currentSection === 'profile'" />
           <SecurityPanel v-else-if="currentSection === 'security'" />
           <OrdersPanel v-else-if="currentSection === 'orders'" />

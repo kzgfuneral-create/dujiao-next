@@ -89,7 +89,10 @@ export function useBannerCarousel() {
 
   const heroBadge = computed(() => {
     if (!heroBanner.value) return t('home.hero.badge')
-    return getLocalizedText(heroBanner.value.title) || t('home.hero.badge')
+    const raw = getLocalizedText(heroBanner.value.title) || t('home.hero.badge')
+    // 首页顶部徽章同样要过 store 文案清洗：
+    // 繁体页之前拿到的是简体「收货后按说明启用」，因为这里没有按语言替换「插卡即用」。
+    return sanitizeStorefrontCopy(raw, String(locale.value || 'zh-CN'))
   })
 
   const heroTitle = computed(() => {

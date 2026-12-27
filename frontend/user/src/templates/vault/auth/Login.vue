@@ -16,7 +16,7 @@
         </div>
 
         <!-- 2FA -->
-        <form v-if="step === 'totp'" class="grid gap-[18px]" @submit.prevent="handleVerify2FA" novalidate>
+        <form v-if="step === 'totp'" class="ox-auth-form grid gap-[18px]" @submit.prevent="handleVerify2FA" novalidate>
           <div class="rounded-xl border bg-muted px-4 py-2 text-center text-xs text-muted-foreground">
             {{ t('auth.login.totp.countdown', { seconds: challengeRemainingSeconds }) }}
           </div>
@@ -54,7 +54,7 @@
         </form>
 
         <!-- 密码登录 -->
-        <form v-else class="grid gap-[18px]" @submit.prevent="handleLogin" novalidate>
+        <form v-else class="ox-auth-form grid gap-[18px]" @submit.prevent="handleLogin" novalidate>
           <FormField :label="t('auth.login.emailLabel')" :error="formValidation.getError('email')">
             <template #icon><Mail class="h-3.5 w-3.5" aria-hidden="true" /></template>
             <template #default="{ id, hasError, describedBy }">

@@ -73,7 +73,9 @@ html {
     border-radius: 999px !important;
     left: auto !important;
     right: 12px !important;
-    bottom: calc(var(--ox-buy-bar-h, 112px) + var(--ox-buy-bar-gap, 12px) + env(safe-area-inset-bottom, 0px)) !important;
+    /* 购买条在场的页面由下面两条 :has() 规则把浮钮抬到购买条上方；
+       没有购买条的页面贴回右下角，避免浮钮停在半屏高压住正文。 */
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
     font-size: 0 !important; /* 隐藏文字标签，只留图标 */
     overflow: hidden !important;
   }
@@ -97,7 +99,9 @@ html {
    移动端购买条场景由上面的 --ox-buy-bar-h 规则处理，两者互不冲突。 */
 @media (min-width: 1024px) {
   html body #ox-tgsup#ox-tgsup {
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    /* 贴回右下角，避免压住个人中心 / 订单详情右侧的操作按钮与状态。
+       页脚语言行右侧已预留 56px（见下方 .vault-footer-langs），语言文字不会被盖住。 */
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
     right: 16px !important;
   }
   /* 语言切换右侧预留锚点落点 */
@@ -129,6 +133,72 @@ html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
 /* 商品详情页根：移动端只让出购买条高度（购买条自身已含安全区内边距），桌面端保持原有 pb-16 */
 .ox-pad-buy-bar {
   padding-bottom: calc(var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 中文避免「单字掉行」：把标点后的短句（如「…，请在主站使用。」的「请在主站使用。」）
+   绑定成一个不可断开的整体，避免「请」单独占一行。
+   word-break: keep-all 让 CJK 词组尽量不被打断，overflow-wrap: break-word 只在极端窄屏兜底。 */
+.break-keep-cjk {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+/* 商品详情页的固定购买条是 position:fixed 挂在 body 上；vault 的页脚在 <main> 之后、
+   属于正常文档流，所以页脚底部仍会被购买条压住（© 2026 0xSIM 与语言行被盖住）。
+   购买条在场时给页脚底栏补足购买条高度，让页脚整块抬到购买条上方。 */
+@media (max-width: 1023px) {
+  body:has(.theme-safe-bottom.fixed) .vault-scope .vault-footer-bottom,
+  body:has(.ox-fixed-bar) .vault-scope .vault-footer-bottom {
+    padding-bottom: calc(var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
+  }
+  /* Telegram 浮钮（#ox-tgsup，44x44 圆形）贴在右下角，会压住页脚底栏里的
+     「© 2026 0xSIM」和「简体中文 · 繁體 · English」两行文字（它们与浮钮同在右下角）。
+     页脚底栏右侧留出 56px 空位（大于浮钮 44px + 12px 边距），让文字左移避开浮钮。 */
+  .vault-scope .vault-footer-bottom {
+    padding-right: 56px;
+  }
+  .vault-scope .vault-footer-bottom .vault-footer-langs {
+    padding-right: 0;
+  }
+}
+
+/* 验收项 5：右下角 Telegram 客服浮钮 (#ox-tgsup, 44x44 圆形, right:12px) 会压住
+   右下角的操作控件。给这些控件所在的行加 .ox-tg-safe-right，右侧留出 56px 空槽
+   （浮钮 44px + 12px 边距），控件整体左移，浮钮不再压住任何控件。
+   作用范围只限被显式标记的行，不影响整页栅格。 */
+.ox-tg-safe-right {
+  padding-right: 56px;
+}
+
+@media (min-width: 1024px) {
+  /* 桌面端浮钮 bottom:16px right:16px，同样在右下角，留空一致 */
+  .ox-tg-safe-right {
+    padding-right: 56px;
+  }
+}
+
+/* 验收项 6：手机宽度下右下角 Telegram 图标（44x44 圆形, right:12px）会压住
+   个人中心各面板内容的右边（概览 / 订单 / 钱包 / 资料 / 安全中心 / 订单详情）。
+   给面板容器右侧留 56px 空槽（图标 44px + 12px 边距），内容整体左移不被压住。
+   只在手机宽度生效（>=1024px 时浮钮在页脚高度，不与面板内容同屏底部）。 */
+@media (max-width: 1023px) {
+  /* 浮钮 44px + 右边距 12px = 56px；再留 8px 余量。
+     用 margin-right 把面板「盒子」整体左移（padding 只缩内容，不缩盒子，
+     盒子右边缘仍会伸到图标下面）。 */
+  .ox-tg-panel-safe {
+    margin-right: 64px;
+  }
+}
+
+/* 主题 enhance.js 的 syncBuybar() 在页面上找不到原生购买条（.theme-safe-bottom.fixed）
+   时，会注入一条单行的主题购买条 #ox-buybar：只有「价格 + 立即购买」，没有「加入购物车」，
+   并且是 position:fixed;bottom:0;z-index:9998，会盖住页脚的版权行与语言行。
+   主题每次 DOM 变化都会重跑 syncBuybar()，所以只要原生购买条在，它就不会再注入；
+   但首次渲染时原生条可能还没挂上，主题会先注入一条。
+   这里在原生购买条存在时强制隐藏主题购买条，避免两条同时出现 / 页面底部被盖住。 */
+body:has(.theme-safe-bottom.fixed) #ox-buybar {
+  display: none !important;
 }
 
 @media (min-width: 1024px) {
@@ -853,13 +923,39 @@ html[data-telegram-mini-app="true"] body {
 /* Unlayered: 默认模板的个人中心面板和挂到 body 的弹窗（确认框 / 公告 / 邀请码 / 快速购买）与 vault / atelier 共用组件，
    这里把主色改指向墨色，弹窗再换成浮起卡片的外形；vault / atelier 生效时 body 带 .vault-tokens / .atelier-tokens，不受影响 */
 .pc-panels,
-.reseller-console,
 body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
   /* @theme inline 下工具类直接引用 --ui-*，所以覆盖的是这一层 */
   --ui-accent: var(--ui-text-primary);
   --ui-accent-hover: var(--ui-text-primary);
   --ui-accent-soft: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
   --ui-text-on-accent: var(--ui-bg-page);
+}
+
+/* 分销控制台（/reseller*）不挂 VaultLayout，body 上没有 .vault-tokens，
+   所以拿不到主题的暖色 token，页面底色退回冷灰 #f5f5f7、主按钮退回墨色。
+   这里给 .reseller-console 单独补一套主题暖色 token：
+     - 底色 #F7F3EA、卡片 #FFFDF8、边框 #DED6C7
+     - 主色 #B4633A（陶土色），「工作台」「开通申请」等按钮跟着变陶土色
+   只影响分销控制台，不动 vault / atelier / 默认模板。 */
+.reseller-console {
+  --ui-bg-page: #F7F3EA;
+  --ui-bg-elevated: #FFFDF8;
+  --ui-bg-soft: #EFE8DA;
+  --ui-bg-muted: #F2ECDF;
+  --ui-text-primary: #0B0B0B;
+  --ui-text-secondary: #3A352C;
+  --ui-text-muted: #6B6459;
+  --ui-text-on-accent: #FFFDF8;
+  --ui-border: #DED6C7;
+  --ui-accent: #B4633A;
+  --ui-accent-hover: #9E542F;
+  --ui-accent-soft: #B4633A1A;
+  background-color: #F7F3EA;
+}
+.reseller-console [data-slot='button'].bg-primary {
+  --ui-accent: #B4633A;
+  --ui-accent-hover: #9E542F;
+  --ui-text-on-accent: #FFFDF8;
 }
 body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
   /* 上面 utilities 层用 !important 把 rounded-2xl/3xl 钉在这两个变量上，只能改变量 */
@@ -944,7 +1040,50 @@ body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary {
   /* 去掉组件自带的 1px 通用色 ring，避免出现双色叠圈 */
   box-shadow: none !important;
 }
+/* Input 组件带 `transition-colors`，而 Tailwind 的 transition-property 里包含
+   `outline-color`：焦点框颜色会被当成"过渡属性"，聚焦瞬间读到的是过渡起点值
+   （墨色 rgb(28,27,46)），而不是陶土色。这里把 outline-color 从过渡里摘掉，
+   保证聚焦时立刻显示陶土色描边。 */
+.ox-auth-form :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+  transition-timing-function: var(--tw-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  transition-duration: 150ms;
+}
 /* 校验失败态：陶土色之外用错误色提示，但焦点框仍保持 2px 陶土色主调 */
 .ox-auth-form :is(input, textarea, select)[aria-invalid='true']:focus-visible {
   outline-color: var(--destructive, var(--ox-focus-terracotta)) !important;
+}
+
+/* ===== 验收项 4 / 6：结算页隐藏 Telegram 浮钮 =====
+   结算页（/checkout、/checkout?mode=buynow）首屏右侧有「提交订单并支付」按钮，
+   桌面 1280 被 Telegram 文字按钮盖住（验收项 4），
+   手机 390 滚动时压住优惠券输入框右侧和页脚的服务条款/隐私政策（验收项 6）。
+
+   为什么不用 theme.css 里已有的 html[data-ox-page="checkout"]#ox-tgsup{display:none}：
+     1) 那条规则写在 @media (max-width:1023px) 里，桌面 1280 完全没覆盖；
+     2) data-ox-page 由主题 enhance.js 的 pageKind() 写入，SPA 内跳转时可能停留在旧值；
+     3) theme.css 与本文件同为 !important，层叠顺序不保证稳定。
+   这里改用结算页根节点上的 .ox-checkout-page 标记（三套模板都已加），
+   配合更高特异性（html body + 重复 id），在所有断点生效。 */
+html:has(body .ox-checkout-page) body #ox-tgsup#ox-tgsup {
+  display: none !important;
+}
+
+/* ===== 验收项 5：手机端页脚语言行避开 Telegram 图标 =====
+   手机 390 滚到页脚时，「简体中文 · 繁體 · English」里的 English
+   被右下角 44x44 的 Telegram 图标盖住。
+   桌面端已有 .vault-footer-langs{padding-right:56px}（验收项 D 已通过），
+   移动端没有对应留白，这里补上：给页脚语言行右侧预留图标落点。
+   .vault-footer-langs 是 vault 模板的类；classic / atelier 的页脚用同一段文案，
+   但类名不同，所以按内容选择器兜住所有模板。 */
+@media (max-width: 1023px) {
+  .vault-footer-langs,
+  .vault-footer-bottom span[lang-switch],
+  .ox-footer-langs {
+    padding-right: 56px;
+  }
+  /* 兜底：页脚底部栏的语言文本（最后一个 flex 子项）右侧留白 */
+  .vault-footer-bottom > :last-child {
+    padding-right: 56px;
+  }
 }

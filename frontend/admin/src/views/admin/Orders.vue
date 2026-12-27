@@ -9,6 +9,7 @@ import IdCell from '@/components/IdCell.vue'
 import { Copy } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import ChineseDateTimeInput from '@/components/admin/ChineseDateTimeInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
@@ -294,19 +295,19 @@ watch(
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.orders.filterCreatedRange') }}</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.createdFrom"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.orders.filterCreatedFrom')"
+            :aria-label="t('admin.orders.filterCreatedFrom')"
             @update:modelValue="handleSearch"
           />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input
+          <ChineseDateTimeInput
             v-model="filters.createdTo"
-            type="datetime-local"
             class="h-9 w-full md:w-auto"
             :placeholder="t('admin.orders.filterCreatedTo')"
+            :aria-label="t('admin.orders.filterCreatedTo')"
             @update:modelValue="handleSearch"
           />
         </div>
@@ -351,19 +352,19 @@ watch(
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto relative">
-      <Table class="min-w-[880px]">
+      <Table class="min-w-0 sm:min-w-[880px]">
         <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.id') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.items') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.user') }}</TableHead>
+            <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.id') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[150px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.orderNo') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[96px] hidden lg:table-cell">{{ t('admin.orders.table.items') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[96px] hidden xl:table-cell">{{ t('admin.orders.table.user') }}</TableHead>
             <TableHead class="px-4 py-3 hidden xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.amount') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.status') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted/40 z-10">{{ t('admin.orders.table.action') }}</TableHead>
+            <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.amount') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
+            <TableHead class="px-4 py-3 hidden lg:table-cell">{{ t('admin.orders.table.createdAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[120px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 sm:sticky sm:right-0 sm:z-10">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -376,18 +377,18 @@ watch(
             <TableCell colspan="10" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.orders.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
-            <TableCell class="px-4 py-3">
+            <TableCell class="px-4 py-3 hidden md:table-cell">
               <IdCell :value="order.id" />
             </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3">
+            <TableCell class="min-w-[96px] max-w-[96px] md:min-w-[150px] md:max-w-none px-4 py-3">
               <div class="flex items-center gap-1.5">
-                <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
+                <span class="truncate font-medium text-foreground text-xs">{{ order.order_no }}</span>
                 <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
                   <Copy class="h-3 w-3" />
                 </button>
               </div>
             </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3">
+            <TableCell class="min-w-[96px] px-4 py-3 hidden lg:table-cell">
               <div v-if="order.items && order.items.length > 0" class="space-y-1">
                 <div v-for="item in order.items" :key="item.id" class="text-xs">
                   <span class="text-foreground">{{ getLocalizedText(item.title) || '-' }}</span>
@@ -399,7 +400,7 @@ watch(
               </div>
               <span v-else class="text-xs text-muted-foreground">-</span>
             </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">
+            <TableCell class="min-w-[96px] px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">
               <div v-if="order.user_id">
                 <div class="break-words text-foreground">{{ order.user_display_name || '-' }}</div>
                 <div class="break-all text-muted-foreground">{{ order.user_email || '-' }}</div>
@@ -412,15 +413,21 @@ watch(
               <div v-else class="break-all">{{ t('admin.orders.guestLabel') }}: {{ order.guest_email || '-' }}</div>
             </TableCell>
             <TableCell class="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{{ order.client_ip || '-' }}</TableCell>
-            <TableCell class="px-4 py-3 font-mono text-xs text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
-            <TableCell class="px-4 py-3">
-              <span class="inline-flex rounded-full border px-2 py-0.5 text-xs" :class="statusClass(order.status)">
+            <TableCell class="px-4 py-3 font-mono text-xs text-foreground hidden md:table-cell">
+              <span class="inline-block whitespace-nowrap">{{ formatMoney(order.total_amount, order.currency) }}</span>
+            </TableCell>
+            <TableCell class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">
+              <span class="inline-flex flex-nowrap items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs leading-5" :class="statusClass(order.status)">
                 {{ statusLabel(order.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(order.created_at) }}</TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(order.updated_at) }}</TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3 sticky right-0 bg-card z-10">
+            <TableCell class="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground hidden lg:table-cell">
+              <span class="inline-block whitespace-nowrap">{{ formatDate(order.created_at) }}</span>
+            </TableCell>
+            <TableCell class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[120px] md:max-w-none whitespace-nowrap text-xs text-muted-foreground">
+              <span class="inline-block whitespace-nowrap">{{ formatDate(order.updated_at) }}</span>
+            </TableCell>
+            <TableCell class="min-w-[84px] md:min-w-[120px] px-4 py-3 bg-card sm:sticky sm:right-0 sm:z-10">
               <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
                   <SelectTrigger class="h-7 w-[130px] text-xs">

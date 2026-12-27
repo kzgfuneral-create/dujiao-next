@@ -44,7 +44,7 @@
 
       <div>
         <Label class="mb-2 block">{{ t('personalCenter.security.newCodeLabel') }}</Label>
-        <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="ox-tg-safe-right flex flex-col gap-2 sm:flex-row">
           <Input
             :model-value="newCode"
             @update:model-value="(v) => $emit('update:newCode', String(v))"

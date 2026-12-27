@@ -7,12 +7,21 @@ export const toRFC3339 = (raw?: string) => {
   return date.toISOString()
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * 后台统一的中文日期时间格式：`YYYY-MM-DD HH:mm`（东八区）。
+ *
+ * 之前用 `Intl.DateTimeFormat('zh-CN')`，实际输出是 `2026/12/27 12:30`（斜杠分隔），
+ * 而且分隔符随浏览器/ICU 版本浮动，不是稳定的中文日期格式。
+ * 这里改成手动拼装，保证任何环境下都输出 `2026-12-27 12:30`。
+ */
 export const formatDate = (raw?: string) => {
   if (!raw) return ''
   const date = new Date(raw)
   if (Number.isNaN(date.getTime())) return raw
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
+    const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
@@ -20,9 +29,18 @@ export const formatDate = (raw?: string) => {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
-    }).format(date)
+    }).formatToParts(date)
+    const get = (type: string) => parts.find((p) => p.type === type)?.value || ''
+    const y = get('year')
+    const mo = get('month')
+    const d = get('day')
+    // Intl 在午夜会输出 24 点，需要归一到 00
+    let h = Number(get('hour')) % 24
+    const mi = get('minute')
+    if (!y || !mo || !d || !mi) return raw
+    return `${y}-${mo}-${d} ${pad2(h)}:${mi}`
   } catch {
-    return date.toLocaleString('zh-CN')
+    return raw
   }
 }
 

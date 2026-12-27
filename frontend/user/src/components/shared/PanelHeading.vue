@@ -10,7 +10,7 @@
       <div class="min-w-0">
         <p v-if="eyebrow" class="text-[11px] font-semibold text-primary">{{ eyebrow }}</p>
         <h2 class="truncate text-xl font-bold text-foreground sm:text-[1.35rem]">{{ title }}</h2>
-        <p v-if="description" class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
+        <p v-if="description" class="break-keep-cjk mt-1 text-sm text-muted-foreground">{{ description }}</p>
       </div>
     </div>
     <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">

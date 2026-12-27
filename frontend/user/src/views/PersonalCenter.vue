@@ -1,6 +1,6 @@
 <template>
   <div class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
-    <div class="container relative z-10 mx-auto px-4">
+    <div class="container relative z-10 mx-auto px-4 pr-[60px] lg:pr-4">
       <header class="theme-float relative mb-5 overflow-hidden rounded-[22px] bg-card md:rounded-[28px] lg:mb-6">
         <div class="relative flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-8">
           <div class="flex min-w-0 items-center gap-4">
@@ -17,7 +17,7 @@
           </div>
 
           <div class="relative flex flex-wrap items-center gap-2">
-            <Badge :variant="emailVerifiedVariant" size="sm">{{ emailVerifiedLabel }}</Badge>
+            <Badge :variant="emailVerifiedVariant" size="sm" class="whitespace-nowrap">{{ emailVerifiedLabel }}</Badge>
             <span
               v-if="userProfileStore.currentLevel"
               class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground"
@@ -112,7 +112,7 @@
                 :tone="emailVerifiedVariant === 'success' ? 'success' : 'warning'"
               >
                 <template #value>
-                  <Badge :variant="emailVerifiedVariant" size="sm">{{ emailVerifiedLabel }}</Badge>
+                  <Badge :variant="emailVerifiedVariant" size="sm" class="whitespace-nowrap">{{ emailVerifiedLabel }}</Badge>
                 </template>
               </StatCard>
             </div>
