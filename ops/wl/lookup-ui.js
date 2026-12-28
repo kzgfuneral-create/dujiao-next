@@ -4,6 +4,19 @@
   function oxL(){var l=(document.documentElement.lang||"").toLowerCase(); if(!l){try{l=(localStorage.getItem("locale")||"zh-cn").toLowerCase()}catch(e){l="zh-cn"}} return l;}
   function T(cn,tw,en){var l=oxL(); if(l.indexOf("zh")<0) return en; if(l.indexOf("tw")>=0||l.indexOf("hk")>=0||l.indexOf("hant")>=0) return tw; return cn;}
   function ce(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e;}
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+  // 金额接口现在返回 "198.00" 这类字符串。Number 同时接受字符串和数字，避免 toFixed 在字符串上抛错后被当成网络错误。
+  function fmtAmount(v){
+    if (v==null || v==="") return "";
+    var n=typeof v==="number"?v:parseFloat(String(v).replace(/,/g,""));
+    if (!isFinite(n)) return esc(v);
+    return n.toFixed(2);
+  }
+  function saveGuestAuth(orderNo, last4){
+    var payload=JSON.stringify({email:"",order_password:"",orderNo:String(orderNo||""),last4:String(last4||"")});
+    try{ sessionStorage.setItem("guest_order_auth", payload); }catch(e){}
+    try{ localStorage.setItem("guest_order_auth", payload); }catch(e){}
+  }
   function render(d){
     var st={
       pending_payment:T("待付款","待付款","Pending Payment"),
@@ -16,13 +29,14 @@
       partially_delivered:T("部分发货","部分發貨","Partially Shipped"),
       partially_refunded:T("部分退款","部分退款","Partially Refunded")
     };
+    var orderNo=d && d.order_no ? String(d.order_no) : "";
     var html='<div style="margin-top:12px;font-size:13px;line-height:1.8;color:#3A352C">'
-      + '<div><b>'+T("订单号：","訂單號：","Order No: ")+'</b>'+d.order_no+'　<b>'+T("状态：","狀態：","Status: ")+'</b>'+ (st[d.status]||d.status) +'</div>'
-      + '<div><b>'+T("金额：","金額：","Amount: ")+'</b>'+d.total_amount.toFixed(2)+' '+d.currency+'</div>';
+      + '<div><b>'+T("订单号：","訂單號：","Order No: ")+'</b>'+esc(orderNo)+'　<b>'+T("状态：","狀態：","Status: ")+'</b>'+ esc(st[d.status]||d.status) +'</div>'
+      + '<div><b>'+T("金额：","金額：","Amount: ")+'</b>'+fmtAmount(d.total_amount)+' '+esc(d.currency)+'</div>';
     (d.items||[]).forEach(function(it){
       var title = it.title;
       if (title && typeof title === "object") title = title[oxL()] || title["zh-CN"] || title["zh-TW"] || title["en-US"] || "";
-      html+='<div>· '+String(title||"")+' ×'+it.quantity+'</div>';
+      html+='<div>· '+esc(title||"")+' ×'+esc(it.quantity)+'</div>';
     });
     if (d.fulfillments && d.fulfillments.length){
       d.fulfillments.forEach(function(f){
@@ -32,7 +46,12 @@
     } else if (d.status==="paid" || d.status==="fulfilling"){
       html+='<div style="color:#6B6459;margin-top:6px">'+T("已付款，24–48 小时内发货。","已付款，24–48 小時內發貨。","Paid. Ships within 24–48 hours.")+'</div>';
     }
-    html+='</div>';
+    html+='<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">'
+      + '<a href="/guest/orders/'+encodeURIComponent(orderNo)+'" style="display:inline-block;height:36px;line-height:36px;padding:0 14px;border:1px solid #DED6C7;border-radius:10px;color:#3A352C;text-decoration:none;font-size:13px;background:#FFFDF8">'+T("查看详情","查看詳情","View details")+'</a>';
+    if (d.status==="pending_payment"){
+      html+='<a href="/pay?guest=1&order_no='+encodeURIComponent(orderNo)+'" style="display:inline-block;height:36px;line-height:36px;padding:0 14px;border:0;border-radius:10px;background:#B4633A;color:#FFFDF8;text-decoration:none;font-weight:700;font-size:13px">'+T("去支付","去支付","Pay now")+'</a>';
+    }
+    html+='</div></div>';
     return html;
   }
   function cleanupLookup(){
@@ -67,7 +86,9 @@
         .then(function(r){return r.json();})
         .then(function(j){
           if(j.status_code===0){
-            res.innerHTML=render(j.data);
+            // 校验已通过：把订单号+后四位写入与详情页相同的 guest_order_auth，后续支付页可沿用。
+            saveGuestAuth(on, l4);
+            res.innerHTML=render(j.data||{});
             Array.prototype.slice.call(document.querySelectorAll("main .border-dashed, main .ox-guest-empty")).forEach(function(d){ d.style.display="none"; });
           }
           else { res.innerHTML='<div style="color:#B3261E;font-size:13px;margin-top:10px">'+T("查询失败，请核对订单号和手机号后四位","查詢失敗，請核對訂單號和手機號後四位","Lookup failed. Check the order number and last 4 digits.")+'</div>'; }
