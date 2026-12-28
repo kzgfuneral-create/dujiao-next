@@ -351,20 +351,76 @@ watch(
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto relative">
+    <div class="rounded-xl border border-border bg-card overflow-x-hidden md:overflow-x-auto relative">
+      <div class="md:hidden divide-y divide-border">
+        <div v-if="loading" class="p-4">
+          <TableSkeleton :columns="3" :rows="5" />
+        </div>
+        <div v-else-if="orders.length === 0" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.orders.empty') }}</div>
+        <template v-else>
+        <div v-for="order in orders" :key="`mobile-${order.id}`" class="space-y-3 px-4 py-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex min-w-0 items-start gap-1.5">
+              <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
+              <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
+                <Copy class="h-3 w-3" />
+              </button>
+            </div>
+            <span class="inline-flex shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs leading-5" :class="statusClass(order.status)">
+              {{ statusLabel(order.status) }}
+            </span>
+          </div>
+          <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.updatedAt') }}：{{ formatDate(order.updated_at) }}</div>
+          <div class="flex flex-col items-stretch gap-1.5">
+            <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
+              <SelectTrigger class="h-7 w-full text-xs">
+                <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pending_payment">{{ t('order.status.pending_payment') }}</SelectItem>
+                <SelectItem value="paid">{{ t('order.status.paid') }}</SelectItem>
+                <SelectItem value="fulfilling">{{ t('order.status.fulfilling') }}</SelectItem>
+                <SelectItem value="partially_delivered">{{ t('order.status.partially_delivered') }}</SelectItem>
+                <SelectItem value="partially_refunded">{{ t('order.status.partially_refunded') }}</SelectItem>
+                <SelectItem value="delivered">{{ t('order.status.delivered') }}</SelectItem>
+                <SelectItem value="completed">{{ t('order.status.completed') }}</SelectItem>
+                <SelectItem v-if="order.status === 'pending_payment'" value="canceled">{{ t('order.status.canceled') }}</SelectItem>
+                <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Button v-if="canUpdateStatus(order)" size="xs" variant="outline" @click="updateStatus(order)">
+                {{ t('admin.orders.update') }}
+              </Button>
+              <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" @click="openFulfillment(order)">
+                {{ t('admin.orders.fulfillmentCreate') }}
+              </Button>
+              <Button v-if="order.status === 'delivered'" size="xs" variant="outline" @click="markCompleted(order)">
+                {{ t('admin.orders.markCompleted') }}
+              </Button>
+              <Button size="xs" variant="outline" @click="openDetail(order)">
+                {{ t('admin.orders.view') }}
+              </Button>
+            </div>
+          </div>
+        </div>
+        </template>
+      </div>
+
+      <div class="hidden md:block">
       <Table class="min-w-0 w-full">
         <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.id') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[150px] md:min-w-[150px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.orders.table.id') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[150px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] hidden 2xl:table-cell">{{ t('admin.orders.table.items') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] hidden 2xl:table-cell">{{ t('admin.orders.table.user') }}</TableHead>
             <TableHead class="px-4 py-3 hidden 2xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
-            <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.amount') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.orders.table.amount') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[148px] whitespace-nowrap hidden 2xl:table-cell">{{ t('admin.orders.table.createdAt') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[148px] whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 hidden md:table-cell">{{ t('admin.orders.table.action') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[120px] text-right bg-muted/40">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -377,10 +433,10 @@ watch(
             <TableCell colspan="10" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.orders.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
-            <TableCell class="px-4 py-3 hidden md:table-cell">
+            <TableCell class="px-4 py-3">
               <IdCell :value="order.id" />
             </TableCell>
-            <TableCell class="min-w-[150px] md:min-w-[150px] px-4 py-3 align-top">
+            <TableCell class="min-w-[150px] px-4 py-3 align-top">
               <div class="flex items-start gap-1.5">
                 <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
                 <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
@@ -413,10 +469,10 @@ watch(
               <div v-else class="break-all">{{ t('admin.orders.guestLabel') }}: {{ order.guest_email || '-' }}</div>
             </TableCell>
             <TableCell class="px-4 py-3 text-xs text-muted-foreground hidden 2xl:table-cell">{{ order.client_ip || '-' }}</TableCell>
-            <TableCell class="px-4 py-3 font-mono text-xs text-foreground hidden md:table-cell">
+            <TableCell class="px-4 py-3 font-mono text-xs text-foreground">
               <span class="inline-block whitespace-nowrap">{{ formatMoney(order.total_amount, order.currency) }}</span>
             </TableCell>
-            <TableCell class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">
+            <TableCell class="px-4 py-3 min-w-[104px] whitespace-nowrap">
               <span class="inline-flex flex-nowrap items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs leading-5" :class="statusClass(order.status)">
                 {{ statusLabel(order.status) }}
               </span>
@@ -427,10 +483,10 @@ watch(
             <TableCell class="px-4 py-3 min-w-[148px] whitespace-nowrap text-xs text-muted-foreground">
               <span class="inline-block whitespace-nowrap">{{ formatDate(order.updated_at) }}</span>
             </TableCell>
-            <TableCell class="min-w-[84px] md:min-w-[120px] px-4 py-3 bg-card">
-              <div class="flex flex-wrap items-center justify-start md:justify-end gap-1.5">
+            <TableCell class="min-w-[120px] px-4 py-3 bg-card">
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
-                  <SelectTrigger class="h-7 w-full min-w-[130px] text-xs">
+                  <SelectTrigger class="h-7 w-[130px] text-xs">
                     <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
                   </SelectTrigger>
                   <SelectContent>
@@ -462,6 +518,7 @@ watch(
           </TableRow>
         </TableBody>
       </Table>
+      </div>
 
       <ListPagination
         :page="pagination.page"
