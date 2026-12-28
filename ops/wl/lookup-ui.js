@@ -31,7 +31,10 @@
     };
     var orderNo=d && d.order_no ? String(d.order_no) : "";
     var html='<div style="margin-top:12px;font-size:13px;line-height:1.8;color:#3A352C">'
-      + '<div><b>'+T("订单号：","訂單號：","Order No: ")+'</b>'+esc(orderNo)+'　<b>'+T("状态：","狀態：","Status: ")+'</b>'+ esc(st[d.status]||d.status) +'</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline">'
+      + '<span><b>'+T("订单号：","訂單號：","Order No: ")+'</b>'+esc(orderNo)+'</span>'
+      + '<span style="white-space:nowrap"><b>'+T("状态：","狀態：","Status: ")+'</b>'+ esc(st[d.status]||d.status) +'</span>'
+      + '</div>'
       + '<div><b>'+T("金额：","金額：","Amount: ")+'</b>'+fmtAmount(d.total_amount)+' '+esc(d.currency)+'</div>';
     (d.items||[]).forEach(function(it){
       var title = it.title;

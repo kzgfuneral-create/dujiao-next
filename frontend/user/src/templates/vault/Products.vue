@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-6 pb-6">
+  <div class="ox-tg-list-safe mx-auto w-full max-w-[1180px] px-6 pb-6">
     <nav class="flex items-center gap-1.5 py-5 pb-1 text-[13.5px] font-semibold text-muted-foreground">
       <RouterLink to="/" class="flex-none hover:text-primary">{{ t('nav.home') }}</RouterLink>
       <ChevronRight class="h-4 w-4 flex-none" />

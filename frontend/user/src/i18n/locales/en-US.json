@@ -643,6 +643,7 @@
       "copySuccess": "Promotion URL copied",
       "disabledNotice": "Your affiliate access has been disabled: no new commissions will be earned and withdrawals are paused. Please contact support if you have questions.",
       "conversionRate": "Conversion Rate",
+      "conversionUnavailable": "Unavailable",
       "conversionDetail": "Clicks {clicks} · Valid Orders {orders}",
       "pendingCommission": "Pending Commission",
       "availableCommission": "Available Commission",

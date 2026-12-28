@@ -1,6 +1,7 @@
 package presenter
 
 import (
+	"strings"
 	"time"
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
@@ -30,6 +31,7 @@ func NewProfile(p *affiliatedomain.Profile) Profile {
 // Commission 佣金记录响应
 type Commission struct {
 	ID               uint         `json:"id"`
+	OrderNo          string       `json:"order_no"`
 	CommissionType   string       `json:"commission_type"`
 	CommissionAmount money.Amount `json:"commission_amount"`
 	Status           string       `json:"status"`
@@ -42,6 +44,7 @@ type Commission struct {
 func NewCommission(c *affiliatedomain.Commission) Commission {
 	return Commission{
 		ID:               c.ID,
+		OrderNo:          commissionOrderNo(c),
 		CommissionType:   c.CommissionType,
 		CommissionAmount: c.CommissionAmount,
 		Status:           c.Status,
@@ -49,8 +52,15 @@ func NewCommission(c *affiliatedomain.Commission) Commission {
 		AvailableAt:      c.AvailableAt,
 		CreatedAt:        c.CreatedAt,
 	}
-	// 排除：AffiliateProfileID、OrderItemID、BaseAmount、RatePercent、
-	// WithdrawRequestID、InvalidReason、UpdatedAt、关联 Order/AffiliateProfile/WithdrawRequest
+	// 排除：AffiliateProfileID、OrderID、OrderItemID、BaseAmount、RatePercent、
+	// WithdrawRequestID、InvalidReason、UpdatedAt、关联 AffiliateProfile/WithdrawRequest
+}
+
+func commissionOrderNo(c *affiliatedomain.Commission) string {
+	if c == nil {
+		return ""
+	}
+	return strings.TrimSpace(c.Order.OrderNo)
 }
 
 // NewCommissionList 批量转换佣金列表

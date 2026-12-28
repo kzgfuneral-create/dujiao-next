@@ -300,6 +300,7 @@ test('lookup-ui formats string total_amount and shows the order summary', async 
   assert.match(result.innerHTML, /DJ20261228105523284035/)
   assert.match(result.innerHTML, /198\.00/)
   assert.match(result.innerHTML, /待付款/)
+  assert.match(result.innerHTML, /white-space:nowrap/)
   assert.match(result.innerHTML, /香港 20GB · 365天/)
   assert.doesNotMatch(result.innerHTML, /网络错误/)
   assert.match(result.innerHTML, /\/pay\?guest=1&order_no=DJ20261228105523284035/)
@@ -330,6 +331,7 @@ test('lookup-ui still renders numeric total_amount', async () => {
   const result = document.getElementById('ox-res')!
   assert.match(result.innerHTML, /198\.00/)
   assert.match(result.innerHTML, /已取消/)
+  assert.match(result.innerHTML, /white-space:nowrap/)
   assert.doesNotMatch(result.innerHTML, /网络错误/)
 })
 
