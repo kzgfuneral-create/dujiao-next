@@ -1185,7 +1185,22 @@ export function useCheckout() {
     return Math.max(integerValue, 0)
   }
 
+  // itemPurchaseLimitStock 读取服务端下发的真实可售上限。
+  // 该字段不受库存展示模式掩码影响，展示数量被隐藏时只能靠它钳制数量。
+  const itemPurchaseLimitStock = (item: CartItem) => {
+    const limit = item.skuPurchaseLimit
+    if (limit === undefined || limit === null) return null
+    const numberValue = Number(limit)
+    if (!Number.isFinite(numberValue)) return null
+    const integerValue = Math.floor(numberValue)
+    if (integerValue === -1) return null
+    return Math.max(integerValue, 0)
+  }
+
   const itemAvailableStock = (item: CartItem) => {
+    // purchase_limit 优先：它就是真实可售数量，展示模式不会对它做掩码。
+    const purchaseLimitStock = itemPurchaseLimitStock(item)
+    if (purchaseLimitStock !== null) return purchaseLimitStock
     if (item.skuStockQuantityHidden === true) {
       return item.skuStockStatus === 'out_of_stock' ? 0 : null
     }

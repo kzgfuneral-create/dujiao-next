@@ -58,6 +58,34 @@ const isQuantityHidden = (product: any, sku: any) => {
   return String(product?.stock_display_mode || sku?.stock_display_mode || STOCK_DISPLAY_EXACT).trim() !== STOCK_DISPLAY_EXACT
 }
 
+// normalizePurchaseLimit 归一化服务端下发的真实可售上限：
+// -1 表示不限量，>=0 表示真实可售数量；字段缺失/非法返回 undefined（表示未知）。
+export const normalizePurchaseLimit = (value: unknown): number | undefined => {
+  if (value === undefined || value === null || value === '') return undefined
+  const numberValue = Number(value)
+  if (!Number.isFinite(numberValue)) return undefined
+  const integerValue = Math.floor(numberValue)
+  if (integerValue === -1) return -1
+  if (integerValue < 0) return undefined
+  return integerValue
+}
+
+// resolveSkuPurchaseLimit 读取服务端下发的真实可售上限。
+//
+// 该字段不受库存展示模式影响：status/range/hidden 模式下展示数量会被掩码，
+// 但下单仍必须按真实可售库存限制数量。返回 null 表示不限量，0 表示售罄。
+export const resolveSkuPurchaseLimit = (sku: any): number | null => {
+  if (!sku) return null
+  const raw = sku?.purchase_limit
+  if (raw === undefined || raw === null) return null
+  const numberValue = Number(raw)
+  if (!Number.isFinite(numberValue)) return null
+  const integerValue = Math.floor(numberValue)
+  if (integerValue === -1) return null
+  if (integerValue <= 0) return 0
+  return integerValue
+}
+
 export const resolveSkuAvailableStock = (product: any, sku: any): number | null => {
   if (!sku) return 0
   if (isQuantityHidden(product, sku)) {

@@ -1,7 +1,8 @@
 import { productAPI } from '../api'
 import type { CartItem } from '../stores/cart'
 import { resolveCartPricingSnapshot } from './cartPricingSnapshot'
-import { normalizeAutoStock } from './publicStock'
+import { normalizeAutoStock, normalizePurchaseLimit
+} from './publicStock'
 import { normalizeSkuId } from './sku'
 
 interface CartStoreLike {
@@ -139,6 +140,8 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
     const skuStockEnforced = shouldEnforceSkuStock(product, matchedSku)
     const stockRangeMin = normalizeStockNumber(matchedSku?.stock_range_min)
     const stockRangeMax = normalizeStockNumber(matchedSku?.stock_range_max)
+    // 真实可售上限：服务端下发，不受库存展示模式掩码影响。
+    const purchaseLimit = normalizePurchaseLimit(matchedSku?.purchase_limit)
 
     cartStore.patchItem(item.productId, item.skuId, {
       ...resolveCartPricingSnapshot(product, matchedSku),
@@ -148,6 +151,7 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
         : item.skuSpecValues,
       skuManualStockTotal: manualStockTotal,
       skuManualStockAvailableExact: manualStockAvailableExact === null ? undefined : manualStockAvailableExact,
+      skuPurchaseLimit: purchaseLimit === undefined ? undefined : purchaseLimit,
       skuManualStockLocked: manualStockLocked,
       skuManualStockSold: manualStockSold,
       skuAutoStockAvailable: autoStockAvailable,

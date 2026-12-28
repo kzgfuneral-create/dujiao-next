@@ -13,7 +13,7 @@ import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { resolveProductInfo } from '../utils/productInfo'
 import { groupFacetValuesById, type Facet, type FacetValueGroup } from '../utils/facets'
-import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
+import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuPurchaseLimit, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
@@ -368,11 +368,15 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
 
   const quantityEffectiveLimit = computed(() => {
     const sku = selectedSku.value
+    // purchase_limit 是服务端下发的真实可售上限，不受库存展示模式掩码影响；
+    // 展示数量被隐藏时 skuAvailableStock 返回 null，只能靠它钳制数量。
+    const purchaseLimit = resolveSkuPurchaseLimit(sku)
     const available = skuAvailableStock(sku)
     const productLimit = normalizeOptionalLimitNumber(product.value?.max_purchase_quantity)
     let limit: number | null = productLimit
-    if (available !== null) {
-      limit = limit === null ? available : Math.min(limit, available)
+    const stockLimit = purchaseLimit !== null ? purchaseLimit : available
+    if (stockLimit !== null) {
+      limit = limit === null ? stockLimit : Math.min(limit, stockLimit)
     }
     return limit
   })

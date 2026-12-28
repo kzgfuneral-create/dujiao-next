@@ -48,6 +48,10 @@ type publicProductView struct {
 // toProductResp 将内部计算结构转换为公共 DTO
 func (v *publicProductView) toProductResp() productpresenter.Product {
 	mode := domaincatalog.NormalizeStockDisplayMode(v.Product.StockDisplayMode)
+	fulfillmentType := strings.TrimSpace(v.Product.FulfillmentType)
+	if fulfillmentType == "" {
+		fulfillmentType = constants.FulfillmentTypeManual
+	}
 	productQuantity := v.productStockQuantity()
 	productDisplay := domaincatalog.StorefrontStockPolicy().Display(mode, v.StockStatus, productQuantity)
 
@@ -70,6 +74,7 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 			StockRangeMin:       skuDisplay.RangeMin,
 			StockRangeMax:       skuDisplay.RangeMax,
 			StockQuantityHidden: skuDisplay.QuantityHidden,
+			PurchaseLimit:       domaincatalog.PurchaseLimit(fulfillmentType, sv.AutoStockAvailable, sv.ManualStockTotal),
 			IsSoldOut:           skuStatus == constants.ProductStockStatusOutOfStock,
 			IsActive:            sv.IsActive,
 			// 给前端内部做数量钳制用；顾客端不展示这个数字。

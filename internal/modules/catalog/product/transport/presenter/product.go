@@ -126,8 +126,11 @@ type SKU struct {
 	StockRangeMin       *int         `json:"stock_range_min,omitempty"`
 	StockRangeMax       *int         `json:"stock_range_max,omitempty"`
 	StockQuantityHidden bool         `json:"stock_quantity_hidden"`
-	IsSoldOut           bool         `json:"is_sold_out"`
-	IsActive            bool         `json:"is_active"`
+	// PurchaseLimit 是单个 SKU 本次订单允许购买的最大数量：-1 表示不限量，0 表示售罄。
+	// 该字段不受展示模式掩码影响，前端用它钳制数量输入，服务端同样按它校验。
+	PurchaseLimit int  `json:"purchase_limit"`
+	IsSoldOut     bool `json:"is_sold_out"`
+	IsActive      bool `json:"is_active"`
 
 	// ManualStockAvailableExact 是给前端内部做数量钳制用的真实可售数。
 	// -1 表示不限量；>=0 表示真实剩余可售数量。

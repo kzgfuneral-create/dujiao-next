@@ -78,3 +78,31 @@ func TestStockQuantityAndMasking(t *testing.T) {
 		t.Fatalf("masked sold count want 0 got %d", got)
 	}
 }
+
+func TestPurchaseLimitUsesRealStockRegardlessOfDisplayMode(t *testing.T) {
+	tests := []struct {
+		name             string
+		fulfillmentType  string
+		autoStock        int64
+		manualStockTotal int
+		want             int
+	}{
+		{name: "manual single unit", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: 1, want: 1},
+		{name: "manual multiple units", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: 5, want: 5},
+		{name: "manual unlimited keeps unlimited semantics", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: constants.ManualStockUnlimited, want: constants.ManualStockUnlimited},
+		{name: "manual sold out", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: 0, want: 0},
+		{name: "manual negative is sold out", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: -5, want: 0},
+		{name: "empty fulfillment falls back to manual", fulfillmentType: "", manualStockTotal: 1, want: 1},
+		{name: "auto uses auto stock", fulfillmentType: constants.FulfillmentTypeAuto, autoStock: 3, manualStockTotal: 99, want: 3},
+		{name: "auto unlimited", fulfillmentType: constants.FulfillmentTypeAuto, autoStock: -1, want: constants.ManualStockUnlimited},
+		{name: "auto sold out", fulfillmentType: constants.FulfillmentTypeAuto, autoStock: 0, want: 0},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := PurchaseLimit(test.fulfillmentType, test.autoStock, test.manualStockTotal); got != test.want {
+				t.Fatalf("PurchaseLimit(%q, %d, %d) want %d got %d", test.fulfillmentType, test.autoStock, test.manualStockTotal, test.want, got)
+			}
+		})
+	}
+}

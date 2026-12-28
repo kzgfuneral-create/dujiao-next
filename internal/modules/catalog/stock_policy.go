@@ -180,3 +180,27 @@ func MaskSoldCount(mode string, value int) int {
 	}
 	return 0
 }
+
+// PurchaseLimit 表示单个 SKU 在当前订单中允许购买的最大数量。
+//
+// 该值与展示用的库存数量是两件事：展示数量在 status/range/hidden 模式下会被
+// 掩码（甚至置零），但下单仍必须按真实可售库存限制数量，否则前端可以提交
+// 远超真实库存的数量。这里返回真实可售数量：-1 表示不限量，0 表示售罄。
+func PurchaseLimit(fulfillmentType string, autoStockAvailable int64, manualStockTotal int) int {
+	if strings.TrimSpace(fulfillmentType) == constants.FulfillmentTypeAuto {
+		if autoStockAvailable < 0 {
+			return constants.ManualStockUnlimited
+		}
+		if autoStockAvailable > int64(^uint(0)>>1) {
+			return int(^uint(0) >> 1)
+		}
+		return int(autoStockAvailable)
+	}
+	if manualStockTotal == constants.ManualStockUnlimited {
+		return constants.ManualStockUnlimited
+	}
+	if manualStockTotal < 0 {
+		return 0
+	}
+	return manualStockTotal
+}
