@@ -112,6 +112,51 @@ func serveAsset(c *gin.Context, fileServer http.Handler, fp string) {
 	fileServer.ServeHTTP(c.Writer, c.Request)
 }
 
+// serveRewrittenJS 返回按当前 admin_path 改写过的后台脚本。文件名 hash 仍对应改写前的内容，
+// 因此不能按 hashed asset 做 immutable 强缓存，否则浏览器会继续使用旧的根路径助手。
+func serveRewrittenJS(c *gin.Context, body []byte) {
+	c.Header("Cache-Control", indexCacheControl)
+	c.Data(http.StatusOK, "text/javascript; charset=utf-8", body)
+}
+
+// rewriteAdminJSAsset 在后台 JS 仍把懒加载依赖解析到站点根 `/assets/` 时，
+// 改写为当前 admin_path。fullstack 相对路径产物不含该助手，原样返回 false。
+func rewriteAdminJSAsset(fsys fs.FS, fp, prefix string) ([]byte, bool) {
+	if !strings.HasPrefix(fp, "assets/") || !strings.HasSuffix(fp, ".js") {
+		return nil, false
+	}
+	raw, err := fs.ReadFile(fsys, fp)
+	if err != nil {
+		return nil, false
+	}
+	rewritten := rewriteAdminRootPreloadHelper(raw, prefix)
+	if bytes.Equal(raw, rewritten) {
+		return nil, false
+	}
+	return rewritten, true
+}
+
+// Vite 在 base='/' 时生成 `function(e){return"/"+e}`，把 "assets/Foo.js"
+// 拼成 "/assets/Foo.js"。admin 挂在自定义路径下时必须改成 "/{admin_path}/"+e。
+var viteRootPreloadHelper = regexp.MustCompile(`function\(([A-Za-z_$][\w$]*)\)\{return"/"\+([A-Za-z_$][\w$]*)\}`)
+var viteRootPreloadHelperSpaced = regexp.MustCompile(`function\s*\(([A-Za-z_$][\w$]*)\)\s*\{\s*return\s*"/"\s*\+\s*([A-Za-z_$][\w$]*)\s*;?\s*\}`)
+
+func rewriteAdminRootPreloadHelper(raw []byte, prefix string) []byte {
+	adminPath := "/" + strings.Trim(prefix, "/")
+	replace := func(re *regexp.Regexp, src []byte) []byte {
+		return re.ReplaceAllFunc(src, func(match []byte) []byte {
+			parts := re.FindSubmatch(match)
+			if len(parts) != 3 || string(parts[1]) != string(parts[2]) {
+				return match
+			}
+			ident := string(parts[1])
+			return []byte(`function(` + ident + `){return"` + adminPath + `/"+` + ident + `}`)
+		})
+	}
+	out := replace(viteRootPreloadHelper, raw)
+	return replace(viteRootPreloadHelperSpaced, out)
+}
+
 // RegisterAdmin 在 prefix 前缀下挂载 admin SPA。
 //
 // 启动时从 fsys 读取 index.html，经 prepareAdminIndex 写成当前 admin_path 可加载的入口，
@@ -145,6 +190,13 @@ func RegisterAdmin(r *gin.Engine, prefix string, fsys fs.FS) error {
 			return
 		}
 		if hasFile(fsys, fp) {
+			// 误用 `pnpm run build`（base=/）时，入口 HTML 虽已被改写到 admin path，
+			// 但 JS 里 Vite 预加载助手仍会把懒加载 chunk 拼成站点根 `/assets/...`。
+			// 那些请求会落到用户站 SPA，返回 HTML，后台冷加载/深链变成空白页。
+			if rewritten, ok := rewriteAdminJSAsset(fsys, fp, prefix); ok {
+				serveRewrittenJS(c, rewritten)
+				return
+			}
 			serveAsset(c, fileServer, fp)
 			return
 		}
@@ -201,7 +253,9 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 // 若部署时误用了 `pnpm run build`（base=/），入口会变成站点根路径的 `/assets/...`，
 // 浏览器就会去拉用户站的 SPA 空壳，后台变成白屏。这里在启动时一次性修好：
 //  1. 替换占位符，并保证存在绝对路径的 <base href="{admin_path}/">；
-//  2. 把根路径 `/assets/` 改写到 `{admin_path}/assets/`。
+//  2. 把根路径 `/assets/` 与相对路径 `./assets/` 改写到 `{admin_path}/assets/`。
+//
+// JS 懒加载 chunk 的根路径拼接由 rewriteAdminRootPreloadHelper 在返回脚本时处理。
 //
 // 注意：base href 必须是绝对路径（带前导 /），否则浏览器会基于当前 URL
 // 解析出 prefix/prefix/ 的双重前缀（例如访问 /admin/orders 时资源 URL 会
@@ -219,6 +273,8 @@ func prepareAdminIndex(raw []byte, prefix string) []byte {
 		html = baseTag + html
 	}
 
+	html = strings.ReplaceAll(html, `"./assets/`, `"`+adminPath+`/assets/`)
+	html = strings.ReplaceAll(html, `'./assets/`, `'`+adminPath+`/assets/`)
 	html = strings.ReplaceAll(html, `"/assets/`, `"`+adminPath+`/assets/`)
 	html = strings.ReplaceAll(html, `'/assets/`, `'`+adminPath+`/assets/`)
 	return []byte(html)
