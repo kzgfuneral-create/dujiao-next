@@ -36,27 +36,32 @@
       <div v-if="hasDiscountAmount(item.wholesale_discount_amount)" class="text-destructive">{{ t('orderDetail.wholesaleDiscountLabel') }}：{{ formatDiscountMoney(item.wholesale_discount_amount, currency) }}</div>
       <div v-if="hasDiscountAmount(item.member_discount_amount)" class="text-destructive">{{ t('orderDetail.memberDiscountLabel') }}：{{ formatDiscountMoney(item.member_discount_amount, currency) }}</div>
       <div v-if="hasItemDiscount(item)" class="font-bold text-destructive">{{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, currency) }}</div>
-      <div class="mt-0.5 font-bold text-foreground">{{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, currency) }}</div>
+      <div class="mt-0.5 font-bold text-foreground">{{ itemAmountLabel }}：{{ formatItemPaidAmount(item, currency) }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Image as ImageIcon } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { useOrderDisplayHelpers } from '../../../composables/useOrderDisplayHelpers'
 
-defineProps<{
+const props = defineProps<{
   item: any
   currency?: string
+  order?: any
 }>()
 
 const { t } = useI18n()
 
+// 金额标签依赖订单的 paid_at：用 props.order 驱动，保证未付款订单显示"应付金额"。
+const orderRef = computed(() => props.order || null)
+
 const {
   getLocalizedText, orderItemImage, orderItemSkuText, fulfillmentTypeLabelText, manualSubmissionRows,
   formatMoney, hasDiscountAmount, formatDiscountMoney, hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount,
-} = useOrderDisplayHelpers(ref<any>(null))
+  itemAmountLabel,
+} = useOrderDisplayHelpers(orderRef)
 </script>

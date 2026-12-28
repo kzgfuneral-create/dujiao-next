@@ -1703,6 +1703,7 @@
     "memberDiscountLabel": "会员优惠分摊",
     "itemDiscountTotalLabel": "共减",
     "itemPaidAmountLabel": "实付金额",
+    "itemAmountDueLabel": "应付金额",
     "quantityLabel": "数量",
     "itemSkuLabel": "规格",
     "itemFulfillmentLabel": "交付方式",

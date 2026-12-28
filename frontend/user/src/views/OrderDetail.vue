@@ -149,7 +149,7 @@
                         {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, order.currency) }}
                       </div>
                       <div class="font-medium text-foreground">
-                        {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, order.currency) }}
+                        {{ itemAmountLabel }}：{{ formatItemPaidAmount(item, order.currency) }}
                       </div>
                     </div>
                   </div>
@@ -319,7 +319,7 @@
                   {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, order.currency) }}
                 </div>
                 <div class="font-medium text-foreground">
-                  {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, order.currency) }}
+                  {{ itemAmountLabel }}：{{ formatItemPaidAmount(item, order.currency) }}
                 </div>
               </div>
             </div>
@@ -457,7 +457,7 @@ const {
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
   refundReasonText, showRefundRecordsCard, refundRecords, showTimeCard,
   orderItemImage, orderItemSkuText, manualSubmissionRows,
-  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, resolvedChildStatus,
+  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, resolvedChildStatus,
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()

@@ -16,6 +16,7 @@ import { resolveAutoStockLimit } from '../utils/publicStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { isManualFieldRequired } from '../utils/esimAddressExempt'
 import { deriveGuestPhoneLast4 as deriveGuestPhoneLast4FromForm } from '../utils/guestPhoneLast4'
 import { resolveCreateAndPayOutcome } from '../utils/paymentError'
 import { withStoreLocaleQuery } from '../utils/paymentCheckoutLang'
@@ -533,11 +534,14 @@ export function useCheckout() {
       product.fields.forEach((field) => {
         const fieldLabel = getManualFieldLabel(field)
         const rawValue = values[field.key]
+        // eSIM 不需要收货地址：选了电子卡时收货地址字段不再必填；实体卡仍必须填地址。
+        // 其他必填字段（如卡类型、邮箱）不受影响。
+        const fieldRequired = isManualFieldRequired(field, values)
         if (field.type === 'checkbox') {
           const list = Array.isArray(rawValue)
             ? rawValue.map((item: any) => String(item).trim()).filter(Boolean)
             : []
-          if (field.required && list.length === 0) {
+          if (fieldRequired && list.length === 0) {
             setError(product.itemKey, field, t('checkout.manualFormFieldRequired', { name: fieldLabel }))
             return
           }
@@ -548,7 +552,7 @@ export function useCheckout() {
         }
 
         const text = rawValue == null ? '' : String(rawValue).trim()
-        if (field.required && !text) {
+        if (fieldRequired && !text) {
           setError(product.itemKey, field, t('checkout.manualFormFieldRequired', { name: fieldLabel }))
           return
         }
@@ -1169,6 +1173,18 @@ export function useCheckout() {
     return true
   }
 
+  // itemExactAvailableStock 返回公开接口下发的真实可售数。
+  // -1 表示不限量（返回 null）；字段缺失返回 null（表示未知，不做钳制）。
+  const itemExactAvailableStock = (item: CartItem) => {
+    const exact = item.skuManualStockAvailableExact
+    if (exact === undefined || exact === null) return null
+    const numberValue = Number(exact)
+    if (!Number.isFinite(numberValue)) return null
+    const integerValue = Math.floor(numberValue)
+    if (integerValue === -1) return null
+    return Math.max(integerValue, 0)
+  }
+
   const itemAvailableStock = (item: CartItem) => {
     if (item.skuStockQuantityHidden === true) {
       return item.skuStockStatus === 'out_of_stock' ? 0 : null
@@ -1190,10 +1206,13 @@ export function useCheckout() {
   const itemMaxQuantity = (item: CartItem) => {
     const available = itemAvailableStock(item)
     const purchaseLimit = itemPurchaseLimit(item)
-    if (available === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
-    if (available === null) return purchaseLimit || 0
-    if (purchaseLimit === null) return Math.max(available, 0)
-    return Math.max(Math.min(available, purchaseLimit), 0)
+    // 真实可售数优先：公开接口给出精确剩余量时，购物车/预览/下单都以它为上限。
+    const exact = itemExactAvailableStock(item)
+    const effective = exact !== null ? exact : available
+    if (effective === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
+    if (effective === null) return purchaseLimit || 0
+    if (purchaseLimit === null) return Math.max(effective, 0)
+    return Math.max(Math.min(effective, purchaseLimit), 0)
   }
 
   const itemStockExceeded = (item: CartItem) => {

@@ -7,6 +7,8 @@ export interface CartItem {
     skuCode?: string
     skuSpecValues?: Record<string, any>
     skuManualStockTotal?: number
+    // 真实可售数（-1 表示不限量）。公开接口仅在 exact 展示模式下下发。
+    skuManualStockAvailableExact?: number
     skuManualStockLocked?: number
     skuManualStockSold?: number
     skuAutoStockAvailable?: number
@@ -62,6 +64,18 @@ const normalizeOptionalString = (value: unknown): string | undefined => {
     return text || undefined
 }
 
+// normalizeOptionalExactStockNumber 归一化真实可售数：
+// -1 表示不限量，>=0 表示真实剩余可售数量；字段缺失/非法返回 undefined（表示未知）。
+const normalizeOptionalExactStockNumber = (value: unknown): number | undefined => {
+    if (value === undefined || value === null || value === '') return undefined
+    const numberValue = Number(value)
+    if (!Number.isFinite(numberValue)) return undefined
+    const integerValue = Math.floor(numberValue)
+    if (integerValue === -1) return -1
+    if (integerValue < 0) return undefined
+    return integerValue
+}
+
 const normalizeOptionalLimitNumber = (value: unknown): number | undefined => {
     if (value === undefined || value === null || value === '') return undefined
     const numberValue = Number(value)
@@ -99,6 +113,7 @@ const loadCartItems = (): CartItem[] => {
                     productId: Math.trunc(productId),
                     skuId: normalizeSkuId(row.skuId),
                     skuManualStockTotal: normalizeOptionalStockNumber(row.skuManualStockTotal ?? row.sku_manual_stock_total, true),
+                    skuManualStockAvailableExact: normalizeOptionalExactStockNumber(row.skuManualStockAvailableExact ?? row.sku_manual_stock_available_exact),
                     skuManualStockLocked: normalizeOptionalStockNumber(row.skuManualStockLocked ?? row.sku_manual_stock_locked),
                     skuManualStockSold: normalizeOptionalStockNumber(row.skuManualStockSold ?? row.sku_manual_stock_sold),
                     skuAutoStockAvailable: normalizeOptionalStockNumber(row.skuAutoStockAvailable ?? row.sku_auto_stock_available, true),
@@ -137,6 +152,7 @@ export const useCartStore = defineStore('cart', () => {
             productId: Math.trunc(Number(item.productId)),
             skuId: normalizeSkuId(item.skuId),
             skuManualStockTotal: normalizeOptionalStockNumber(item.skuManualStockTotal, true),
+            skuManualStockAvailableExact: normalizeOptionalExactStockNumber(item.skuManualStockAvailableExact),
             skuManualStockLocked: normalizeOptionalStockNumber(item.skuManualStockLocked),
             skuManualStockSold: normalizeOptionalStockNumber(item.skuManualStockSold),
             skuAutoStockAvailable: normalizeOptionalStockNumber(item.skuAutoStockAvailable, true),
@@ -171,6 +187,7 @@ export const useCartStore = defineStore('cart', () => {
             existing.skuCode = normalizedItem.skuCode
             existing.skuSpecValues = normalizedItem.skuSpecValues
             existing.skuManualStockTotal = normalizedItem.skuManualStockTotal
+            existing.skuManualStockAvailableExact = normalizedItem.skuManualStockAvailableExact
             existing.skuManualStockLocked = normalizedItem.skuManualStockLocked
             existing.skuManualStockSold = normalizedItem.skuManualStockSold
             existing.skuAutoStockAvailable = normalizedItem.skuAutoStockAvailable
@@ -209,6 +226,7 @@ export const useCartStore = defineStore('cart', () => {
         target.productId = Math.trunc(Number(target.productId))
         target.skuId = normalizeSkuId(target.skuId)
         target.skuManualStockTotal = normalizeOptionalStockNumber(target.skuManualStockTotal, true)
+        target.skuManualStockAvailableExact = normalizeOptionalExactStockNumber(target.skuManualStockAvailableExact)
         target.skuManualStockLocked = normalizeOptionalStockNumber(target.skuManualStockLocked)
         target.skuManualStockSold = normalizeOptionalStockNumber(target.skuManualStockSold)
         target.skuAutoStockAvailable = normalizeOptionalStockNumber(target.skuAutoStockAvailable, true)

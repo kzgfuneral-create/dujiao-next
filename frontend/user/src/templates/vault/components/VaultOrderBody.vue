@@ -16,7 +16,7 @@
           <!-- 子订单里的商品明细不再重复一个小标题：下方「订单明细」区块已经列出商品，
                这里保留商品列表本身，避免同一个商品在订单详情页出现两次标题。 -->
           <div v-if="child.items && child.items.length" class="mt-4 grid">
-            <VaultOrderItem v-for="(item, cidx) in child.items" :key="cidx" :item="item" :currency="child.currency || order.currency" />
+            <VaultOrderItem v-for="(item, cidx) in child.items" :key="cidx" :item="item" :currency="child.currency || order.currency" :order="child" />
           </div>
           <div v-else class="text-[13px] text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
 
@@ -56,7 +56,7 @@
     <section v-if="showParentItems" class="rounded-xl border bg-card p-[22px]">
       <h2 class="mb-4 text-lg font-bold">{{ t('orderDetail.itemsTitle') }}</h2>
       <div v-if="order.items && order.items.length > 0" class="grid">
-        <VaultOrderItem v-for="(item, idx) in order.items" :key="idx" :item="item" :currency="order.currency" />
+        <VaultOrderItem v-for="(item, idx) in order.items" :key="idx" :item="item" :currency="order.currency" :order="order" />
       </div>
       <div v-else class="text-[13px] text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
     </section>

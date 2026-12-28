@@ -79,7 +79,7 @@
                     {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, order.currency) }}
                   </div>
                   <div class="text-sm font-semibold text-foreground">
-                    {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, order.currency) }}
+                    {{ itemAmountLabel }}：{{ formatItemPaidAmount(item, order.currency) }}
                   </div>
                 </div>
               </div>
@@ -301,7 +301,7 @@
               {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, order.currency) }}
             </div>
             <div class="text-sm font-semibold text-foreground">
-              {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, order.currency) }}
+              {{ itemAmountLabel }}：{{ formatItemPaidAmount(item, order.currency) }}
             </div>
           </div>
         </div>
@@ -436,6 +436,7 @@ const props = withDefaults(defineProps<{
   hasItemDiscount: (item: any) => boolean
   formatItemDiscountTotal: (item: any, currency?: string) => string
   formatItemPaidAmount: (item: any, currency?: string) => string
+  itemAmountLabel: string
   resolvedChildStatus: (child: any) => string
   fulfillmentDeliveryLines: (fulfillment?: any) => string[]
   instructionBlocks: (items?: any[]) => Array<{ html: string }>

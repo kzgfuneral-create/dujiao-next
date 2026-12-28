@@ -23,6 +23,17 @@ const normalizeManualStockTotal = (value: unknown) => {
   return Math.max(integerValue, 0)
 }
 
+// normalizeManualStockAvailableExact 归一化公开接口下发的真实可售数。
+// -1 表示不限量；>=0 表示真实剩余可售数量；字段缺失返回 null（表示未知）。
+export const normalizeManualStockAvailableExact = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null
+  const numberValue = Number(value)
+  if (!Number.isFinite(numberValue)) return null
+  const integerValue = Math.floor(numberValue)
+  if (integerValue === -1) return -1
+  return Math.max(integerValue, 0)
+}
+
 const normalizeSkuCode = (value: unknown) => String(value || '').trim().toUpperCase()
 
 const normalizeOptionalLimitNumber = (value: unknown) => {
@@ -119,6 +130,8 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
     if (!matchedSku) continue
 
     const manualStockTotal = normalizeManualStockTotal(matchedSku?.manual_stock_total)
+    // 真实可售数：公开接口仅在 exact 展示模式下下发该字段。
+    const manualStockAvailableExact = normalizeManualStockAvailableExact(matchedSku?.manual_stock_available_exact)
     const manualStockLocked = normalizeStockNumber(matchedSku?.manual_stock_locked)
     const manualStockSold = normalizeStockNumber(matchedSku?.manual_stock_sold)
     const autoStockAvailable = normalizeAutoStock(matchedSku?.auto_stock_available)
@@ -134,6 +147,7 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
         ? matchedSku.spec_values
         : item.skuSpecValues,
       skuManualStockTotal: manualStockTotal,
+      skuManualStockAvailableExact: manualStockAvailableExact === null ? undefined : manualStockAvailableExact,
       skuManualStockLocked: manualStockLocked,
       skuManualStockSold: manualStockSold,
       skuAutoStockAvailable: autoStockAvailable,

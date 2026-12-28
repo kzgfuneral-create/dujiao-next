@@ -92,6 +92,7 @@
           :has-item-discount="hasItemDiscount"
           :format-item-discount-total="formatItemDiscountTotal"
           :format-item-paid-amount="formatItemPaidAmount"
+          :item-amount-label="itemAmountLabel"
           :resolved-child-status="resolvedChildStatus"
           :fulfillment-delivery-lines="fulfillmentDeliveryLines"
           :instruction-blocks="instructionBlocks"
@@ -128,7 +129,7 @@ const {
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount,
   refundReasonText, showRefundRecordsCard, refundRecords, showTimeCard,
   orderItemImage, orderItemSkuText, manualSubmissionRows,
-  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, resolvedChildStatus,
+  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, resolvedChildStatus,
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment,
 } = useGuestOrderDetail()

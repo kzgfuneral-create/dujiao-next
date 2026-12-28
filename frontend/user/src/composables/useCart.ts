@@ -139,6 +139,18 @@ export function useCart() {
     return true
   }
 
+  // itemExactAvailableStock 返回公开接口下发的真实可售数。
+  // -1 表示不限量（返回 null）；字段缺失返回 null（表示未知，不做钳制）。
+  const itemExactAvailableStock = (item: CartItem) => {
+    const exact = item.skuManualStockAvailableExact
+    if (exact === undefined || exact === null) return null
+    const numberValue = Number(exact)
+    if (!Number.isFinite(numberValue)) return null
+    const integerValue = Math.floor(numberValue)
+    if (integerValue === -1) return null
+    return Math.max(integerValue, 0)
+  }
+
   const itemAvailableStock = (item: CartItem) => {
     if (item.skuStockQuantityHidden === true) {
       return item.skuStockStatus === 'out_of_stock' ? 0 : null
@@ -160,10 +172,13 @@ export function useCart() {
   const itemMaxQuantity = (item: CartItem) => {
     const available = itemAvailableStock(item)
     const purchaseLimit = itemPurchaseLimit(item)
-    if (available === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
-    if (available === null) return purchaseLimit || 0
-    if (purchaseLimit === null) return Math.max(available, 0)
-    return Math.max(Math.min(available, purchaseLimit), 0)
+    // 真实可售数优先：公开接口给出精确剩余量时，购物车/预览/下单都以它为上限。
+    const exact = itemExactAvailableStock(item)
+    const effective = exact !== null ? exact : available
+    if (effective === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
+    if (effective === null) return purchaseLimit || 0
+    if (purchaseLimit === null) return Math.max(effective, 0)
+    return Math.max(Math.min(effective, purchaseLimit), 0)
   }
 
   const itemStockHint = (item: CartItem) => {

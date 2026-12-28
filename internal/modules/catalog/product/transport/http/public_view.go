@@ -56,24 +56,29 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 		skuStatus, skuQuantity := v.skuStockState(sv)
 		skuDisplay := domaincatalog.StorefrontStockPolicy().Display(mode, skuStatus, skuQuantity)
 		skus = append(skus, productpresenter.SKU{
-			ID:                   sv.ID,
-			SKUCode:              sv.SKUCode,
-			SpecValues:           sv.SpecValuesJSON,
-			PriceAmount:          sv.PriceAmount,
-			ManualStockTotal:     domaincatalog.MaskStockInt(mode, sv.ManualStockTotal),
-			ManualStockSold:      domaincatalog.MaskSoldCount(mode, sv.ManualStockSold),
-			AutoStockAvailable:   domaincatalog.MaskStockInt64(mode, sv.AutoStockAvailable),
-			UpstreamStock:        domaincatalog.MaskStockInt(mode, sv.UpstreamStock),
-			StockStatus:          skuStatus,
-			StockDisplayMode:     skuDisplay.Mode,
-			StockDisplay:         skuDisplay.Display,
-			StockRangeMin:        skuDisplay.RangeMin,
-			StockRangeMax:        skuDisplay.RangeMax,
-			StockQuantityHidden:  skuDisplay.QuantityHidden,
-			IsSoldOut:            skuStatus == constants.ProductStockStatusOutOfStock,
-			IsActive:             sv.IsActive,
-			PromotionPriceAmount: sv.PromotionPriceAmount,
-			MemberPriceAmount:    sv.MemberPriceAmount,
+			ID:                  sv.ID,
+			SKUCode:             sv.SKUCode,
+			SpecValues:          sv.SpecValuesJSON,
+			PriceAmount:         sv.PriceAmount,
+			ManualStockTotal:    domaincatalog.MaskStockInt(mode, sv.ManualStockTotal),
+			ManualStockSold:     domaincatalog.MaskSoldCount(mode, sv.ManualStockSold),
+			AutoStockAvailable:  domaincatalog.MaskStockInt64(mode, sv.AutoStockAvailable),
+			UpstreamStock:       domaincatalog.MaskStockInt(mode, sv.UpstreamStock),
+			StockStatus:         skuStatus,
+			StockDisplayMode:    skuDisplay.Mode,
+			StockDisplay:        skuDisplay.Display,
+			StockRangeMin:       skuDisplay.RangeMin,
+			StockRangeMax:       skuDisplay.RangeMax,
+			StockQuantityHidden: skuDisplay.QuantityHidden,
+			IsSoldOut:           skuStatus == constants.ProductStockStatusOutOfStock,
+			IsActive:            sv.IsActive,
+			// 给前端内部做数量钳制用；顾客端不展示这个数字。
+			// 仅在数量本身可见（exact 模式）时下发：其余模式前端不会用该字段做钳制
+			// （见 frontend/user/src/utils/cartStock.ts 的 shouldEnforceSkuStock），
+			// 下发只会把精确库存量明文暴露给公开 API 的调用方。
+			ManualStockAvailableExact: resolveExactManualStock(v.Product.FulfillmentType, sv, skuDisplay.Mode),
+			PromotionPriceAmount:      sv.PromotionPriceAmount,
+			MemberPriceAmount:         sv.MemberPriceAmount,
 		})
 	}
 
@@ -134,6 +139,30 @@ func (v *publicProductView) skuStockState(sv publicSKUView) (string, int64) {
 	quantity := domaincatalog.StockQuantity(fulfillmentType, sv.AutoStockAvailable, sv.ManualStockTotal)
 	status := domaincatalog.StorefrontStockPolicy().Status(quantity)
 	return status, quantity
+}
+
+// resolveExactManualStock 返回 SKU 的真实人工可售数，供前端内部数量钳制使用。
+// -1 表示不限量；>=0 表示真实剩余可售数量。upstream/auto 交付不走人工库存，返回 nil。
+//
+// displayMode 是该 SKU 的库存展示模式。只有 exact 模式（数量本身对顾客可见）才下发精确值：
+// status/range/hidden 模式下前端不会用该字段做数量钳制，下发等同于把精确库存量
+// 明文暴露给公开 API 的调用方，因此统一返回 nil。
+func resolveExactManualStock(fulfillmentType string, sv publicSKUView, displayMode string) *int {
+	if domaincatalog.NormalizeStockDisplayMode(displayMode) != constants.ProductStockDisplayExact {
+		return nil
+	}
+	ft := strings.TrimSpace(fulfillmentType)
+	if ft == "" {
+		ft = constants.FulfillmentTypeManual
+	}
+	if ft != constants.FulfillmentTypeManual {
+		return nil
+	}
+	value := sv.ManualStockTotal
+	if value < 0 {
+		value = constants.ManualStockUnlimited
+	}
+	return &value
 }
 
 func isResellerDisplayHiddenError(err error) bool {

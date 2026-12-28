@@ -3,6 +3,22 @@
   window.__OX_LOOKUP_UI__ = true;
   function oxL(){var l=(document.documentElement.lang||"").toLowerCase(); if(!l){try{l=(localStorage.getItem("locale")||"zh-cn").toLowerCase()}catch(e){l="zh-cn"}} return l;}
   function T(cn,tw,en){var l=oxL(); if(l.indexOf("zh")<0) return en; if(l.indexOf("tw")>=0||l.indexOf("hk")>=0||l.indexOf("hant")>=0) return tw; return cn;}
+  // oxTitleKey 把当前语言映射到商品 title 多语言对象的键名。
+  // 注意：多语言对象的键是 "zh-CN"/"zh-TW"/"en-US"（带大小写），不能用 oxL() 返回的小写字符串直接索引，
+  // 否则 en-US 永远匹配不到，会回退到中文商品名。
+  function oxTitleKey(){
+    var l=oxL();
+    if(l.indexOf("tw")>=0||l.indexOf("hk")>=0||l.indexOf("hant")>=0) return "zh-TW";
+    if(l.indexOf("zh")>=0) return "zh-CN";
+    return "en-US";
+  }
+  // oxTitle 按当前语言取商品名，取不到时按 zh-CN -> zh-TW -> en-US 回退。
+  function oxTitle(t){
+    if(!t) return "";
+    if(typeof t === "string") return t;
+    if(typeof t !== "object") return "";
+    return t[oxTitleKey()] || t["zh-CN"] || t["zh-TW"] || t["en-US"] || "";
+  }
   function ce(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e;}
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
   // 金额接口现在返回 "198.00" 这类字符串。Number 同时接受字符串和数字，避免 toFixed 在字符串上抛错后被当成网络错误。
@@ -38,7 +54,7 @@
       + '<div><b>'+T("金额：","金額：","Amount: ")+'</b>'+fmtAmount(d.total_amount)+' '+esc(d.currency)+'</div>';
     (d.items||[]).forEach(function(it){
       var title = it.title;
-      if (title && typeof title === "object") title = title[oxL()] || title["zh-CN"] || title["zh-TW"] || title["en-US"] || "";
+      title = oxTitle(title);
       html+='<div>· '+esc(title||"")+' ×'+esc(it.quantity)+'</div>';
     });
     if (d.fulfillments && d.fulfillments.length){

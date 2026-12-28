@@ -1757,6 +1757,7 @@
     "memberDiscountLabel": "會員優惠分攤",
     "itemDiscountTotalLabel": "共減",
     "itemPaidAmountLabel": "實付金額",
+    "itemAmountDueLabel": "應付金額",
     "quantityLabel": "數量",
     "itemSkuLabel": "規格",
     "itemFulfillmentLabel": "交付方式",

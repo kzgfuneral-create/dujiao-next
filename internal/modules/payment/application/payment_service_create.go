@@ -249,6 +249,17 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 		}
 
 		paymentAmount, feeAmount, feePolicy := calculatePaymentAmounts(onlineAmount, feeRate, fixedFee, feeConfig.CustomerFeeEnabled)
+		// 支付窗口与订单截止时间是两个独立的截止点：
+		//   - 支付窗口（payment.ExpiredAt）：本次在线支付链接的有效期，按支付过期分钟配置计算。
+		//   - 订单截止（order.ExpiresAt）：订单自身的失效时间。
+		// 二者可能不同（支付窗口先到期、或订单先到期），前端必须分别使用，不能互相回退。
+		// 这里必须显式落库支付窗口过期时间，否则响应里的 expires_at 恒为空，
+		// 前端倒计时会静默回退到订单截止时间，两个截止点就被混成同一个。
+		paymentExpiresAt := now.Add(time.Duration(s.resolveExpireMinutes()) * time.Minute)
+		// 支付窗口不得超过订单截止时间：订单先失效时，支付链接也必须随之失效。
+		if lockedOrder.ExpiresAt != nil && paymentExpiresAt.After(*lockedOrder.ExpiresAt) {
+			paymentExpiresAt = *lockedOrder.ExpiresAt
+		}
 		payment = &paymentdomain.Payment{
 			OrderID:         lockedOrder.ID,
 			ChannelID:       channel.ID,
@@ -264,6 +275,7 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 			Status:          constants.PaymentStatusInitiated,
 			CreatedAt:       now,
 			UpdatedAt:       now,
+			ExpiredAt:       &paymentExpiresAt,
 		}
 		if shouldUseCNYPaymentCurrency(channel) {
 			payment.Currency = "CNY"

@@ -129,6 +129,12 @@ type SKU struct {
 	IsSoldOut           bool         `json:"is_sold_out"`
 	IsActive            bool         `json:"is_active"`
 
+	// ManualStockAvailableExact 是给前端内部做数量钳制用的真实可售数。
+	// -1 表示不限量；>=0 表示真实剩余可售数量。
+	// 仅在 exact 展示模式下下发：其余模式前端不使用该字段做钳制，
+	// 下发只会把精确库存量明文暴露给公开 API 的调用方。
+	ManualStockAvailableExact *int `json:"manual_stock_available_exact,omitempty"`
+
 	PromotionPriceAmount *money.Amount `json:"promotion_price_amount,omitempty"`
 	MemberPriceAmount    *money.Amount `json:"member_price_amount,omitempty"`
 }

@@ -159,15 +159,43 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     return formatMoney(centsToAmount(itemDiscountTotalCents(item)), currency)
   }
 
-  const itemPaidAmountCents = (item: any) => {
+  // itemAmountDueCents 计算订单项的"应付金额"（用户实际要付的金额）。
+  // 后端口径（order_service_validate.go）：
+  //   - total_price 已经是扣掉促销/批发/会员优惠后的行小计；
+  //   - coupon_discount_amount 是分摊到该订单项的优惠券金额（applyCouponDiscountToItems）。
+  // 因此应付金额 = total_price - coupon_discount_amount，等于该行最终需付款金额。
+  const itemAmountDueCents = (item: any) => {
     const totalCents = amountToCents(item?.total_price)
-    const paidCents = (totalCents !== null ? totalCents : 0) - positiveAmountCents(item?.coupon_discount_amount)
-    return Math.max(0, paidCents)
+    const dueCents = (totalCents !== null ? totalCents : 0) - positiveAmountCents(item?.coupon_discount_amount)
+    return Math.max(0, dueCents)
   }
+
+  // itemPaidAmountCents 计算订单项的"实付金额"。
+  // 只有订单确实付款后才有实付金额，口径与应付金额一致（total_price 已含商品级折扣）。
+  const itemPaidAmountCents = (item: any) => itemAmountDueCents(item)
 
   const formatItemPaidAmount = (item: any, currency?: string) => {
     return formatMoney(centsToAmount(itemPaidAmountCents(item)), currency)
   }
+
+  const formatItemAmountDue = (item: any, currency?: string) => {
+    return formatMoney(centsToAmount(itemAmountDueCents(item)), currency)
+  }
+
+  // orderPaidAtValue 返回订单的已付款时间，未付款时返回空。
+  const orderPaidAtValue = () => {
+    const paidAt = order.value?.paid_at
+    if (paidAt === null || paidAt === undefined) return ''
+    const text = String(paidAt).trim()
+    return text
+  }
+
+  // showPaidAmount：只有 paid_at 有值（订单确实付款）才显示"实付金额"。
+  // 未支付或已取消且未付款时显示"应付金额"。
+  const showPaidAmount = computed(() => orderPaidAtValue() !== '')
+
+  // itemAmountLabel：返回该订单项金额应使用的标签文案。
+  const itemAmountLabel = computed(() => (showPaidAmount.value ? t('orderDetail.itemPaidAmountLabel') : t('orderDetail.itemAmountDueLabel')))
 
   const hasAmount = (amount?: string) => {
     if (amount === null || amount === undefined || amount === '') return false
@@ -317,6 +345,10 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     hasItemDiscount,
     formatItemDiscountTotal,
     formatItemPaidAmount,
+    formatItemAmountDue,
+    showPaidAmount,
+    itemAmountLabel,
+    orderPaidAtValue,
     manualSubmissionRows,
     fulfillmentDeliveryLines,
     instructionBlocks,

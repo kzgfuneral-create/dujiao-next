@@ -1757,6 +1757,7 @@
     "memberDiscountLabel": "Member discount",
     "itemDiscountTotalLabel": "Total saved",
     "itemPaidAmountLabel": "Paid amount",
+    "itemAmountDueLabel": "Amount Due",
     "quantityLabel": "Qty",
     "itemSkuLabel": "SKU",
     "itemFulfillmentLabel": "Fulfillment",

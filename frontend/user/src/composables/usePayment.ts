@@ -379,8 +379,22 @@ export function usePayment() {
     if (v) useBalance.value = true
   }, { immediate: true })
 
-  const expiresAtMs = computed(() => {
-    const raw = paymentResult.value?.expires_at || order.value?.expires_at
+  // 支付窗口倒计时：只使用支付单自身的 expires_at（payment.expires_at）。
+  // 这里刻意不回退到 order.expires_at：支付窗口与订单截止是两个独立截止点，
+  // 支付单先到期时倒计时必须停在支付窗口，而订单先到期时由 orderExpired 单独提示。
+  // 若两者混用（早前的 `paymentResult.expires_at || order.expires_at`），
+  // 支付链接失效后倒计时仍会继续走，用户会看到「还在付款」但链接已不可用。
+  const paymentExpiresAtMs = computed(() => {
+    const raw = paymentResult.value?.expires_at
+    if (!raw) return null
+    const ts = new Date(raw).getTime()
+    if (Number.isNaN(ts)) return null
+    return ts
+  })
+
+  // 订单是否过期：只使用订单自身的 expires_at。
+  const orderExpiresAtMs = computed(() => {
+    const raw = order.value?.expires_at
     if (!raw) return null
     const ts = new Date(raw).getTime()
     if (Number.isNaN(ts)) return null
@@ -388,9 +402,8 @@ export function usePayment() {
   })
 
   const orderExpired = computed(() => {
-    if (!order.value?.expires_at) return false
-    const ts = new Date(order.value.expires_at).getTime()
-    if (Number.isNaN(ts)) return false
+    const ts = orderExpiresAtMs.value
+    if (ts === null) return false
     return ts <= appStore.getServerTime()
   })
   const orderCanceled = computed(() => order.value?.status === 'canceled')
@@ -422,8 +435,8 @@ export function usePayment() {
     return null
   })
   const remainingMs = computed(() => {
-    if (!expiresAtMs.value) return null
-    return expiresAtMs.value - now.value
+    if (paymentExpiresAtMs.value === null) return null
+    return paymentExpiresAtMs.value - now.value
   })
 
   const countdownExpired = computed(() => remainingMs.value !== null && remainingMs.value <= 0)
@@ -437,7 +450,7 @@ export function usePayment() {
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
   })
 
-  const showCountdown = computed(() => Boolean(expiresAtMs.value && order.value?.status === 'pending_payment'))
+  const showCountdown = computed(() => Boolean(paymentExpiresAtMs.value !== null && order.value?.status === 'pending_payment'))
   const showResultView = computed(() => Boolean(paymentResult.value && order.value && order.value.status === 'pending_payment' && !orderExpired.value && !orderCanceled.value))
   const pollingActive = computed(() => pollTimer.value !== null)
   const orderItems = computed(() => (Array.isArray(order.value?.items) ? order.value.items : []))
@@ -713,7 +726,7 @@ export function usePayment() {
   const debouncedLoadOrder = debounceAsync(loadOrder, 250)
 
   const startCountdown = () => {
-    if (!expiresAtMs.value || countdownTimer.value) return
+    if (paymentExpiresAtMs.value === null || countdownTimer.value) return
     if (order.value?.status !== 'pending_payment') return
     now.value = appStore.getServerTime()
     countdownTimer.value = window.setInterval(() => {
@@ -1384,7 +1397,7 @@ export function usePayment() {
     { deep: true }
   )
 
-  watch(expiresAtMs, (value) => {
+  watch(paymentExpiresAtMs, (value) => {
     stopCountdown()
     if (!value) return
     if (order.value?.status !== 'pending_payment') return
