@@ -74,6 +74,7 @@ export function useGuestOrderDetail() {
       const response = await guestOrderAPI.lookup(auth.value.orderNo, auth.value.last4)
       order.value = response.data.data
       authError.value = ''
+      persistAuth()
     } catch (error) {
       order.value = null
       authError.value = t('guestOrderDetail.authInvalid')

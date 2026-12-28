@@ -63,7 +63,7 @@
       var res=document.getElementById("ox-res");
       if(!on||!l4){ res.innerHTML='<div style="color:#B3261E;font-size:13px;margin-top:10px">'+T("请输入订单号和手机号后四位","請輸入訂單號和手機號後四位","Please enter the order number and last 4 digits of the phone")+'</div>'; return; }
       res.innerHTML='<div style="color:#6B6459;font-size:13px;margin-top:10px">'+T("查询中…","查詢中…","Searching...")+'</div>';
-      fetch("/api/v1/guest/lookup?order_no="+encodeURIComponent(on)+"&last4="+encodeURIComponent(l4))
+      fetch("/api/v1/guest/orders/lookup?order_no="+encodeURIComponent(on)+"&last4="+encodeURIComponent(l4))
         .then(function(r){return r.json();})
         .then(function(j){
           if(j.status_code===0){

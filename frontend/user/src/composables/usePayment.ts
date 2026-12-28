@@ -656,6 +656,11 @@ export function usePayment() {
         const response = await guestOrderAPI.lookup(guestAuth.value.orderNo, guestAuth.value.last4)
         order.value = response.data.data
         guestAuthError.value = ''
+        saveGuestOrderAuth({
+          email: '',
+          orderNo: guestAuth.value.orderNo,
+          last4: guestAuth.value.last4,
+        })
       } else {
         if (!orderNoQuery.value) {
           order.value = null

@@ -36,10 +36,15 @@
     }
     return null;
   }
+  function parentOrderNo(orderNo){
+    return String(orderNo||"").replace(/-\d+$/,"");
+  }
   function orderNoOf(dialog){
     var t=dialog.textContent||"";
-    var m=t.match(/DJ\d{10,}(?:-\d+)?/);
-    return m ? m[0] : null;
+    var parent=t.match(/DJ\d{10,}(?!-\d)/);
+    if(parent) return parent[0];
+    var any=t.match(/DJ\d{10,}(?:-\d+)?/);
+    return any ? parentOrderNo(any[0]) : null;
   }
   function authHeaders(extra){
     var h = extra || {};
@@ -51,15 +56,18 @@
   }
   function p2(n){ return n<10 ? ('0'+n) : (''+n); }
   function loadOrderDetail(orderNo){
-    return getJSON('/api/v1/admin/orders?keyword='+encodeURIComponent(orderNo)+'&page=1&page_size=5').then(function(j){
+    var want=parentOrderNo(orderNo);
+    return getJSON('/api/v1/admin/orders?order_no='+encodeURIComponent(want)+'&page=1&page_size=5').then(function(j){
       if(j.status_code!==0) throw new Error(j.msg||'查询订单失败');
       var list=Array.isArray(j.data)?j.data:((j.data&&j.data.data)||[]);
-      var parent=list.filter(function(o){return o.order_no===orderNo;})[0]||list[0];
+      var parent=list.filter(function(o){return o && o.order_no===want;})[0];
       if(!parent) throw new Error('未找到订单');
       return getJSON('/api/v1/admin/orders/'+parent.id);
     }).then(function(j){
       if(j.status_code!==0) throw new Error(j.msg||'获取订单详情失败');
-      return j.data||{};
+      var data=j.data||{};
+      if(data.order_no && parentOrderNo(data.order_no)!==want) throw new Error('未找到订单');
+      return data;
     });
   }
   function fmtTitle(t){

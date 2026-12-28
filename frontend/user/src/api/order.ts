@@ -66,9 +66,10 @@ export interface GuestLookupResult {
 
 export const guestOrderAPI = {
     preview: (data: any) => userApi.post('/guest/orders/preview', data),
-    // 订单号 + 手机号后四位查询：走独立查询服务 /api/v1/guest/lookup，无需邮箱与订单密码。
+    // 订单号 + 手机号后四位查询。走 /guest/orders/lookup，避免生产 nginx
+    // 把 /guest/lookup 转到只返回摘要字段的独立查询服务，导致详情页没有商品名和价格。
     lookup: (orderNo: string, last4: string) =>
-        userApi.get('/guest/lookup', {
+        userApi.get('/guest/orders/lookup', {
             params: { order_no: orderNo.trim(), last4: last4.trim() },
             silentBusinessError: true,
         }),

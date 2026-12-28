@@ -67,7 +67,12 @@ func (h *GuestHandler) LookupGuestOrder(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
 		return
 	}
-	response.Success(c, orderpresenter.NewOrderSummary(order))
+	// 游客订单详情页需要商品名、规格图、单价和原始金额，列表摘要不够。
+	// 校验方式仍是「订单号 + 手机号后四位」，这里只把已通过校验的订单按详情返回。
+	orderDetail := orderpresenter.NewOrderDetailTruncated(order)
+	enrichOrderWithAllowedChannels(h.payments, order, &orderDetail)
+	enrichOrderWithRefundRecords(h.refunds, order, &orderDetail)
+	response.Success(c, orderDetail)
 }
 
 // ListGuestOrders 获取游客订单列表

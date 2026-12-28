@@ -110,6 +110,9 @@ func TestRegisterAdmin_PlaceholderReplacement(t *testing.T) {
 	if !strings.Contains(string(body), `<base href="/dj-mgmt-7x9k2/">`) {
 		t.Fatalf("placeholder not replaced or missing leading slash; body = %s", body)
 	}
+	if !strings.Contains(string(body), `<title>x</title>`) {
+		t.Fatalf("fullstack placeholder replacement altered unrelated markup; body = %s", body)
+	}
 	if strings.Contains(string(body), "__DJ_ADMIN_BASE__") {
 		t.Fatalf("placeholder still present in body")
 	}
@@ -143,6 +146,37 @@ func TestRegisterAdmin_BaseHrefIsAbsolute(t *testing.T) {
 				t.Fatalf("history-fallback body for %s missing %q\nbody = %s", c.prefix, c.want, body)
 			}
 		})
+	}
+}
+
+func TestRegisterAdmin_RewritesStandaloneRootAssets(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+
+	// 模拟误用 `pnpm run build` 的产物：没有 <base>，脚本和样式钉在站点根 /assets/。
+	html := `<!doctype html><html><head>
+    <script type="module" src="/assets/index-Y6ex2xpf.js"></script>
+    <link rel="stylesheet" href="/assets/index-DBFNhHdY.css">
+  </head><body><div id="app"></div></body></html>`
+	if err := RegisterAdmin(r, "/dj-mgmt-7x9k2", newAdminFS(html)); err != nil {
+		t.Fatalf("RegisterAdmin: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/dj-mgmt-7x9k2/", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	body := w.Body.String()
+	if !strings.Contains(body, `<base href="/dj-mgmt-7x9k2/">`) {
+		t.Fatalf("missing admin base href; body = %s", body)
+	}
+	if strings.Contains(body, `src="/assets/`) || strings.Contains(body, `href="/assets/`) {
+		t.Fatalf("root /assets/ paths were not rewritten; body = %s", body)
+	}
+	if !strings.Contains(body, `src="/dj-mgmt-7x9k2/assets/index-Y6ex2xpf.js"`) {
+		t.Fatalf("script was not rewritten onto admin path; body = %s", body)
+	}
+	if !strings.Contains(body, `href="/dj-mgmt-7x9k2/assets/index-DBFNhHdY.css"`) {
+		t.Fatalf("stylesheet was not rewritten onto admin path; body = %s", body)
 	}
 }
 

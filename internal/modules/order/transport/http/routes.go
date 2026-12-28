@@ -66,6 +66,9 @@ func RegisterGuestReadRoutes(guest gin.IRoutes, handler *GuestHandler) {
 	guest.GET("/lookup", handler.LookupGuestOrder)
 	guest.POST("/order/payment-channels", handler.GetGuestPaymentChannels)
 	guest.GET("/orders", handler.ListGuestOrders)
+	// 必须写在 /orders/:order_no 前面。生产 nginx 把 /api/v1/guest/lookup
+	// 转到另一套只返回摘要的查询服务，详情页改走这条仍由本进程处理的路径。
+	guest.GET("/orders/lookup", handler.LookupGuestOrder)
 	guest.GET("/orders/:order_no", handler.GetGuestOrderByOrderNo)
 	guest.GET("/orders/:order_no/fulfillment/download", handler.DownloadGuestFulfillment)
 }
