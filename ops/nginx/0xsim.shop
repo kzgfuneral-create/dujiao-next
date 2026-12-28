@@ -21,6 +21,25 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header Strict-Transport-Security "max-age=15552000" always;
 
+    # gzip：nginx 默认 gzip_types 只含 text/html，JS/CSS/JSON 会明文传输。
+    # 主前端资源约 344KB，接口 JSON 也不小，开启后整体可省约 70%。
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 256;
+    gzip_comp_level 6;
+    gzip_proxied any;
+    gzip_types
+        text/plain
+        text/css
+        text/xml
+        text/javascript
+        application/javascript
+        application/x-javascript
+        application/json
+        application/xml
+        application/rss+xml
+        image/svg+xml;
+
     location ^~ /dj-mgmt-7x9k2/ { # ja-admin-brand
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
