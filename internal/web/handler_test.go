@@ -149,6 +149,77 @@ func TestRegisterAdmin_BaseHrefIsAbsolute(t *testing.T) {
 	}
 }
 
+func TestRewriteAdminRootPreloadHelper(t *testing.T) {
+	in := []byte(`ta="modulepreload",aa=function(e){return"/"+e},De={}`)
+	got := string(rewriteAdminRootPreloadHelper(in, "/dj-mgmt-7x9k2"))
+	if !strings.Contains(got, `function(e){return"/dj-mgmt-7x9k2/"+e}`) {
+		t.Fatalf("root preload helper was not rewritten: %s", got)
+	}
+	if strings.Contains(got, `return"/"+e`) {
+		t.Fatalf("root preload helper still present: %s", got)
+	}
+
+	spaced := []byte(`function(dep) { return "/" + dep }`)
+	got = string(rewriteAdminRootPreloadHelper(spaced, "/admin"))
+	if !strings.Contains(got, `function(dep){return"/admin/"+dep}`) {
+		t.Fatalf("spaced helper was not rewritten: %s", got)
+	}
+
+	fullstack := []byte(`function(dep, importerUrl) { return new URL(dep, importerUrl).href }`)
+	if got := rewriteAdminRootPreloadHelper(fullstack, "/dj-mgmt-7x9k2"); string(got) != string(fullstack) {
+		t.Fatalf("relative fullstack helper should stay unchanged: %s", got)
+	}
+}
+
+func TestRegisterAdmin_RewritesStandaloneLazyChunkHelper(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+
+	js := `const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Dashboard-DDivxJCm.js","assets/Orders-BUBs4qxj.js"])));aa=function(e){return"/"+e}`
+	fsys := fstest.MapFS{
+		"index.html": &fstest.MapFile{Data: []byte(`<!doctype html><html><head>
+    <script type="module" src="/assets/index-Y6ex2xpf.js"></script>
+  </head><body><div id="app"></div></body></html>`)},
+		"assets/index-Y6ex2xpf.js": &fstest.MapFile{Data: []byte(js)},
+		"assets/app.css":           &fstest.MapFile{Data: []byte("body{}")},
+	}
+	if err := RegisterAdmin(r, "/dj-mgmt-7x9k2", fsys); err != nil {
+		t.Fatalf("RegisterAdmin: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/dj-mgmt-7x9k2/assets/index-Y6ex2xpf.js", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d", w.Code)
+	}
+	body := w.Body.String()
+	if strings.Contains(body, `return"/"+e`) {
+		t.Fatalf("lazy chunk helper still resolves to root /assets/: %s", body)
+	}
+	if !strings.Contains(body, `return"/dj-mgmt-7x9k2/"+e`) {
+		t.Fatalf("lazy chunk helper was not rewritten onto admin path: %s", body)
+	}
+	if ctype := w.Header().Get("Content-Type"); !strings.HasPrefix(ctype, "text/javascript") {
+		t.Fatalf("content-type = %q, want text/javascript", ctype)
+	}
+	if got := w.Header().Get("Cache-Control"); got != indexCacheControl {
+		t.Fatalf("rewritten admin js Cache-Control = %q, want %q", got, indexCacheControl)
+	}
+
+	// 用户站自己的 /assets/ 不能被后台改写逻辑碰到。
+	user := gin.New()
+	if err := RegisterUser(user, newUserFS()); err != nil {
+		t.Fatalf("RegisterUser: %v", err)
+	}
+	req = httptest.NewRequest(http.MethodGet, "/assets/u.js", nil)
+	w = httptest.NewRecorder()
+	user.ServeHTTP(w, req)
+	if w.Body.String() != "console.log('u');" {
+		t.Fatalf("storefront asset changed: %s", w.Body.String())
+	}
+}
+
 func TestRegisterAdmin_RewritesStandaloneRootAssets(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -177,6 +248,34 @@ func TestRegisterAdmin_RewritesStandaloneRootAssets(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/dj-mgmt-7x9k2/assets/index-DBFNhHdY.css"`) {
 		t.Fatalf("stylesheet was not rewritten onto admin path; body = %s", body)
+	}
+}
+
+func TestRegisterAdmin_RewritesFullstackRelativeAssets(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+
+	html := `<!doctype html><html><head>
+    <base href="__DJ_ADMIN_BASE__/">
+    <script type="module" src="./assets/index-yjocl2FR.js"></script>
+    <link rel="stylesheet" href="./assets/index-DBFNhHdY.css">
+  </head><body><div id="app"></div></body></html>`
+	if err := RegisterAdmin(r, "/dj-mgmt-7x9k2", newAdminFS(html)); err != nil {
+		t.Fatalf("RegisterAdmin: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/dj-mgmt-7x9k2/orders", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	body := w.Body.String()
+	if strings.Contains(body, `"./assets/`) || strings.Contains(body, `"/assets/`) {
+		t.Fatalf("relative or root asset paths were not rewritten; body = %s", body)
+	}
+	if !strings.Contains(body, `src="/dj-mgmt-7x9k2/assets/index-yjocl2FR.js"`) {
+		t.Fatalf("fullstack script was not rewritten onto admin path; body = %s", body)
+	}
+	if !strings.Contains(body, `href="/dj-mgmt-7x9k2/assets/index-DBFNhHdY.css"`) {
+		t.Fatalf("fullstack stylesheet was not rewritten onto admin path; body = %s", body)
 	}
 }
 

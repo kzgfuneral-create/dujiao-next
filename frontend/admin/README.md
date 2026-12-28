@@ -23,8 +23,8 @@ Requires the backend to be running: `go run ./cmd/server` from the repository ro
 ## Build
 
 ```bash
-pnpm run build            # standalone assets, base = /
-pnpm run build:fullstack  # embeddable assets, base = ./ with a <base> placeholder injected
+pnpm run build            # production assets, relative base so chunks are not pinned to /
+pnpm run build:fullstack  # embeddable assets, relative base with a <base> placeholder injected
 ```
 
 `build:fullstack` injects `<base href="__DJ_ADMIN_BASE__/">` into `index.html`. The backend

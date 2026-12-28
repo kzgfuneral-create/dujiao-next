@@ -29,8 +29,11 @@ const adminBaseInjector = () => ({
 const isFullstack = process.env.VITE_FULLSTACK === '1'
 
 // https://vite.dev/config/
-export default defineConfig({
-  base: isFullstack ? './' : '/',
+export default defineConfig(({ command }) => ({
+  // admin 可挂到运行时任意 web.admin_path。生产构建一律用相对 base，
+  // 避免懒加载 chunk 被钉死在站点根 /assets/（用户站 SPA 会把那些 URL 回成 HTML）。
+  // 开发服务器仍走 /，这样本地代理和 HMR 路径保持不变。
+  base: command === 'build' || isFullstack ? './' : '/',
   plugins: [
     vue(),
     cfAsyncModuleScriptPlugin(),
@@ -84,6 +87,6 @@ export default defineConfig({
   // DOMPurify 只能在有 DOM 的环境里跑，因此 sanitizer 的单测需要 jsdom
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/adminChunkBase.test.ts'],
   },
-})
+}))

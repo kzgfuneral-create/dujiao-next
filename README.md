@@ -252,8 +252,10 @@ cp -r frontend/user/dist  internal/web/dist/user
 go build -tags release,fullstack -o dujiao-next ./cmd/server
 ```
 
-Note that admin uses `build:fullstack`, not `build`. Plain `build` produces a bundle pinned to
-`/`, which silently breaks a custom `web.admin_path`.
+Note that admin uses `build:fullstack`, not `build`. Fullstack injects the runtime
+`<base>` placeholder the backend rewrites to `web.admin_path`. Production admin
+builds use a relative asset base so lazy-loaded chunks stay under that path
+instead of the storefront `/assets/` root.
 
 ## Testing
 
