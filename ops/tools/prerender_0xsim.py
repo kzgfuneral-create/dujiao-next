@@ -234,7 +234,7 @@ def page(
 <meta name="twitter:image" content="{html.escape(og_image)}">
 {extra_head}<!--/prerender:head-->
 </head>
-<body>
+<body class="ox-prerender">
   <div id="app">{body_prefix}<main class="prerender-main">{body}</main></div>
 </body>
 </html>
