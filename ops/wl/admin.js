@@ -76,22 +76,130 @@
     if (typeof t === 'object') return t['zh-CN'] || t['en-US'] || t['zh-TW'] || '';
     return String(t);
   }
+  function currentLocale(){
+    try{
+      var v=localStorage.getItem('admin_locale')||'zh-CN';
+      if(v==='zh-TW'||v==='en-US'||v==='zh-CN') return v;
+    }catch(e){}
+    return 'zh-CN';
+  }
+  var SHIP_I18N={
+    'zh-CN':{
+      title:'发货 · 录入物流单号（人工交付）',
+      loading:'正在加载订单子单...',
+      courier:'快递公司，如 中通',
+      track:'运单号',
+      note:'备注（可选）',
+      submit:'录入物流并发货',
+      pickKids:'选择要发货的子单（可只勾部分，实现拆包/部分发货）：',
+      noShippable:'该订单没有可发货的子单',
+      noShippableDetail:'该订单没有可发货的子单（子单状态：{detail}）。',
+      wholeOrder:'整单发货：{orderNo} · {status}',
+      loadFail:'加载子单信息失败：',
+      needCourier:'请填写快递公司和运单号',
+      querying:'查询订单中...',
+      cannotShip:'当前订单状态不可发货：',
+      pickOne:'请至少勾选一个可发货的子单',
+      submitting:'提交中...',
+      shipped:'已发货（{count} 个子单），物流单号已录入，正在刷新...',
+      queryFail:'查询订单失败',
+      detailFail:'获取订单详情失败',
+      notFound:'未找到订单',
+      shipFail:'发货失败',
+      status:{pending_payment:'待支付',paid:'已支付',fulfilling:'交付中',partially_delivered:'部分交付',partially_refunded:'部分退款',delivered:'已交付',completed:'已完成',canceled:'已取消',refunded:'已退款'}
+    },
+    'zh-TW':{
+      title:'發貨 · 錄入物流單號（人工交付）',
+      loading:'正在載入訂單子單...',
+      courier:'快遞公司，如 中通',
+      track:'運單號',
+      note:'備註（可選）',
+      submit:'錄入物流並發貨',
+      pickKids:'選擇要發貨的子單（可只勾部分，實現拆包/部分發貨）：',
+      noShippable:'該訂單沒有可發貨的子單',
+      noShippableDetail:'該訂單沒有可發貨的子單（子單狀態：{detail}）。',
+      wholeOrder:'整單發貨：{orderNo} · {status}',
+      loadFail:'載入子單資訊失敗：',
+      needCourier:'請填寫快遞公司和運單號',
+      querying:'查詢訂單中...',
+      cannotShip:'當前訂單狀態不可發貨：',
+      pickOne:'請至少勾選一個可發貨的子單',
+      submitting:'提交中...',
+      shipped:'已發貨（{count} 個子單），物流單號已錄入，正在重新整理...',
+      queryFail:'查詢訂單失敗',
+      detailFail:'獲取訂單詳情失敗',
+      notFound:'未找到訂單',
+      shipFail:'發貨失敗',
+      status:{pending_payment:'待付款',paid:'已付款',fulfilling:'交付中',partially_delivered:'部分交付',partially_refunded:'部分退款',delivered:'已交付',completed:'已完成',canceled:'已取消',refunded:'已退款'}
+    },
+    'en-US':{
+      title:'Ship · Enter tracking number (manual delivery)',
+      loading:'Loading child orders...',
+      courier:'Courier, e.g. ZTO',
+      track:'Tracking number',
+      note:'Note (optional)',
+      submit:'Save tracking and ship',
+      pickKids:'Select child orders to ship (partial shipping is allowed):',
+      noShippable:'This order has no shippable child orders',
+      noShippableDetail:'This order has no shippable child orders (child status: {detail}).',
+      wholeOrder:'Ship entire order: {orderNo} · {status}',
+      loadFail:'Failed to load child orders: ',
+      needCourier:'Please enter the courier and tracking number',
+      querying:'Looking up order...',
+      cannotShip:'This order cannot be shipped in status: ',
+      pickOne:'Select at least one shippable child order',
+      submitting:'Submitting...',
+      shipped:'Shipped {count} child order(s). Tracking saved, refreshing...',
+      queryFail:'Failed to look up order',
+      detailFail:'Failed to load order detail',
+      notFound:'Order not found',
+      shipFail:'Shipment failed',
+      status:{pending_payment:'Pending',paid:'Paid',fulfilling:'Fulfilling',partially_delivered:'Partially Delivered',partially_refunded:'Partially Refunded',delivered:'Delivered',completed:'Completed',canceled:'Canceled',refunded:'Refunded'}
+    }
+  };
+  function tShip(key){
+    var pack=SHIP_I18N[currentLocale()]||SHIP_I18N['zh-CN'];
+    return pack[key]||SHIP_I18N['zh-CN'][key]||key;
+  }
+  function statusLabel(status){
+    var raw=String(status||'').toLowerCase();
+    if(!raw) return '-';
+    var pack=SHIP_I18N[currentLocale()]||SHIP_I18N['zh-CN'];
+    return (pack.status&&pack.status[raw])||(SHIP_I18N['zh-CN'].status[raw])||raw;
+  }
+  function fillTpl(tpl, vars){
+    return String(tpl||'').replace(/\{(\w+)\}/g,function(_,k){ return vars[k]!=null?String(vars[k]):''; });
+  }
   // 仍允许发货的子单状态。人工发货接口只接受 paid / fulfilling；
   // 已取消、已交付、部分交付的子单都不能再发货，也不应出现在发货区。
   function canShipStatus(status){
     return ['paid','fulfilling'].indexOf(String(status||'').toLowerCase())>=0;
   }
+  function childBelongsToOrder(order, child){
+    if(!child) return false;
+    if(child.parent_id!=null && order && order.id!=null && Number(child.parent_id)!==Number(order.id)) return false;
+    return true;
+  }
   function shippableKids(order){
     var kids=Array.isArray(order.fulfillable_children)?order.fulfillable_children:[];
-    kids=kids.filter(function(c){ return c && canShipStatus(c.status); });
+    kids=kids.filter(function(c){ return childBelongsToOrder(order,c) && canShipStatus(c.status); });
     if(!kids.length){
       var all=Array.isArray(order.children)?order.children:[];
-      kids=all.filter(function(c){ return c && canShipStatus(c.status); });
+      kids=all.filter(function(c){ return childBelongsToOrder(order,c) && canShipStatus(c.status); });
     }
     return kids;
   }
+  function orderChildren(order){
+    var all=Array.isArray(order.children)?order.children:[];
+    return all.filter(function(c){ return childBelongsToOrder(order,c); });
+  }
+  function setShipFormVisible(show){
+    var form=document.getElementById('ox-ship-form');
+    if(form) form.style.display=show?'flex':'none';
+  }
   function renderKids(orderNo){
     var host=document.getElementById('ox-ship-kids'); if(!host) return;
+    setShipFormVisible(false);
     loadOrderDetail(orderNo).then(function(o){
       host.innerHTML='';
       // 发货区只列**仍可发货**的子单。
@@ -99,10 +207,11 @@
       // 供订单详情展示已取消/已交付的子单）。这里优先读 fulfillable_children，
       // 再按状态过滤一层，避免把不能发货的子单列进发货区。
       var kids=shippableKids(o);
+      var allKids=orderChildren(o);
       if(kids.length){
         var tip=document.createElement('div');
         tip.style.cssText='font-weight:600;margin-bottom:4px;color:#6B5D4E';
-        tip.textContent='选择要发货的子单（可只勾部分，实现拆包/部分发货）：';
+        tip.textContent=tShip('pickKids');
         host.appendChild(tip);
         kids.forEach(function(c){
           var row=document.createElement('label');
@@ -113,20 +222,25 @@
           cb.checked=true;
           var s=document.createElement('span');
           var goods=(Array.isArray(c.items)?c.items:[]).map(function(it){ return fmtTitle(it.title||it.product_title||it.product_name||''); }).filter(Boolean).join('、');
-          s.textContent=c.order_no+' · '+c.status+' · '+(c.total_amount!=null?c.total_amount:'-')+' CNY'+(goods?(' · '+goods):'');
+          s.textContent=c.order_no+' · '+statusLabel(c.status)+' · '+(c.total_amount!=null?c.total_amount:'-')+' CNY'+(goods?(' · '+goods):'');
           row.appendChild(cb); row.appendChild(s);
           host.appendChild(row);
         });
+        setShipFormVisible(true);
+      } else if(!allKids.length && canShipStatus(o.status)){
+        host.textContent=fillTpl(tShip('wholeOrder'),{orderNo:o.order_no,status:statusLabel(o.status)});
+        setShipFormVisible(true);
       } else {
-        var allKids=Array.isArray(o.children)?o.children:[];
         if(allKids.length){
-          host.textContent='该订单没有可发货的子单（子单状态：'+allKids.map(function(c){return c.order_no+' '+c.status;}).join('、')+'）。';
+          host.textContent=fillTpl(tShip('noShippableDetail'),{detail:allKids.map(function(c){return c.order_no+' '+statusLabel(c.status);}).join('、')});
         } else {
-          host.textContent='整单发货：'+o.order_no+' · '+(o.status||'');
+          host.textContent=tShip('noShippable')+'。';
         }
+        setShipFormVisible(false);
       }
     }).catch(function(e){
-      host.textContent='加载子单信息失败：'+((e&&e.message)||e);
+      host.textContent=tShip('loadFail')+((e&&e.message)||e);
+      setShipFormVisible(false);
     });
   }
   function buildPanel(dlg, orderNo){
@@ -135,29 +249,31 @@
     el.id='ox-ship-panel';
     el.style.cssText='margin-top:16px;border:1px solid #DED6C7;border-radius:12px;padding:14px 16px;background:#FFFDF8;color:#3A2E24;font-family:inherit';
     el.innerHTML=''
-      +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">发货 · 录入物流单号（人工交付）</div>'
-      +'<div id="ox-ship-kids" style="font-size:12.5px;color:#6B5D4E;margin:0 0 10px">正在加载订单子单...</div>'
-      +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
-      +'<input id="ox-ship-courier" placeholder="快递公司，如 中通" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:150px">'
-      +'<input id="ox-ship-track" placeholder="运单号" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:200px">'
-      +'<input id="ox-ship-note" placeholder="备注（可选）" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:170px">'
-      +'<button type="button" id="ox-ship-go" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:#B4633A;color:#FFFDF8;font-size:13px;font-weight:600;cursor:pointer">录入物流并发货</button>'
+      +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">'+tShip('title')+'</div>'
+      +'<div id="ox-ship-kids" style="font-size:12.5px;color:#6B5D4E;margin:0 0 10px">'+tShip('loading')+'</div>'
+      +'<div id="ox-ship-form" style="display:none;flex-wrap:wrap;gap:8px;align-items:center">'
+      +'<input id="ox-ship-courier" placeholder="'+tShip('courier')+'" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:150px">'
+      +'<input id="ox-ship-track" placeholder="'+tShip('track')+'" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:200px">'
+      +'<input id="ox-ship-note" placeholder="'+tShip('note')+'" style="height:36px;padding:0 10px;border:1px solid #DED6C7;border-radius:8px;font-size:13px;background:#FFFDF8;color:#3A2E24;width:170px">'
+      +'<button type="button" id="ox-ship-go" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:#B4633A;color:#FFFDF8;font-size:13px;font-weight:600;cursor:pointer">'+tShip('submit')+'</button>'
       +'<span id="ox-ship-msg" style="font-size:13px;color:#6B5D4E"></span>'
       +'</div>';
     dlg.appendChild(el);
     renderKids(orderNo);
     document.getElementById('ox-ship-go').addEventListener('click', function(){
       var msg=document.getElementById('ox-ship-msg');
+      var form=document.getElementById('ox-ship-form');
+      if(!form || form.style.display==='none') return;
       var courier=document.getElementById('ox-ship-courier').value.trim();
       var tracking=document.getElementById('ox-ship-track').value.trim();
       var note=document.getElementById('ox-ship-note').value.trim();
-      if(!courier || !tracking){ msg.style.color='#b91c1c'; msg.textContent='请填写快递公司和运单号'; return; }
-      msg.style.color='#6B5D4E'; msg.textContent='查询订单中...';
+      if(!courier || !tracking){ msg.style.color='#b91c1c'; msg.textContent=tShip('needCourier'); return; }
+      msg.style.color='#6B5D4E'; msg.textContent=tShip('querying');
       loadOrderDetail(orderNo).then(function(o){
         var allowedParent=['paid','fulfilling','partially_delivered'];
-        if(allowedParent.indexOf(String(o.status||'').toLowerCase())<0) throw new Error('当前订单状态不可发货：'+o.status);
+        if(allowedParent.indexOf(String(o.status||'').toLowerCase())<0) throw new Error(tShip('cannotShip')+statusLabel(o.status));
         var ids=[];
-        var allKids=Array.isArray(o.children)?o.children:[];
+        var allKids=orderChildren(o);
         var shippable=shippableKids(o);
         if(allKids.length){
           var allowedIds={};
@@ -167,9 +283,9 @@
             var id=String(cb.dataset.shipChild||'');
             if(cb.checked && !cb.disabled && allowedIds[id]) ids.push(Number(id));
           });
-          if(!ids.length) throw new Error('请至少勾选一个可发货的子单');
+          if(!ids.length) throw new Error(tShip('pickOne'));
         } else {
-          if(!canShipStatus(o.status)) throw new Error('当前订单状态不可发货：'+o.status);
+          if(!canShipStatus(o.status)) throw new Error(tShip('cannotShip')+statusLabel(o.status));
           ids.push(o.id);
         }
         var now=new Date();
@@ -180,16 +296,16 @@
         var payload=lines.join('\n');
         var delivery={courier:courier,tracking_no:tracking,shipped_at:stamp,tracking_url:trackUrl};
         if(note) delivery.note=note;
-        msg.textContent='提交中...';
+        msg.textContent=tShip('submitting');
         return ids.reduce(function(pr,id){
           return pr.then(function(){
             return fetch('/api/v1/admin/fulfillments',{method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({order_id:id,payload:payload,delivery_data:delivery})}).then(function(r){return r.json();}).then(function(jr){
-              if(jr.status_code!==0) throw new Error(jr.msg||('子单 '+id+' 发货失败'));
+              if(jr.status_code!==0) throw new Error(jr.msg||(tShip('shipFail')+' '+id));
             });
           });
         }, Promise.resolve()).then(function(){ return ids.length; });
       }).then(function(count){
-        msg.style.color='#15803d'; msg.textContent='已发货（'+count+' 个子单），物流单号已录入，正在刷新...';
+        msg.style.color='#15803d'; msg.textContent=fillTpl(tShip('shipped'),{count:count});
         setTimeout(function(){ location.reload(); }, 1200);
       }).catch(function(err){
         msg.style.color='#b91c1c'; msg.textContent=(err && err.message) ? err.message : String(err);
