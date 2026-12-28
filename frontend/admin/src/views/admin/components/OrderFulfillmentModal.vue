@@ -249,7 +249,10 @@ watch(
             </Card>
           </div>
 
-          <form class="space-y-4" @submit.prevent="submitFulfillment">
+          <div v-if="!targetOrder" class="rounded-lg border border-border bg-muted/20 p-3 text-sm text-muted-foreground">
+            {{ t('admin.orders.fulfillmentNoFulfillableTarget') }}
+          </div>
+          <form v-else class="space-y-4" @submit.prevent="submitFulfillment">
             <div>
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.orders.fulfillmentNote') }}</label>
               <Textarea

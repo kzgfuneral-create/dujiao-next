@@ -356,7 +356,7 @@ watch(
         <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-4 py-3 hidden md:table-cell">{{ t('admin.orders.table.id') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[96px] max-w-[96px] md:min-w-[150px] md:max-w-none whitespace-nowrap">{{ t('admin.orders.table.orderNo') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[150px] md:min-w-[150px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] hidden 2xl:table-cell">{{ t('admin.orders.table.items') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[96px] hidden 2xl:table-cell">{{ t('admin.orders.table.user') }}</TableHead>
             <TableHead class="px-4 py-3 hidden 2xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
@@ -364,7 +364,7 @@ watch(
             <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[104px] whitespace-nowrap">{{ t('admin.orders.table.status') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[148px] whitespace-nowrap hidden 2xl:table-cell">{{ t('admin.orders.table.createdAt') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[148px] whitespace-nowrap">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40">{{ t('admin.orders.table.action') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[84px] md:min-w-[120px] text-right bg-muted/40 hidden md:table-cell">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -380,9 +380,9 @@ watch(
             <TableCell class="px-4 py-3 hidden md:table-cell">
               <IdCell :value="order.id" />
             </TableCell>
-            <TableCell class="min-w-[96px] max-w-[96px] md:min-w-[150px] md:max-w-none px-4 py-3">
-              <div class="flex items-center gap-1.5">
-                <span class="truncate font-medium text-foreground text-xs">{{ order.order_no }}</span>
+            <TableCell class="min-w-[150px] md:min-w-[150px] px-4 py-3 align-top">
+              <div class="flex items-start gap-1.5">
+                <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
                 <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
                   <Copy class="h-3 w-3" />
                 </button>
@@ -428,9 +428,9 @@ watch(
               <span class="inline-block whitespace-nowrap">{{ formatDate(order.updated_at) }}</span>
             </TableCell>
             <TableCell class="min-w-[84px] md:min-w-[120px] px-4 py-3 bg-card">
-              <div class="flex flex-wrap items-center justify-end gap-1.5">
+              <div class="flex flex-wrap items-center justify-start md:justify-end gap-1.5">
                 <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
-                  <SelectTrigger class="h-7 w-[130px] text-xs">
+                  <SelectTrigger class="h-7 w-full min-w-[130px] text-xs">
                     <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
                   </SelectTrigger>
                   <SelectContent>
