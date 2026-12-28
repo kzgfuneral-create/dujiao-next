@@ -318,3 +318,34 @@ func TestGuestOrderPaymentChannelsRequiresPhoneSuffix(t *testing.T) {
 		t.Error("guest_handler.go must reject an empty phone suffix")
 	}
 }
+
+// TestGuestLookupReturnsOrderDetail 约束游客查单详情必须返回完整订单详情。
+// 列表摘要没有 original_amount，商品图也依赖详情里的 sku_snapshot。
+func TestGuestLookupReturnsOrderDetail(t *testing.T) {
+	repositoryRoot := findRepositoryRoot(t)
+	guestHandler := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "guest_handler.go")
+	routes := filepath.Join(repositoryRoot, "internal", "modules", "order", "transport", "http", "routes.go")
+
+	handlerSource, err := os.ReadFile(guestHandler)
+	if err != nil {
+		t.Fatalf("read guest_handler.go: %v", err)
+	}
+	handlerText := string(handlerSource)
+	if !strings.Contains(handlerText, "NewOrderDetailTruncated(order)") {
+		t.Error("LookupGuestOrder must return NewOrderDetailTruncated so guest detail can show product name, image, and prices")
+	}
+
+	routeSource, err := os.ReadFile(routes)
+	if err != nil {
+		t.Fatalf("read routes.go: %v", err)
+	}
+	routeText := string(routeSource)
+	lookupIdx := strings.Index(routeText, `guest.GET("/orders/lookup"`)
+	paramIdx := strings.Index(routeText, `guest.GET("/orders/:order_no"`)
+	if lookupIdx < 0 {
+		t.Fatal("guest routes must expose GET /orders/lookup")
+	}
+	if paramIdx < 0 || lookupIdx > paramIdx {
+		t.Fatal("GET /orders/lookup must be registered before GET /orders/:order_no")
+	}
+}

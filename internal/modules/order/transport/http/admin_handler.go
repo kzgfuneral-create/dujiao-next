@@ -161,6 +161,11 @@ func (h *AdminHandler) AdminListOrders(c *gin.Context) {
 	userIDRaw := c.Query("user_id")
 	userKeyword := strings.TrimSpace(c.Query("user_keyword"))
 	orderNo := strings.TrimSpace(c.Query("order_no"))
+	if orderNo == "" {
+		// 兼容旧查询参数 keyword。后台发货面板曾用它按订单号定位订单；
+		// 这个参数以前被忽略，列表会退回最新订单，发货区就会显示别人的子单。
+		orderNo = strings.TrimSpace(c.Query("keyword"))
+	}
 	guestEmail := strings.TrimSpace(c.Query("guest_email"))
 
 	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")

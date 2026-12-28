@@ -114,7 +114,7 @@ func serveAsset(c *gin.Context, fileServer http.Handler, fp string) {
 
 // RegisterAdmin 在 prefix 前缀下挂载 admin SPA。
 //
-// 启动时从 fsys 读取 index.html，把 __DJ_ADMIN_BASE__ 一次性替换为 strings.Trim(prefix, "/")，
+// 启动时从 fsys 读取 index.html，经 prepareAdminIndex 写成当前 admin_path 可加载的入口，
 // 然后缓存。后续请求走该缓存，不做实时替换。
 //
 // 路由匹配规则：
@@ -134,10 +134,7 @@ func RegisterAdmin(r *gin.Engine, prefix string, fsys fs.FS) error {
 	if err != nil {
 		return fmt.Errorf("read admin/index.html: %w", err)
 	}
-	// 注意：base href 必须是绝对路径（带前导 /），否则浏览器会基于当前 URL
-	// 解析出 prefix/prefix/ 的双重前缀（例如访问 /admin/orders 时资源 URL 会
-	// 错误解析为 /admin/orders/admin/assets/...），导致深层路由刷新后 404。
-	cached := bytes.ReplaceAll(raw, []byte(adminBasePlaceholder), []byte("/"+strings.Trim(prefix, "/")))
+	cached := prepareAdminIndex(raw, prefix)
 
 	fileServer := http.StripPrefix(prefix, http.FileServer(http.FS(fsys)))
 
@@ -197,6 +194,40 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 	})
 	return nil
 }
+
+// prepareAdminIndex 把构建产物里的后台入口 HTML 调整成当前 admin_path 可加载的形态。
+//
+// 正常 fullstack 构建会带 `<base href="__DJ_ADMIN_BASE__/">` 和相对路径 `./assets/`。
+// 若部署时误用了 `pnpm run build`（base=/），入口会变成站点根路径的 `/assets/...`，
+// 浏览器就会去拉用户站的 SPA 空壳，后台变成白屏。这里在启动时一次性修好：
+//  1. 替换占位符，并保证存在绝对路径的 <base href="{admin_path}/">；
+//  2. 把根路径 `/assets/` 改写到 `{admin_path}/assets/`。
+//
+// 注意：base href 必须是绝对路径（带前导 /），否则浏览器会基于当前 URL
+// 解析出 prefix/prefix/ 的双重前缀（例如访问 /admin/orders 时资源 URL 会
+// 错误解析为 /admin/orders/admin/assets/...），导致深层路由刷新后 404。
+func prepareAdminIndex(raw []byte, prefix string) []byte {
+	adminPath := "/" + strings.Trim(prefix, "/")
+	html := string(bytes.ReplaceAll(raw, []byte(adminBasePlaceholder), []byte(adminPath)))
+	baseTag := `<base href="` + adminPath + `/">`
+
+	if baseHrefPattern.MatchString(html) {
+		html = baseHrefPattern.ReplaceAllString(html, baseTag)
+	} else if headOpenPattern.MatchString(html) {
+		html = headOpenPattern.ReplaceAllString(html, "${0}\n    "+baseTag)
+	} else {
+		html = baseTag + html
+	}
+
+	html = strings.ReplaceAll(html, `"/assets/`, `"`+adminPath+`/assets/`)
+	html = strings.ReplaceAll(html, `'/assets/`, `'`+adminPath+`/assets/`)
+	return []byte(html)
+}
+
+var (
+	baseHrefPattern = regexp.MustCompile(`(?i)<base\s+href="[^"]*"\s*/?>`)
+	headOpenPattern = regexp.MustCompile(`(?i)<head[^>]*>`)
+)
 
 func hasFile(fsys fs.FS, name string) bool {
 	name = path.Clean(name)
