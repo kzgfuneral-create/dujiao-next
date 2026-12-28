@@ -172,9 +172,15 @@ html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
 }
 
 @media (min-width: 1024px) {
-  /* 桌面端浮钮 bottom:16px right:16px，同样在右下角，留空一致 */
+  /* 桌面端仍是「Telegram 客服」文字胶囊（约 126x45，right:16px），
+     56px 只够圆形图标。提交申请等右侧按钮需要按胶囊宽度留空。 */
   .ox-tg-safe-right {
-    padding-right: 56px;
+    padding-right: 148px;
+  }
+
+  /* 个人中心面板在桌面也会和右下角文字胶囊同屏，佣金表右缘不能伸到胶囊下面。 */
+  .ox-tg-panel-safe {
+    margin-right: 148px;
   }
 }
 
@@ -188,6 +194,20 @@ html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
      盒子右边缘仍会伸到图标下面）。 */
   .ox-tg-panel-safe {
     margin-right: 64px;
+  }
+
+  /* 商品列表 / 分类页：卡片右缘原先贴近视口，44x44 Telegram 图标会盖住「购买」。
+     页面已有 px-6（24px），再补 40px，让卡片右缘停在图标左侧。 */
+  .ox-tg-list-safe {
+    padding-right: 64px !important;
+  }
+}
+
+/* 桌面商品详情：右下角仍是「Telegram 客服」文字胶囊（约 126x45，right:16px）。
+   购买行右侧留出空位，避免胶囊盖住「加入购物车」。 */
+@media (min-width: 1024px) {
+  .ox-tg-purchase-safe {
+    padding-right: 148px;
   }
 }
 

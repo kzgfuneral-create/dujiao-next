@@ -177,7 +177,7 @@
           <!-- 移动端由底部固定两行购买条（VaultProductMobileBar）承担购买操作，
                这里在移动端隐藏，避免同一屏出现两组「加入购物车 / 立即购买」按钮。
                桌面端仍显示页面内购买区。 -->
-          <div ref="purchaseActionsRef" class="mt-[18px] hidden flex-wrap gap-3 lg:flex">
+          <div ref="purchaseActionsRef" class="ox-tg-purchase-safe mt-[18px] hidden flex-wrap gap-3 lg:flex">
             <Button v-if="requiresLogin" class="h-12 w-full rounded-full text-[17px] font-bold" @click="goLogin">{{ t('productDetail.loginToBuy') }}</Button>
             <template v-else>
               <Button class="h-12 flex-1 rounded-full text-[17px] font-bold" :disabled="!canPurchase" @click="buyNow"><Zap /> {{ t('productDetail.buyNow') }}</Button>

@@ -157,6 +157,57 @@ func TestGetUserDashboardExposesProfileStatus(t *testing.T) {
 	}
 }
 
+func TestGetUserDashboardConversionRateDoesNotInventPercentWhenClicksAreZero(t *testing.T) {
+	svc, db, _ := setupAffiliateServiceTest(t)
+	if err := db.AutoMigrate(&affiliatedomain.Commission{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	user := createAffiliateTestUser(t, db, "conv-zero-clicks@example.com")
+	profile := createAffiliateTestProfile(t, db, user.ID, "CONV0001", constants.AffiliateProfileStatusActive)
+	now := time.Now()
+	for i := 1; i <= 18; i++ {
+		row := affiliatedomain.Commission{
+			AffiliateProfileID: profile.ID,
+			OrderID:            uint(i),
+			CommissionType:     "order",
+			BaseAmount:         money.FromDecimal(decimal.RequireFromString("20.00")),
+			RatePercent:        money.FromDecimal(decimal.RequireFromString("10.00")),
+			CommissionAmount:   money.FromDecimal(decimal.RequireFromString("2.00")),
+			Status:             constants.AffiliateCommissionStatusAvailable,
+			CreatedAt:          now,
+			UpdatedAt:          now,
+		}
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatalf("create commission %d: %v", i, err)
+		}
+	}
+
+	dashboard, err := svc.GetUserDashboard(user.ID)
+	if err != nil {
+		t.Fatalf("GetUserDashboard: %v", err)
+	}
+	if dashboard.ClickCount != 0 || dashboard.ValidOrderCount != 18 {
+		t.Fatalf("counts click=%d orders=%d, want 0 and 18", dashboard.ClickCount, dashboard.ValidOrderCount)
+	}
+	if dashboard.ConversionRate != 0 {
+		t.Fatalf("conversion_rate=%v, want 0 when clicks are 0", dashboard.ConversionRate)
+	}
+
+	for i := 1; i <= 36; i++ {
+		createAffiliateTestClick(t, db, profile.ID, fmt.Sprintf("visitor-%d", i), now)
+	}
+	dashboard, err = svc.GetUserDashboard(user.ID)
+	if err != nil {
+		t.Fatalf("GetUserDashboard after clicks: %v", err)
+	}
+	if dashboard.ClickCount != 36 || dashboard.ValidOrderCount != 18 {
+		t.Fatalf("counts click=%d orders=%d, want 36 and 18", dashboard.ClickCount, dashboard.ValidOrderCount)
+	}
+	if dashboard.ConversionRate != 50 {
+		t.Fatalf("conversion_rate=%v, want 50 from 18/36", dashboard.ConversionRate)
+	}
+}
+
 // 停用的推广账号不能提现，且不能因此冻结或消耗已有的可提现佣金；启用账号作为对照必须成功。
 func TestApplyWithdrawRejectsDisabledProfile(t *testing.T) {
 	svc, db, _ := setupAffiliateServiceTest(t)

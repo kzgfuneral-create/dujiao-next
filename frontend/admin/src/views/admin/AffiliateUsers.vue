@@ -59,8 +59,11 @@ const pickStatNumber = (stats: Record<string, unknown> | undefined, camelKey: st
 }
 
 const conversionRateText = (stats: Record<string, unknown> | undefined) => {
-  const value = pickStatNumber(stats, 'ConversionRate', 'conversion_rate')
-  return `${value.toFixed(2)}%`
+  const clicks = pickStatNumber(stats, 'ClickCount', 'click_count')
+  if (clicks <= 0) return '—'
+  const orders = pickStatNumber(stats, 'ValidOrderCount', 'valid_order_count')
+  const value = (orders / clicks) * 100
+  return `${(Math.round(value * 100) / 100).toFixed(2)}%`
 }
 
 const fetchRows = async (page = 1, options: ListFetchOptions = {}) => {

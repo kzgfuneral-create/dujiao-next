@@ -139,7 +139,7 @@
           </TableHeader>
           <TableBody>
             <TableRow v-for="item in commissions" :key="item.id">
-              <TableCell class="px-4 tabular-nums text-xs text-foreground">-</TableCell>
+              <TableCell class="px-4 tabular-nums text-xs text-foreground">{{ commissionOrderNo(item) }}</TableCell>
               <TableCell class="px-4 tabular-nums text-xs text-foreground">{{ item.commission_amount }}</TableCell>
               <TableCell class="px-4">
                 <Badge :variant="commissionStatusVariant(item.status)" size="sm">
@@ -238,6 +238,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { formatSiteDateTime } from '../../utils/siteDateTime'
+import { commissionOrderNo, formatAffiliateConversionRate } from '../../utils/affiliateDisplay'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -286,11 +287,11 @@ const promotionUrl = computed(() => {
   return `${origin}${path}`
 })
 
-const conversionRateText = computed(() => {
-  const value = Number(dashboard.value?.conversion_rate || 0)
-  if (!Number.isFinite(value)) return '0.00%'
-  return `${value.toFixed(2)}%`
-})
+const conversionRateText = computed(() => formatAffiliateConversionRate(
+  Number(dashboard.value?.click_count || 0),
+  Number(dashboard.value?.valid_order_count || 0),
+  t('personalCenter.affiliate.conversionUnavailable'),
+))
 
 const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 

@@ -643,6 +643,7 @@
       "copySuccess": "推廣連結已複製",
       "disabledNotice": "你的推廣資格已被停用：不會產生新的佣金，提現也已暫停。如有疑問請聯繫站點客服。",
       "conversionRate": "轉化率",
+      "conversionUnavailable": "無法計算",
       "conversionDetail": "點擊 {clicks} · 有效訂單 {orders}",
       "pendingCommission": "待確認佣金",
       "availableCommission": "可提現佣金",

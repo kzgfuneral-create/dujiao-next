@@ -64,6 +64,34 @@ func TestCommissionOmitsSensitiveFields(t *testing.T) {
 	if !strings.Contains(jsonStr, `"commission_amount"`) {
 		t.Error("commission_amount should appear")
 	}
+	if !strings.Contains(jsonStr, `"order_no"`) {
+		t.Error("order_no should appear")
+	}
+}
+
+func TestCommissionIncludesExistingOrderNo(t *testing.T) {
+	commission := &affiliatedomain.Commission{
+		ID:               1,
+		OrderID:          10,
+		CommissionType:   "order",
+		CommissionAmount: newMoney("3.46"),
+		Status:           "available",
+		CreatedAt:        time.Now(),
+		Order: affiliatedomain.OrderReference{
+			ID:      10,
+			OrderNo: "DJ20261218061640248329",
+		},
+	}
+
+	resp := NewCommission(commission)
+	if resp.OrderNo != "DJ20261218061640248329" {
+		t.Fatalf("expected order_no DJ20261218061640248329, got %q", resp.OrderNo)
+	}
+
+	missing := NewCommission(&affiliatedomain.Commission{ID: 2, OrderID: 11})
+	if missing.OrderNo != "" {
+		t.Fatalf("missing order should not invent order_no, got %q", missing.OrderNo)
+	}
 }
 
 func TestWithdrawOmitsSensitiveFields(t *testing.T) {

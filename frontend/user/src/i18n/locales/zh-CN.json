@@ -589,6 +589,7 @@
       "copySuccess": "推广链接已复制",
       "disabledNotice": "你的推广资格已被停用：不会产生新的佣金，提现也已暂停。如有疑问请联系站点客服。",
       "conversionRate": "转化率",
+      "conversionUnavailable": "无法计算",
       "conversionDetail": "点击 {clicks} · 有效订单 {orders}",
       "pendingCommission": "待确认佣金",
       "availableCommission": "可提现佣金",
