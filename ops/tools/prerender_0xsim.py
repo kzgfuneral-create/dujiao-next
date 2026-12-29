@@ -822,10 +822,16 @@ def build_nginx_map(products: list[dict], categories: list[dict]) -> str:
         if slug:
             lines.append(f'    "~^/products/{slug}(/|$)" 1;')
     lines += ["}", "", "map $uri $known_category {", "    default 0;"]
+    cats_with_products = {dget(p, "category").get("slug") for p in products if p.get("category")}
     for c in categories:
         slug = (c.get("slug") or "").strip()
-        if slug:
-            lines.append(f'    "~^/categories/{slug}(/|$)" 1;')
+        if not slug:
+            continue
+        if slug not in cats_with_products:
+            # 空分类（无在售商品）不再宣告为真实资源：其预渲染页是 noindex 空壳，
+            # 留在 map 里会让 nginx 回退到预渲染空页而不是给 404。
+            continue
+        lines.append(f'    "~^/categories/{slug}(/|$)" 1;')
     lines += ["}", ""]
     return "\n".join(lines)
 
