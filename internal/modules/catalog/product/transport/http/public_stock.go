@@ -47,12 +47,13 @@ func (h *PublicHandler) decorateProductStock(product *productdomain.Product, ite
 				continue
 			}
 			hasActiveSKU = true
-			if sku.ManualStockTotal == constants.ManualStockUnlimited {
+			total := domaincatalog.NormalizeManualStockTotal(sku.ManualStockTotal)
+			if total == constants.ManualStockUnlimited {
 				hasUnlimitedSKU = true
 				continue
 			}
-			if sku.ManualStockTotal > 0 {
-				skuRemaining += sku.ManualStockTotal
+			if total > 0 {
+				skuRemaining += total
 			}
 		}
 		if hasActiveSKU {
@@ -63,13 +64,13 @@ func (h *PublicHandler) decorateProductStock(product *productdomain.Product, ite
 				return
 			}
 			manualAvailable = skuRemaining
-		} else if product.ManualStockTotal == constants.ManualStockUnlimited {
+		} else if domaincatalog.NormalizeManualStockTotal(product.ManualStockTotal) == constants.ManualStockUnlimited {
 			item.ManualStockAvailable = constants.ManualStockUnlimited
 			item.StockStatus = constants.ProductStockStatusUnlimited
 			item.IsSoldOut = false
 			return
 		} else {
-			manualAvailable = product.ManualStockTotal
+			manualAvailable = domaincatalog.NormalizeManualStockTotal(product.ManualStockTotal)
 			if manualAvailable < 0 {
 				manualAvailable = 0
 			}

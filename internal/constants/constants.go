@@ -260,6 +260,12 @@ const (
 // 手动库存常量
 const (
 	ManualStockUnlimited = -1
+	// ManualStockSentinelLarge 是历史数据里表示「近似无限」的占位值。
+	// 后台曾把人工库存写成 99999，语义上等同不限量，但它是一个有限数字：
+	// 公开接口会把它当作真实可售上限下发（purchase_limit=99999），
+	// 预占/消耗 SQL 也会真的把它减下去，等于给顾客一个虚假的库存上限。
+	// 统一按不限量（-1）处理。
+	ManualStockSentinelLarge = 99999
 )
 
 // 优惠券类型常量

@@ -7,6 +7,7 @@ import (
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 
 	"github.com/dujiao-next/internal/constants"
 )
@@ -112,7 +113,7 @@ func applyManualStockByItems(
 			if err != nil {
 				return err
 			}
-			if sku == nil || sku.ManualStockTotal == constants.ManualStockUnlimited {
+			if sku == nil || productdomain.NormalizeManualStockTotal(sku.ManualStockTotal) == constants.ManualStockUnlimited {
 				continue
 			}
 			affected, err := updateSKU(skuID, quantity)
@@ -137,7 +138,7 @@ func applyManualStockByItems(
 		if err != nil {
 			return err
 		}
-		if product == nil || product.ManualStockTotal == constants.ManualStockUnlimited {
+		if product == nil || productdomain.NormalizeManualStockTotal(product.ManualStockTotal) == constants.ManualStockUnlimited {
 			continue
 		}
 		affected, err := updateProduct(productID, quantity)

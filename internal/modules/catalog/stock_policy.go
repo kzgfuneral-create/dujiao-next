@@ -181,6 +181,19 @@ func MaskSoldCount(mode string, value int) int {
 	return 0
 }
 
+// NormalizeManualStockTotal 把历史数据里的「近似无限」占位值归一为不限量语义。
+//
+// 后台过去允许把人工库存写成 99999 来表示「近似无限」。它是一个有限数字：
+// 公开接口会把它当作真实可售上限下发（purchase_limit=99999），
+// 预占/消耗 SQL 也会真的把它减下去，等于给顾客一个虚假的库存上限。
+// -1 才是系统定义的「不限量」语义，因此这里统一归一。
+func NormalizeManualStockTotal(value int) int {
+	if value == constants.ManualStockSentinelLarge {
+		return constants.ManualStockUnlimited
+	}
+	return value
+}
+
 // PurchaseLimit 表示单个 SKU 在当前订单中允许购买的最大数量。
 //
 // 该值与展示用的库存数量是两件事：展示数量在 status/range/hidden 模式下会被
@@ -196,6 +209,7 @@ func PurchaseLimit(fulfillmentType string, autoStockAvailable int64, manualStock
 		}
 		return int(autoStockAvailable)
 	}
+	manualStockTotal = NormalizeManualStockTotal(manualStockTotal)
 	if manualStockTotal == constants.ManualStockUnlimited {
 		return constants.ManualStockUnlimited
 	}

@@ -16,10 +16,10 @@ import (
 func resolveDashboardManualAvailableStock(product productdomain.Product) (int64, bool) {
 	activeSKUs := activeProductSKUs(product.SKUs)
 	if len(activeSKUs) == 0 {
-		if product.ManualStockTotal == constants.ManualStockUnlimited {
+		if productdomain.NormalizeManualStockTotal(product.ManualStockTotal) == constants.ManualStockUnlimited {
 			return 0, true
 		}
-		available := int64(product.ManualStockTotal)
+		available := int64(productdomain.NormalizeManualStockTotal(product.ManualStockTotal))
 		if available < 0 {
 			available = 0
 		}
@@ -28,10 +28,10 @@ func resolveDashboardManualAvailableStock(product productdomain.Product) (int64,
 
 	total := int64(0)
 	for _, sku := range activeSKUs {
-		if sku.ManualStockTotal == constants.ManualStockUnlimited {
+		if productdomain.NormalizeManualStockTotal(sku.ManualStockTotal) == constants.ManualStockUnlimited {
 			return 0, true
 		}
-		available := int64(sku.ManualStockTotal)
+		available := int64(productdomain.NormalizeManualStockTotal(sku.ManualStockTotal))
 		if available < 0 {
 			available = 0
 		}

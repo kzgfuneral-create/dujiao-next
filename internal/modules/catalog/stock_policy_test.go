@@ -91,6 +91,7 @@ func TestPurchaseLimitUsesRealStockRegardlessOfDisplayMode(t *testing.T) {
 		{name: "manual multiple units", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: 5, want: 5},
 		{name: "manual unlimited keeps unlimited semantics", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: constants.ManualStockUnlimited, want: constants.ManualStockUnlimited},
 		{name: "manual sold out", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: 0, want: 0},
+		{name: "manual 99999 sentinel means unlimited", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: constants.ManualStockSentinelLarge, want: constants.ManualStockUnlimited},
 		{name: "manual negative is sold out", fulfillmentType: constants.FulfillmentTypeManual, manualStockTotal: -5, want: 0},
 		{name: "empty fulfillment falls back to manual", fulfillmentType: "", manualStockTotal: 1, want: 1},
 		{name: "auto uses auto stock", fulfillmentType: constants.FulfillmentTypeAuto, autoStock: 3, manualStockTotal: 99, want: 3},
