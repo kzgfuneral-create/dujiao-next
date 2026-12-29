@@ -130,6 +130,9 @@ export function useCheckout() {
   const syncingStock = ref(false)
   const orderPaymentChannels = ref<any[]>([])
   const orderPaymentChannelsRequestId = ref(0)
+  // 渠道接口是否已经返回过一次。空数组既可能是「还没加载」，也可能是「确实没有可用渠道」，
+  // 必须用这个标记区分开，否则模板会把「还没加载」当成「没有渠道」渲染空状态。
+  const orderPaymentChannelsLoaded = ref(false)
 
   // Payment state
   const selectedChannelId = ref<number | null>(null)
@@ -141,10 +144,30 @@ export function useCheckout() {
   // 平台规则：余额支付仅对分销代理开放，普通用户只走链上支付。
   const canPayWithBalance = ref(false)
 
-  // 全局配置还没加载回来时，payment_channels 自然是空的。
-  // 这时若直接按「空列表」渲染，结算页会先闪一句「暂无可用的支付方式」，
-  // 紧接着渠道又出现，看起来像配置出错。
-  const configReady = computed(() => !!appStore.config)
+  // 「暂无可用的支付方式」只能在渠道列表真正就绪后才允许渲染。
+  //
+  // 仅用 !!appStore.config 作为门槛是不够的：全局配置先到，但真正的渠道列表
+  // 还要经过「购物车商品 paymentChannelIds 交集」和「金额区间」两道过滤，
+  // 而这两道过滤依赖 preview 接口（另一个异步请求）。配置先到、preview 未到时，
+  // 过滤结果会是空数组，页面就会先闪一句空状态、几秒后渠道才出现。
+  //
+  // 这里把「渠道数据是否就绪」单独算出来给模板当门槛：
+  //   - 已登录：渠道来自 order-payment-channels 接口，用它自己的 loaded 标记
+  //   - 未登录：渠道来自 config，但必须等 preview 到位（金额过滤需要订单金额）
+  // 任一环节尚未就绪时都返回 false，模板就不会渲染空状态。
+  const paymentChannelsReady = computed(() => {
+    if (!appStore.config) return false
+    if (userAuthStore.isAuthenticated) {
+      return orderPaymentChannelsLoaded.value
+    }
+    // 游客：preview 还在飞，说明金额过滤尚未确定，视为未就绪。
+    if (previewLoading.value) return false
+    if (previewError.value) return true
+    return preview.value !== null
+  })
+
+  // 兼容旧名字：模板里原来的 configReady 门槛改用 paymentChannelsReady。
+  const configReady = computed(() => paymentChannelsReady.value)
 
   // Payment channels
   const paymentChannels = computed(() => {
@@ -815,14 +838,17 @@ export function useCheckout() {
   const loadOrderPaymentChannels = async () => {
     if (!userAuthStore.isAuthenticated) {
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = true
       return
     }
     if (!requiresOnlineChannel.value) {
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = true
       return
     }
     if (cartItems.value.length === 0 || !preview.value) {
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
       return
     }
     const requestId = ++orderPaymentChannelsRequestId.value
@@ -834,10 +860,12 @@ export function useCheckout() {
       if (requestId !== orderPaymentChannelsRequestId.value) return
       const channels = response.data.data
       orderPaymentChannels.value = Array.isArray(channels) ? channels : []
+      orderPaymentChannelsLoaded.value = true
     } catch {
       if (requestId !== orderPaymentChannelsRequestId.value) return
       const fallback = preview.value?.payment_channels
       orderPaymentChannels.value = Array.isArray(fallback) ? fallback : []
+      orderPaymentChannelsLoaded.value = true
     }
   }
 
