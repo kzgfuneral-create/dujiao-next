@@ -135,6 +135,29 @@ html:has(body .ox-payment-page) body #ox-tgsup#ox-tgsup {
   padding-bottom: calc(var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
 }
 
+/* 购买条实际高度的单一真值：VaultProductMobileBar 用 getBoundingClientRect() 把实测高度
+   回写到 --ox-buy-bar-h（见 components/VaultProductMobileBar.vue 的 publishHeight）。
+   页面底部留白必须跟着这个实测值走，否则会出现「预留高度 > 实际条高」的死区。
+   主题 theme.css 里那条 body:has(.theme-safe-bottom.fixed){padding-bottom:112px} 是硬编码，
+   主题样式在应用 CSS 之后加载且不加 !important，这里用更高特异性覆盖它。
+   磁盘上的 112px 保留为兜底默认值（约束值不变）。 */
+@media (max-width: 1023px) {
+  /* 选择器说明：body 的后代里出现购买条，用 body:has(...) 表达。
+     不能写成 body:has(body ...)，那样 body 要 :has() 自己的后代，永远不成立。
+     主题那条 body:has(.theme-safe-bottom.fixed){padding-bottom:112px} 特异性相同(0,2,1)，
+     但主题样式在应用 CSS 之后加载且不加 !important；这里用 body:has(...):has(...) 
+     提高一级特异性，确保覆盖主题的硬编码值。 */
+  body:has(.theme-safe-bottom.fixed):has(.theme-safe-bottom.fixed) {
+    padding-bottom: calc(var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 经典/工坊模板的购买条 .ox-fixed-bar 抬在底部导航之上，
+     预留 = 底部导航高 + 购买条实测高。 */
+  body:has(.ox-fixed-bar):has(.ox-fixed-bar) {
+    padding-bottom: calc(3.5rem + var(--ox-buy-bar-h, 112px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* 中文避免「单字掉行」：把标点后的短句（如「…，请在主站使用。」的「请在主站使用。」）
    绑定成一个不可断开的整体，避免「请」单独占一行。
    word-break: keep-all 让 CJK 词组尽量不被打断，overflow-wrap: break-word 只在极端窄屏兜底。 */

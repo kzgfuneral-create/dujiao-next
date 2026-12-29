@@ -66,7 +66,7 @@
           </div>
 
           <!-- 价格 -->
-          <div class="my-5 border-b pb-5">
+          <div class="my-3 border-b pb-3 sm:my-5 sm:pb-5">
             <div class="mb-2.5 flex flex-wrap items-center gap-2">
               <span class="text-[13px] font-semibold text-muted-foreground">{{ t('products.price') }}</span>
               <span v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-[12.5px] font-semibold text-primary">{{ t('products.promotionTag') }}</span>
@@ -137,7 +137,7 @@
           </div>
 
           <!-- 规格 -->
-          <div v-if="activeSkus.length" class="my-5">
+          <div v-if="activeSkus.length" class="my-3.5 sm:my-5">
             <div class="mb-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-muted-foreground">{{ t('productDetail.skuTitle') }}</div>
             <div class="flex flex-wrap gap-2.5">
               <button
@@ -160,7 +160,7 @@
           </div>
 
           <!-- 数量 -->
-          <div class="my-5">
+          <div class="my-3.5 sm:my-5">
             <div class="mb-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-muted-foreground">{{ t('productDetail.quantity') }}</div>
             <div class="inline-flex items-center overflow-hidden rounded-full border-2 border-hairline-strong">
               <button type="button" class="grid h-11 w-[42px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('productDetail.quantity')" :disabled="quantity <= quantityEffectiveMin" @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"><Minus class="h-[17px] w-[17px]" /></button>
