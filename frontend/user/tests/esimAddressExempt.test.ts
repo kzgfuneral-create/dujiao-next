@@ -88,3 +88,19 @@ test('fields not marked required in schema stay optional', () => {
   assert.equal(isManualFieldRequired(optional, { card_type: 'Physical SIM' }), false)
   assert.equal(isManualFieldRequired(optional, { card_type: 'eSIM' }), false)
 })
+
+// 回归：标签上的必填星号必须走 isManualFieldRequired，
+// 不能直接读 field.required —— 否则 eSIM 选中也仍会显示收货地址必填星号。
+test('label asterisk follows isManualFieldRequired, not raw field.required', () => {
+  const required = { key: 'shipping_address', required: true }
+  const optional = { key: 'shipping_address', required: false }
+
+  // eSIM：原始 required 为 true，但标签不应显示星号
+  assert.equal(isManualFieldRequired(required, { card_type: 'eSIM' }), false)
+  // 实体卡：仍显示星号
+  assert.equal(isManualFieldRequired(required, { card_type: 'Physical SIM' }), true)
+  // 其它必填字段不受 eSIM 豁免影响，星号照常显示
+  assert.equal(isManualFieldRequired({ key: 'receiver_phone', required: true }, { card_type: 'eSIM' }), true)
+  // schema 未标 required 的字段永远不显示星号
+  assert.equal(isManualFieldRequired(optional, { card_type: 'Physical SIM' }), false)
+})

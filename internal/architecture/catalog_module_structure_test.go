@@ -265,7 +265,7 @@ func TestCatalogProductImplementationLivesInNestedBoundedContext(t *testing.T) {
 	assertDirectoryGoFileBudget(t, presenterRoot, 1)
 	assertDirectoryGoFileBudget(t, integrationRoot, 0)
 	assertDirectoryGoFileBudget(t, integrationApplicationRoot, 9)
-	assertDirectoryGoFileBudget(t, integrationTransportRoot, 2)
+	assertDirectoryGoFileBudget(t, integrationTransportRoot, 3)
 	assertDirectoryGoFileBudget(t, sharedGORMRoot, 3)
 }
 

@@ -668,7 +668,7 @@ def main() -> None:
         page(
             f"页面不存在 - {site_title}",
             "你访问的页面可能已移动、删除，或链接地址有误。你可以继续浏览 0xSIM 的其他内容。",
-            f"{SITE}/404.html",
+            f"{SITE}/",
             "<h1>页面不存在</h1><p class=\"lead\">你访问的页面可能已移动、删除，或链接地址有误。你可以继续浏览 0xSIM 的其他内容。</p>"
             '<section><h2>你可能会用到</h2><ul class="link-list"><li><a href="/">首页</a></li>'
             '<li><a href="/products">商品中心</a></li><li><a href="/about">关于我们</a></li>'

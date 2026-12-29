@@ -16,7 +16,7 @@
           <div v-for="field in manualItem.fields" :key="`${manualItem.itemKey}-${field.key}`" class="space-y-1.5">
             <label class="block text-[13px] font-medium text-muted-foreground">
               {{ getManualFieldLabel(field) }}
-              <span v-if="field.required" class="ml-1 text-destructive">*</span>
+              <span v-if="isFieldRequired(manualItem.itemKey, field)" class="ml-1 text-destructive">*</span>
             </label>
 
             <Textarea
@@ -94,6 +94,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { isManualFieldRequired } from '@/utils/esimAddressExempt'
 
 interface ManualFormField {
   key: string
@@ -136,6 +137,12 @@ const manualItemTitle = (manualItem: ManualFormProduct) => {
   const productTitle = getLocalizedText(manualItem.title)
   if (manualItem.skuCount <= 1) return productTitle
   return `${productTitle} (${t('checkout.manualFormAppliesToSkuCount', { count: manualItem.skuCount })})`
+}
+
+// 标签星号必须与校验口径一致：eSIM 时收货地址不再必填，标签也不应再显示星号。
+const isFieldRequired = (itemKey: string, field: ManualFormField): boolean => {
+  const values = props.modelValue[itemKey] || {}
+  return isManualFieldRequired(field, values)
 }
 
 const getFieldValue = (itemKey: string, fieldKey: string) => {
