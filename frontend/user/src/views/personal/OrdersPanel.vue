@@ -196,9 +196,9 @@
       <EmptyState
         v-else-if="rechargeOrders.length === 0"
         icon="order"
-        :description="t('orders.rechargeEmpty')"
-        :action-label="t('orders.rechargeEmptyAction')"
-        action-to="/me/wallet"
+        :description="canRecharge ? t('orders.rechargeEmpty') : t('orders.rechargeEmptyRestricted')"
+        :action-label="canRecharge ? t('orders.rechargeEmptyAction') : ''"
+        :action-to="canRecharge ? '/me/wallet' : undefined"
       />
 
       <div v-else class="space-y-4">
@@ -261,6 +261,7 @@ import PaginationNav from '../../components/PaginationNav.vue'
 import PanelHeading from '../../components/shared/PanelHeading.vue'
 import StatCard from '../../components/shared/StatCard.vue'
 import { formatSiteDateTime } from '../../utils/siteDateTime'
+import { normalizeOrderStatsPayload } from '../../utils/orderStats'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -337,7 +338,8 @@ const loadOrders = async (page = 1) => {
   } finally {
     orderLoading.value = false
   }
-  await loadOrderStats()
+  // 统计与列表独立加载：统计失败不应影响列表展示，反之亦然。
+  void loadOrderStats()
 }
 
 const isOrderExpired = (order: { expires_at?: string; status?: string }) => {
@@ -351,7 +353,9 @@ const isOrderExpired = (order: { expires_at?: string; status?: string }) => {
 const loadOrderStats = async () => {
   try {
     const response = await userOrderAPI.stats({ order_no: orderFilters.orderNo || undefined })
-    orderStats.value = response.data.data?.by_status || {}
+    // 后端返回 { status_code, msg, data: { total, by_status } }。
+    // 归一化交给 normalizeOrderStatsPayload，避免统计卡片恒为 0。
+    orderStats.value = normalizeOrderStatsPayload(response)
   } catch {
     orderStats.value = {}
   }
@@ -391,6 +395,19 @@ const rechargePagination = ref({ page: 1, page_size: 20, total: 0, total_page: 1
 const rechargeFilters = reactive({ rechargeNo: '', status: '' })
 const rechargeStats = ref<Record<string, number>>({})
 
+// 充值资格与钱包页保持同一口径：余额充值仅对分销代理开放，普通用户走链上支付。
+// 这里直接复用后端 wallet.can_recharge，避免两处各写一套判断而出现不一致。
+const canRecharge = ref(false)
+
+const loadRechargeEligibility = async () => {
+  try {
+    const response = await walletAPI.account()
+    canRecharge.value = response.data.data?.can_recharge === true
+  } catch {
+    canRecharge.value = false
+  }
+}
+
 const rechargeStatusOptions = computed(() => [
   { value: '', label: t('orders.filters.statusAll') },
   { value: 'pending', label: t('personalCenter.wallet.rechargeStatus.pending') },
@@ -420,7 +437,7 @@ const loadRechargeOrders = async (page = 1) => {
   } finally {
     rechargeLoading.value = false
   }
-  loadRechargeStats()
+  void loadRechargeStats()
 }
 
 // 按状态聚合的全量统计（不受分页与状态筛选影响，仅复用关键词筛选）
@@ -498,6 +515,7 @@ const formatDate = (raw?: string) => formatSiteDateTime(raw, appStore.locale)
 
 onMounted(() => {
   debouncedLoadOrders(1)
+  void loadRechargeEligibility()
 })
 
 onUnmounted(() => {

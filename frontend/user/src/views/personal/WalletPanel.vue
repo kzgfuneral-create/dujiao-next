@@ -6,6 +6,7 @@
       :total-transactions="pagination.total"
       :current-page="pagination.page"
       :total-pages="pagination.total_page"
+      :can-recharge="canRecharge"
     />
 
     <WalletRechargeForm

@@ -4,7 +4,7 @@
     <div class="mt-1 text-2xl font-bold text-foreground">{{ payableAmountDisplay }}</div>
     <div class="mt-4 space-y-2 text-xs">
       <div class="flex items-center justify-between gap-4">
-        <span class="text-muted-foreground">{{ t('orderDetail.amountTotal') }}</span>
+        <span class="text-muted-foreground">{{ t('orderDetail.amountDueTotal') }}</span>
         <span class="font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span>
       </div>
       <div v-if="hasDiscountAmount(order.discount_amount)" class="flex items-center justify-between gap-4">

@@ -150,7 +150,7 @@
       <div class="mt-[18px] grid gap-3 sm:grid-cols-3">
         <div class="rounded-md border bg-secondary p-3.5"><div class="text-xs text-muted-foreground">{{ t('payment.storeOrderNoLabel') }}</div><div class="mt-1 font-semibold text-foreground">{{ order.order_no }}</div></div>
         <div class="rounded-md border bg-secondary p-3.5"><div class="text-xs text-muted-foreground">{{ t('payment.orderStatus') }}</div><div class="mt-1 font-semibold text-foreground">{{ statusLabel(order.status) }}</div></div>
-        <div class="rounded-md border bg-secondary p-3.5"><div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div><div class="mt-1 font-semibold text-foreground tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div></div>
+        <div class="rounded-md border bg-secondary p-3.5"><div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDueTotal') }}</div><div class="mt-1 font-semibold text-foreground tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div></div>
       </div>
     </div>
 
@@ -170,7 +170,7 @@
               <div class="text-[11px] uppercase tracking-[0.05em] text-muted-foreground">{{ t('payment.payableAmountLabel') }}</div>
               <div class="my-1 mb-3 text-[26px] font-extrabold text-foreground tabular-nums">{{ payableAmountDisplay }}</div>
               <div class="grid gap-[7px] text-[12.5px]">
-                <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('orderDetail.amountTotal') }}</span><span class="font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('orderDetail.amountDueTotal') }}</span><span class="font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span></div>
                 <div v-if="showBalanceOption && useBalance" class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('payment.walletDeductLabel') }}</span><span class="font-semibold text-foreground">{{ expectedWalletPaidDisplay }}</span></div>
                 <div v-if="showBalanceOption && useBalance" class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('payment.onlinePayLabel') }}</span><span class="font-semibold text-foreground">{{ expectedOnlinePayDisplay }}</span></div>
                 <div class="flex justify-between gap-3 border-t pt-2"><span class="text-muted-foreground">{{ t('payment.orderStatus') }}</span><span class="font-semibold text-foreground">{{ statusLabel(order.status) }}</span></div>

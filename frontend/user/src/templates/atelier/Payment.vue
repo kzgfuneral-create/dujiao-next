@@ -217,7 +217,7 @@
             <div class="mt-1 font-medium text-foreground">{{ statusLabel(order.status) }}</div>
           </div>
           <div class="rounded-[14px] border bg-background p-3.5">
-            <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+            <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDueTotal') }}</div>
             <div class="mt-1 font-semibold tabular-nums text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</div>
           </div>
         </div>
@@ -253,7 +253,7 @@
                 </div>
                 <div class="mt-4 space-y-2 border-t pt-3 text-xs">
                   <div class="flex items-center justify-between gap-4">
-                    <span class="text-muted-foreground">{{ t('orderDetail.amountTotal') }}</span>
+                    <span class="text-muted-foreground">{{ t('orderDetail.amountDueTotal') }}</span>
                     <span class="font-semibold tabular-nums text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span>
                   </div>
                   <div v-if="showBalanceOption && useBalance" class="flex items-center justify-between gap-4">

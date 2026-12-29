@@ -34,7 +34,7 @@
           <div class="mt-1.5 text-[13px] text-muted-foreground">{{ t('orderDetail.createdAtLabel') }}：{{ formatDate(order.created_at) }}</div>
         </div>
         <div>
-          <div class="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+          <div class="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">{{ orderTotalAmountLabel }}</div>
           <div class="mt-1 text-2xl font-extrabold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -71,6 +71,6 @@ const appStore = useAppStore()
 
 const {
   loading, order, debouncedLoadOrder, cancelOrder, fulfillmentDownloading, handleDownloadFulfillment,
-  statusLabel, statusVariant, formatDate, formatMoney,
+  statusLabel, statusVariant, formatDate, formatMoney, orderTotalAmountLabel,
 } = useOrderDetail()
 </script>

@@ -74,7 +74,7 @@
           <div class="mt-1.5 font-bold tabular-nums" :class="{ 'text-destructive': hasDiscountAmount(order.discount_amount) }">{{ formatDiscountMoney(order.discount_amount, order.currency) }}</div>
         </div>
         <div class="rounded-md border bg-secondary px-3.5 py-3">
-          <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+          <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
           <div class="mt-1.5 font-bold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
         <template v-if="variant === 'user'">
@@ -168,6 +168,11 @@ const { t } = useI18n()
 
 // 子订单已经列出商品时隐藏父单商品块；子订单没有 items 时保留父单这一份。
 const showParentItems = computed(() => shouldShowParentOrderItems(props.order))
+
+// 订单级总金额标签：已付款显示"实付金额"，未付款/已取消未付款显示"应付金额"。
+const orderTotalAmountLabel = computed(() =>
+  props.order?.paid_at ? t('orderDetail.amountPaidTotal') : t('orderDetail.amountDueTotal'),
+)
 
 const {
   showTimeCard, showRefundRecordsCard, refundRecords, resolvedChildStatus,

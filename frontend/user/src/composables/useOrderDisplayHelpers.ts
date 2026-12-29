@@ -197,6 +197,10 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
   // itemAmountLabel：返回该订单项金额应使用的标签文案。
   const itemAmountLabel = computed(() => (showPaidAmount.value ? t('orderDetail.itemPaidAmountLabel') : t('orderDetail.itemAmountDueLabel')))
 
+  // orderTotalAmountLabel：订单级总金额的标签文案。
+  // 已付款（含部分退款/已退款）显示"实付金额"，未付款或已取消未付款显示"应付金额"。
+  const orderTotalAmountLabel = computed(() => (showPaidAmount.value ? t('orderDetail.amountPaidTotal') : t('orderDetail.amountDueTotal')))
+
   const hasAmount = (amount?: string) => {
     if (amount === null || amount === undefined || amount === '') return false
     const valueCents = amountToCents(amount)
@@ -348,6 +352,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     formatItemAmountDue,
     showPaidAmount,
     itemAmountLabel,
+    orderTotalAmountLabel,
     orderPaidAtValue,
     manualSubmissionRows,
     fulfillmentDeliveryLines,

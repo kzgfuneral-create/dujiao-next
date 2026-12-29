@@ -567,6 +567,7 @@
     "wallet": {
       "title": "我的錢包",
       "subtitle": "管理餘額、儲值與資金明細",
+      "subtitleRestricted": "查看餘額與資金明細",
       "balanceLabel": "目前餘額",
       "transactionsLabel": "明細總數",
       "currentPageLabel": "目前頁面",
@@ -1686,6 +1687,7 @@
     },
     "rechargeEmpty": "暫無儲值訂單",
     "rechargeEmptyAction": "去儲值",
+    "rechargeEmptyRestricted": "暫無儲值訂單。餘額儲值僅對分銷代理開放，一般使用者請直接使用鏈上支付完成訂單。",
     "rechargePayable": "應付金額",
     "rechargeFilters": {
       "keyword": "儲值單號",
@@ -1736,6 +1738,8 @@
     "amountOriginal": "原始金額",
     "amountDiscount": "禮券金額",
     "amountTotal": "實付金額",
+    "amountPaidTotal": "實付金額",
+    "amountDueTotal": "應付金額",
     "amountWalletPaid": "餘額支付",
     "amountOnlinePaid": "線上支付",
     "amountRefunded": "已退款金額",

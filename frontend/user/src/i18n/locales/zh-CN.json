@@ -513,6 +513,7 @@
     "wallet": {
       "title": "我的钱包",
       "subtitle": "管理余额、充值与资金明细",
+      "subtitleRestricted": "查看余额与资金明细",
       "balanceLabel": "当前余额",
       "transactionsLabel": "明细总数",
       "currentPageLabel": "当前页",
@@ -1632,6 +1633,7 @@
     },
     "rechargeEmpty": "暂无充值订单",
     "rechargeEmptyAction": "去充值",
+    "rechargeEmptyRestricted": "暂无充值订单。余额充值仅对分销代理开放，普通用户请直接使用链上支付完成订单。",
     "rechargePayable": "应付金额",
     "rechargeFilters": {
       "keyword": "充值单号",
@@ -1682,6 +1684,8 @@
     "amountOriginal": "原始金额",
     "amountDiscount": "礼券金额",
     "amountTotal": "实付金额",
+    "amountPaidTotal": "实付金额",
+    "amountDueTotal": "应付金额",
     "amountWalletPaid": "余额支付",
     "amountOnlinePaid": "在线支付",
     "amountRefunded": "已退款金额",

@@ -55,7 +55,7 @@
             </div>
 
             <div class="flex flex-col items-start gap-1 md:items-end">
-              <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+              <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
               <div class="text-2xl font-bold leading-none tracking-[-0.025em] tabular-nums text-foreground">
                 {{ formatMoney(order.total_amount, order.currency) }}
               </div>
@@ -138,7 +138,7 @@ const {
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
   refundReasonText, showRefundRecordsCard, refundRecords, showTimeCard,
   orderItemImage, orderItemSkuText, manualSubmissionRows,
-  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, resolvedChildStatus,
+  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, orderTotalAmountLabel, resolvedChildStatus,
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()

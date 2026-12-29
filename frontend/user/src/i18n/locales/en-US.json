@@ -567,6 +567,7 @@
     "wallet": {
       "title": "My Wallet",
       "subtitle": "Manage balance, top-ups, and transaction details",
+      "subtitleRestricted": "View balance and transaction details",
       "balanceLabel": "Current Balance",
       "transactionsLabel": "Total Transactions",
       "currentPageLabel": "Current Page",
@@ -1686,6 +1687,7 @@
     },
     "rechargeEmpty": "No top-up orders yet",
     "rechargeEmptyAction": "Top up now",
+    "rechargeEmptyRestricted": "No top-up orders yet. Wallet top-up is only available to reseller agents; regular users should pay on-chain to complete the order.",
     "rechargePayable": "Payable amount",
     "rechargeFilters": {
       "keyword": "Recharge No",
@@ -1736,6 +1738,8 @@
     "amountOriginal": "Original amount",
     "amountDiscount": "Coupon amount",
     "amountTotal": "Total amount",
+    "amountPaidTotal": "Paid amount",
+    "amountDueTotal": "Amount due",
     "amountWalletPaid": "Wallet paid",
     "amountOnlinePaid": "Online paid",
     "amountRefunded": "Refunded amount",

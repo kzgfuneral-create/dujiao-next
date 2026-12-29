@@ -1,6 +1,10 @@
 <template>
   <div>
-    <PanelHeading :title="t('personalCenter.wallet.title')" :description="t('personalCenter.wallet.subtitle')" :icon="Wallet">
+    <PanelHeading
+      :title="t('personalCenter.wallet.title')"
+      :description="canRecharge ? t('personalCenter.wallet.subtitle') : t('personalCenter.wallet.subtitleRestricted')"
+      :icon="Wallet"
+    >
       <template #actions>
         <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.wallet') }}</Badge>
       </template>
@@ -38,6 +42,7 @@ defineProps<{
   totalTransactions: number
   currentPage: number
   totalPages: number
+  canRecharge?: boolean
 }>()
 
 const { t } = useI18n()

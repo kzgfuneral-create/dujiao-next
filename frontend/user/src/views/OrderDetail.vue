@@ -61,7 +61,7 @@
                 <div class="text-xs text-muted-foreground mt-2">{{ t('orderDetail.createdAtLabel') }}：{{ formatDate(order.created_at) }}</div>
             </div>
             <div class="flex flex-col items-start md:items-end gap-2">
-              <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+              <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
               <div class="text-lg font-bold text-foreground">{{ formatMoney(order.total_amount,
                 order.currency) }}</div>
             </div>
@@ -345,7 +345,7 @@
               </div>
             </div>
             <div class="rounded-2xl bg-secondary/60 p-4">
-              <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
+              <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
               <div class="text-foreground tabular-nums mt-1">{{ formatMoney(order.total_amount,
                 order.currency) }}</div>
             </div>
@@ -457,7 +457,7 @@ const {
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
   refundReasonText, showRefundRecordsCard, refundRecords, showTimeCard,
   orderItemImage, orderItemSkuText, manualSubmissionRows,
-  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, resolvedChildStatus,
+  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, orderTotalAmountLabel, resolvedChildStatus,
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()
