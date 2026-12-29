@@ -141,6 +141,11 @@ export function useCheckout() {
   // 平台规则：余额支付仅对分销代理开放，普通用户只走链上支付。
   const canPayWithBalance = ref(false)
 
+  // 全局配置还没加载回来时，payment_channels 自然是空的。
+  // 这时若直接按「空列表」渲染，结算页会先闪一句「暂无可用的支付方式」，
+  // 紧接着渠道又出现，看起来像配置出错。
+  const configReady = computed(() => !!appStore.config)
+
   // Payment channels
   const paymentChannels = computed(() => {
     const list = userAuthStore.isAuthenticated
@@ -397,6 +402,9 @@ export function useCheckout() {
 
   const manualFormData = ref<Record<string, Record<string, any>>>(loadCheckoutDraft().manualFormData)
   const submitAttempted = ref(false)
+  // 已交互（blur 过）的字段：手机号这类格式问题要在用户离开输入框时
+  // 就地提示，而不是等到点提交后才在右侧汇总区冒出一句笼统的错误。
+  const touchedManualFields = ref<Record<string, boolean>>({})
 
   const normalizeManualFormSchema = (rawSchema: any): ManualFormField[] => {
     const rawFields = Array.isArray(rawSchema?.fields) ? rawSchema.fields : []
@@ -607,6 +615,19 @@ export function useCheckout() {
 
   const manualFieldError = (itemKey: string, fieldKey: string) => {
     return manualFormValidation.value.errors[manualFieldErrorKey(itemKey, fieldKey)] || ''
+  }
+
+  // 标记某字段已交互。字段被碰过（或已尝试提交）后，才在输入框下方
+  // 显示该字段的错误；未交互的字段保持安静，避免一进页面满屏红字。
+  const markManualFieldTouched = (itemKey: string, fieldKey: string) => {
+    const errorKey = manualFieldErrorKey(itemKey, fieldKey)
+    if (touchedManualFields.value[errorKey]) return
+    touchedManualFields.value = { ...touchedManualFields.value, [errorKey]: true }
+  }
+
+  const isManualFieldTouched = (itemKey: string, fieldKey: string) => {
+    if (submitAttempted.value) return true
+    return !!touchedManualFields.value[manualFieldErrorKey(itemKey, fieldKey)]
   }
 
   const buildManualFormDataPayload = () => {
@@ -1313,7 +1334,10 @@ export function useCheckout() {
     getManualFieldLabel,
     getManualFieldPlaceholder,
     manualFieldError,
+    markManualFieldTouched,
+    isManualFieldTouched,
     // coupon
+    configReady,
     couponCode,
     isResellerTenant,
     // mode select / guest

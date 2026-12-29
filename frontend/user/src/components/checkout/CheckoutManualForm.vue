@@ -69,13 +69,16 @@
               v-else
               :model-value="getFieldValue(manualItem.itemKey, field.key)"
               @update:model-value="updateFieldValue(manualItem.itemKey, field.key, $event)"
+              @blur="handleFieldBlur(manualItem.itemKey, field.key)"
               :type="field.type === 'number' ? 'number' : field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'"
               :placeholder="getManualFieldPlaceholder(field)"
               class="h-10 bg-card"
             />
 
+            <!-- 字段错误必须紧贴对应输入框：原先只在右侧汇总区显示一条，
+                 用户在手机号框里输错时根本看不到提示说的是哪一个字段。 -->
             <p
-              v-if="submitAttempted && manualFieldError(manualItem.itemKey, field.key)"
+              v-if="isManualFieldTouched(manualItem.itemKey, field.key) && manualFieldError(manualItem.itemKey, field.key)"
               class="text-xs text-destructive"
             >
               {{ manualFieldError(manualItem.itemKey, field.key) }}
@@ -126,6 +129,8 @@ const props = defineProps<{
   getManualFieldLabel: (field: ManualFormField) => string
   getManualFieldPlaceholder: (field: ManualFormField) => string
   manualFieldError: (itemKey: string, fieldKey: string) => string
+  markManualFieldTouched: (itemKey: string, fieldKey: string) => void
+  isManualFieldTouched: (itemKey: string, fieldKey: string) => boolean
 }>()
 
 const emit = defineEmits<{
@@ -153,6 +158,11 @@ const isFieldRequired = (itemKey: string, field: ManualFormField): boolean => {
 
 const getFieldValue = (itemKey: string, fieldKey: string) => {
   return props.modelValue[itemKey]?.[fieldKey] ?? ''
+}
+
+// 离开输入框时立刻校验并就地提示（手机号格式这类问题要在当场看到）。
+const handleFieldBlur = (itemKey: string, fieldKey: string) => {
+  props.markManualFieldTouched(itemKey, fieldKey)
 }
 
 const updateFieldValue = (itemKey: string, fieldKey: string, value: any) => {

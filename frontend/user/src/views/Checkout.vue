@@ -71,6 +71,8 @@
             :get-manual-field-label="getManualFieldLabel"
             :get-manual-field-placeholder="getManualFieldPlaceholder"
             :manual-field-error="manualFieldError"
+          :mark-manual-field-touched="markManualFieldTouched"
+          :is-manual-field-touched="isManualFieldTouched"
           />
 
           <section v-if="!userAuthStore.isAuthenticated" :class="panel">
@@ -241,7 +243,7 @@
                   </div>
                 </button>
               </div>
-              <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
+              <div v-else-if="requiresOnlineChannel && configReady && paymentChannels.length === 0" class="text-xs text-muted-foreground">
                 {{ t('checkout.noPaymentChannels') }}
               </div>
             </template>
@@ -290,13 +292,13 @@ const {
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
-  manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
+  manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError, markManualFieldTouched, isManualFieldTouched,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
-  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert, couponError,
+  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert, couponError, configReady,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
