@@ -1186,6 +1186,7 @@
     "guestPurchase": "游客购买",
     "memberPurchase": "登录会员购买",
     "guestEmailPlaceholder": "邮箱（用于接收订单通知）",
+    "guestEmailLabel": "邮箱",
     "guestInstructions": {
       "title": "填写说明：",
       "email": "邮箱：用于接收订单通知与完成付款",

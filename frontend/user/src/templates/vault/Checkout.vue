@@ -83,7 +83,13 @@
 
           <template v-if="checkoutMode === 'guest'">
             <div class="grid gap-3 sm:grid-cols-2">
-              <Input v-model="guestEmail" type="email" class="h-11" :placeholder="t('checkout.guestEmailPlaceholder')" />
+              <div>
+                <Label for="guest-email" class="mb-1.5 block text-[13px] font-semibold text-foreground">
+                  {{ t('checkout.guestEmailLabel') }}
+                  <span class="text-destructive" aria-hidden="true">*</span>
+                </Label>
+                <Input id="guest-email" v-model="guestEmail" type="email" required autocomplete="email" aria-required="true" class="h-11" :placeholder="t('checkout.guestEmailPlaceholder')" />
+              </div>
             </div>
 
             <div v-if="guestCaptchaEnabled" class="mt-3.5">
@@ -204,6 +210,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight, Package, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'

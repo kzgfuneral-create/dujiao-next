@@ -1240,6 +1240,7 @@
     "guestPurchase": "遊客購買",
     "memberPurchase": "登入會員購買",
     "guestEmailPlaceholder": "信箱（用於接收訂單通知）",
+    "guestEmailLabel": "信箱",
     "guestInstructions": {
       "title": "填寫說明：",
       "email": "信箱：用於接收訂單通知與完成付款",

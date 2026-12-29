@@ -1240,6 +1240,7 @@
     "guestPurchase": "Guest checkout",
     "memberPurchase": "Login to buy",
     "guestEmailPlaceholder": "Email (for order notifications)",
+    "guestEmailLabel": "Email",
     "guestInstructions": {
       "title": "Fill Instructions:",
       "email": "Email: used for order notifications and completing payment",

@@ -97,6 +97,16 @@ html:has(body.vault-tokens){background-color:#F7F3EA!important;}
    这里排除带 .reseller-console 的页面；:has() 不支持的老浏览器会整条规则失效，
    退化为不隐藏（只失去防闪烁，不出现白屏）。 */
 body:not(.vault-tokens):not(.atelier-tokens):not(.ox-prerender):not(:has(.reseller-console)) #app{visibility:hidden!important}
+/* 预渲染正文在 #app 之外（#ox-prerender-root），Vue 挂载不会清空它。
+   这里只做三件事：
+   1) 预渲染阶段让 #app 整体不占位（display:none），避免与预渲染内容叠在一起；
+   2) html.ox-mounted（Vue 已接管）后恢复 #app 的正常流式布局；
+   3) 接管脚本移除预渲染根节点前，预渲染内容始终可见，避免首屏中间空白。
+   注意：#app 不能用 visibility:hidden 来占位控制，否则 Vue 挂载后仍需额外规则复位，
+   这里统一用 display 控制，超时兜底（8s 未挂载）时预渲染保留、#app 保持隐藏。 */
+body.ox-prerender #app{display:none!important}
+html.ox-mounted body.ox-prerender #app{display:block!important}
+#ox-prerender-root{visibility:visible!important;opacity:1!important}
 body{background-color:#F7F3EA}
 @media (max-width:640px){.ox-sep{display:none!important}#ox-hero>div{padding:26px 16px 4px!important}#ox-hero h1{font-size:29px!important;line-height:1.12!important}#ox-hero p{font-size:14px!important}}
 #ox-hero h1{color:#0B0B0B;}

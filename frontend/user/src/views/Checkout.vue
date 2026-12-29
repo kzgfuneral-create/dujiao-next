@@ -94,7 +94,13 @@
 
             <template v-if="checkoutMode === 'guest'">
               <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Input v-model="guestEmail" type="email" class="h-11 rounded-xl" :placeholder="t('checkout.guestEmailPlaceholder')" />
+                <div>
+                  <Label for="guest-email" class="mb-1.5 block text-[13px] font-semibold text-foreground">
+                    {{ t('checkout.guestEmailLabel') }}
+                    <span class="text-destructive" aria-hidden="true">*</span>
+                  </Label>
+                  <Input id="guest-email" v-model="guestEmail" type="email" required autocomplete="email" aria-required="true" class="h-11 rounded-xl" :placeholder="t('checkout.guestEmailPlaceholder')" />
+                </div>
               </div>
               <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
 
@@ -266,6 +272,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SmartImage from '../components/SmartImage.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'

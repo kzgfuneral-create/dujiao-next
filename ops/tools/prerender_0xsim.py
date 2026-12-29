@@ -235,7 +235,9 @@ def page(
 {extra_head}<!--/prerender:head-->
 </head>
 <body class="ox-prerender">
-  <div id="app">{body_prefix}<main class="prerender-main">{body}</main></div>
+  <div id="ox-prerender-root" class="ox-prerender-root">{body_prefix}<main class="prerender-main">{body}</main></div>
+  <div id="app"></div>
+  {PRERENDER_TAKEOVER_SCRIPT}
 </body>
 </html>
 """
@@ -282,6 +284,47 @@ EXTRA_ASSET_RE = re.compile(
 # （例如 analytics / 支付相关 script）。ox-ready 脚本由 THEME_SCRIPT_TAGS 精确匹配移除。
 THEME_LINK_ANY_RE = re.compile(
     r'<link[^>]*href="/uploads/wl/theme\.css[^\"]*"[^>]*>',
+)
+
+# 预渲染接管脚本：等 Vue 真正挂载后移除 #ox-prerender-root。
+#
+# 为什么不能只用 ox-ready：
+#   ox-ready 是「页头 logo 图片加载完」或「8 秒兜底」时才加的，
+#   它既不等于 Vue 已挂载，也可能比 Vue 挂载晚很多。
+#   若以 ox-ready 为准移除预渲染内容，会出现「预渲染被移除但 Vue 还没画出来」
+#   的空白窗口——这正是首屏中间空白的成因。
+#
+# 判定「Vue 已接管」的可靠信号：
+#   Vue 3 在 app.mount(container) 之后会把 app 实例挂到 container.__vue_app__
+#   （见 @vue/runtime-core 的 mount() 实现：rootContainer.__vue_app__ = app）。
+#   这里用 MutationObserver 监听 #app 子树，一旦发现 __vue_app__，
+#   再等两帧（requestAnimationFrame）确保已绘制，然后移除预渲染根容器。
+#
+# 兜底：最多等待 8 秒；超时则保守保留预渲染内容（宁可重复也不空白）。
+PRERENDER_TAKEOVER_SCRIPT = (
+    '<script>(function(){'
+    'var root=document.getElementById("ox-prerender-root");'
+    'var app=document.getElementById("app");'
+    'if(!root||!app){return;}'
+    'var done=false;'
+    'function takeover(){'
+    'if(done){return;}'
+    'if(!app.__vue_app__){return;}'
+    'done=true;'
+    'if(mo){mo.disconnect();}'
+    'requestAnimationFrame(function(){requestAnimationFrame(function(){'
+    'root.style.display="none";'
+    'root.parentNode&&root.parentNode.removeChild(root);'
+    'document.documentElement.classList.add("ox-mounted");'
+    '});});'
+    '}'
+    'var mo=new MutationObserver(takeover);'
+    'mo.observe(app,{childList:true,subtree:true});'
+    'takeover();'
+    'setTimeout(function(){'
+    'if(!done){document.documentElement.classList.add("ox-mounted");}'
+    '},8000);'
+    '})();</script>'
 )
 
 # 预渲染页必须与线上 SPA 页（/cart、/guest/orders）用同一份主题样式，
