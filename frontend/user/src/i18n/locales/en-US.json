@@ -1253,6 +1253,7 @@
     "manualFormSelectPlaceholder": "Please select",
     "manualFormFieldRequired": "{name} is required",
     "manualFormFieldInvalid": "{name} format is invalid",
+    "manualFormFieldPhoneInvalid": "Enter a valid phone number (a country code such as +852 is allowed)",
     "manualFormFieldOptionInvalid": "{name} option is invalid",
     "manualFormFieldNumberInvalid": "{name} must be a number",
     "manualFormFieldNumberRange": "{name} is out of range",

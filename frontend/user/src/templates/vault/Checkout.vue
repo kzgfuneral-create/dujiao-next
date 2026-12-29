@@ -71,6 +71,9 @@
         <section v-if="!isResellerTenant" class="rounded-xl border bg-card p-5">
           <h2 class="mb-3.5 text-lg font-bold">{{ t('checkout.couponTitle') }}</h2>
           <Input v-model="couponCode" type="text" class="h-11" :placeholder="t('checkout.couponPlaceholder')" />
+          <!-- 优惠券报错必须紧贴输入框：原先只在右侧汇总区显示，
+               移动端左右两栏是纵向堆叠的，用户根本看不到提示在哪。 -->
+          <p v-if="couponError" class="mt-2 text-[13px] font-semibold text-destructive">{{ couponError }}</p>
         </section>
 
         <!-- 下单方式 -->
@@ -230,7 +233,7 @@ const {
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
-  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
+  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert, couponError,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,

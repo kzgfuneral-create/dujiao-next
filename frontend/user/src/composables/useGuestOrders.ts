@@ -27,6 +27,9 @@ export function useGuestOrders() {
   const loading = ref(false)
   const error = ref('')
   const orders = ref<any[]>([])
+  // 是否已经真正执行过一次查询。
+  // 没有查询过时页面不该显示「未找到匹配订单」——那是查询失败才有的结论。
+  const hasSearched = ref(false)
 
   const loadSavedAuth = () => {
     savedAuth.value = loadGuestOrderAuth()
@@ -56,6 +59,7 @@ export function useGuestOrders() {
     orderNo.value = ''
     orders.value = []
     error.value = ''
+    hasSearched.value = false
   }
 
   const handleSearch = async () => {
@@ -75,6 +79,7 @@ export function useGuestOrders() {
   // 订单号 + 手机号后四位查询：走独立查询服务，无需邮箱与订单密码。
   const loadOrder = async () => {
     loading.value = true
+    hasSearched.value = true
     try {
       const response = await guestOrderAPI.lookup(orderNo.value, last4.value)
       const data = response.data.data
@@ -91,7 +96,8 @@ export function useGuestOrders() {
   }
 
   const emptyMessage = computed(() => {
-    if (orderNo.value) {
+    // 只有查过之后才谈「未找到匹配订单」；没查过就是引导态。
+    if (hasSearched.value) {
       return t('guestOrders.emptyOrderNo')
     }
     return t('guestOrders.empty')

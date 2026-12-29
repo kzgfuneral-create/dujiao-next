@@ -49,6 +49,25 @@ const HK_TW_EXTRA = [
   '</ul>',
 ].join('')
 
+/**
+ * 人工交付表单的 options 在后端被强约束为 []string（不允许多语言对象），
+ * 所以「卡片类型」这类选项只能存英文原文，中文结算页就会直接显示
+ * "Physical SIM"。这里按当前语言给出展示用的显示名，
+ * 提交给后端的值仍然是原始 option 字符串，不影响订单快照与校验。
+ */
+const MANUAL_OPTION_LABELS: Record<string, Record<string, string>> = {
+  'Physical SIM': {
+    'zh-CN': '实体卡',
+    'zh-TW': '實體卡',
+    'en-US': 'Physical SIM',
+  },
+  'eSIM': {
+    'zh-CN': 'eSIM',
+    'zh-TW': 'eSIM',
+    'en-US': 'eSIM',
+  },
+}
+
 const COMPRESSED_PRODUCT_IMAGES: Array<[string, string]> = [
   ['2a3f36ab-f670-4e16-ad01-f61fda99aed4', '/uploads/wl/products/cmhk-ai-sim.jpg'],
   ['f0b3cf2e-fe44-4d1b-a066-187936ce593c', '/uploads/wl/products/ctexcel-uk-europe.jpg'],
@@ -175,4 +194,21 @@ export function applyStorefrontProductCopy<T extends Record<string, any> | null>
     description: rewriteLocalizedMap(product.description, (locale, text) => rewriteProductCopy(slug, locale, text)),
     content: rewriteLocalizedMap(product.content, (locale, text) => rewriteProductContent(slug, locale, text)),
   }
+}
+
+/**
+ * resolveManualOptionLabel 返回人工交付表单选项在当前语言下的展示文案。
+ * 未登记的选项原样返回，避免影响后台自定义的其他选项。
+ */
+export function resolveManualOptionLabel(option: string, locale?: string): string {
+  const raw = String(option || '')
+  if (!raw) return ''
+  const labels = MANUAL_OPTION_LABELS[raw]
+  if (!labels) return raw
+  const key = isTraditionalLocale(locale || '')
+    ? 'zh-TW'
+    : String(locale || '').toLowerCase().startsWith('en')
+      ? 'en-US'
+      : 'zh-CN'
+  return labels[key] || raw
 }

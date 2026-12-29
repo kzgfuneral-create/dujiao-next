@@ -32,7 +32,7 @@
       </div>
 
       <EmptyState
-        v-if="orders.length === 0 && !loading"
+        v-if="orders.length === 0 && !loading && hasSearched"
         icon="order"
         :description="emptyMessage"
       />
@@ -95,7 +95,7 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 const {
-  savedAuth, last4, orderNo, loading, error, orders,
+  savedAuth, last4, orderNo, loading, error, orders, hasSearched,
   hasSavedAuth, clearSaved, handleSearch, emptyMessage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()

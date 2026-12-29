@@ -1199,6 +1199,7 @@
     "manualFormSelectPlaceholder": "请选择",
     "manualFormFieldRequired": "{name} 为必填项",
     "manualFormFieldInvalid": "{name} 格式不正确",
+    "manualFormFieldPhoneInvalid": "请填写有效的手机号码（可包含国家区号，如 +852 1234 5678）",
     "manualFormFieldOptionInvalid": "{name} 选项不合法",
     "manualFormFieldNumberInvalid": "{name} 必须为数字",
     "manualFormFieldNumberRange": "{name} 超出允许范围",

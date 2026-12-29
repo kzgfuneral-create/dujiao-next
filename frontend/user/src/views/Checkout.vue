@@ -134,6 +134,8 @@
           <section v-if="!isResellerTenant" :class="panel">
             <h2 :class="panelTitle">{{ t('checkout.couponTitle') }}</h2>
             <Input v-model="couponCode" type="text" class="mt-4 h-11 rounded-xl" :placeholder="t('checkout.couponPlaceholder')" />
+            <!-- 优惠券报错就近显示在输入框下方 -->
+            <p v-if="couponError" class="mt-2 text-[13px] font-semibold text-destructive">{{ couponError }}</p>
           </section>
         </div>
 
@@ -294,7 +296,7 @@ const {
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
-  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
+  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert, couponError,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,

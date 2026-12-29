@@ -37,7 +37,7 @@
                 <SelectValue :placeholder="t('checkout.manualFormSelectPlaceholder')" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="option in field.options" :key="option" :value="option">{{ option }}</SelectItem>
+                <SelectItem v-for="option in field.options" :key="option" :value="option">{{ optionLabel(option) }}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -51,7 +51,7 @@
                   :value="option"
                   class="h-4 w-4 shrink-0 appearance-none rounded-full border border-input bg-card transition-[border-width] checked:border-[5px] checked:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [.vault-tokens_&]:checked:border-primary"
                 />
-                <span>{{ option }}</span>
+                <span>{{ optionLabel(option) }}</span>
               </label>
             </div>
 
@@ -61,7 +61,7 @@
                   :model-value="isCheckboxChecked(manualItem.itemKey, field.key, option)"
                   @update:model-value="toggleCheckboxValue(manualItem.itemKey, field.key, option, $event === true)"
                 />
-                <span>{{ option }}</span>
+                <span>{{ optionLabel(option) }}</span>
               </label>
             </div>
 
@@ -90,6 +90,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useLocalized } from '../../composables/useProduct'
+import { resolveManualOptionLabel } from '../../utils/storefrontCopy'
+import { useAppStore } from '@/stores/app'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -132,6 +134,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { getLocalizedText } = useLocalized()
+const appStore = useAppStore()
+
+// options 在后端被约束为 []string，这里只翻译展示文案；提交仍是原始 option 值。
+const optionLabel = (option: string) => resolveManualOptionLabel(option, appStore.locale)
 
 const manualItemTitle = (manualItem: ManualFormProduct) => {
   const productTitle = getLocalizedText(manualItem.title)

@@ -1253,6 +1253,7 @@
     "manualFormSelectPlaceholder": "請選擇",
     "manualFormFieldRequired": "{name} 為必填項",
     "manualFormFieldInvalid": "{name} 格式不正確",
+    "manualFormFieldPhoneInvalid": "請填寫有效的電話號碼（可包含國碼，如 +852 1234 5678）",
     "manualFormFieldOptionInvalid": "{name} 選項不合法",
     "manualFormFieldNumberInvalid": "{name} 必須為數字",
     "manualFormFieldNumberRange": "{name} 超出允許範圍",

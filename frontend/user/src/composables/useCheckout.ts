@@ -564,7 +564,13 @@ export function useCheckout() {
           setError(product.itemKey, field, t('checkout.manualFormFieldMaxLength', { name: fieldLabel, max: field.max_len }))
           return
         }
-        if ((field.type === 'phone' && !phonePattern.test(text)) || (field.type === 'email' && !emailPattern.test(text))) {
+        if (field.type === 'phone' && !phonePattern.test(text)) {
+          // 手机号单独给一条可执行的提示：原先只说「格式不正确」，
+          // 用户不知道该填成什么样（要不要区号、能不能带 + 号）。
+          setError(product.itemKey, field, t('checkout.manualFormFieldPhoneInvalid', { name: fieldLabel }))
+          return
+        }
+        if (field.type === 'email' && !emailPattern.test(text)) {
           setError(product.itemKey, field, t('checkout.manualFormFieldInvalid', { name: fieldLabel }))
           return
         }
@@ -737,6 +743,25 @@ export function useCheckout() {
   const previewStatusText = computed(() => couponRefreshing.value
     ? t('checkout.couponRefreshing')
     : t('checkout.previewLoading'))
+
+  /**
+   * 优惠券相关的错误提示单独抽出，用于在优惠券输入框下方就近展示。
+   *
+   * 后端对优惠券的失败（不存在 / 已过期 / 不适用等）统一走 preview 接口，
+   * 错误文案混在 previewError 里；右侧汇总区只有一个笼统的 alert，
+   * 移动端左右两栏纵向堆叠，用户根本看不出提示说的是刚输入的优惠码。
+   */
+  const COUPON_ERROR_KEY_PATTERN = /error\.coupon_[a-z_]+/i
+  const COUPON_ERROR_TEXT_PATTERN = /(优惠券|優惠券|coupon)/i
+  const COUPON_ERROR_REASON_PATTERN = /(不合法|不存在|未启用|未开始|已过期|已用完|使用上限|使用门槛|不适用|不可使用|限游客|限会员|invalid|not found|expired|inactive|not started|usage limit|per user|minimum|not applicable|not allowed)/i
+
+  const couponError = computed(() => {
+    const raw = String(previewError.value || error.value || '').trim()
+    if (!raw) return ''
+    if (COUPON_ERROR_KEY_PATTERN.test(raw)) return raw
+    if (COUPON_ERROR_TEXT_PATTERN.test(raw) && COUPON_ERROR_REASON_PATTERN.test(raw)) return raw
+    return ''
+  })
 
   const checkoutAlert = computed<PageAlert | null>(() => {
     if (error.value) {
@@ -1317,6 +1342,7 @@ export function useCheckout() {
     hasPositiveAmount,
     formatDiscountPrice,
     checkoutAlert,
+    couponError,
     // wallet / balance
     showBalanceOption,
     walletLoading,
