@@ -33,13 +33,13 @@
     'tmobile-us-sim': {
       pills: [
         ['原生 +1 号码 · 非虚拟号','原生 +1 號碼 · 非虛擬號','Native +1 Number · Not Virtual'],
-        ['实体卡 / eSIM 均可','實體卡 / eSIM 均可','Physical SIM or eSIM'],
+        ['实体卡发货','實體卡發貨','Physical SIM'] ,
         ['全球 Wi-Fi Calling','全球 Wi-Fi Calling','Global Wi-Fi Calling'],
         ['可收 Google +1 验证码','可收 Google +1 驗證碼','Receives Google +1 Codes'],
         ['客服协助激活与续费','客服協助啟用與續費','Activation & Top-up by Support']
       ],
       guide: [
-        ['结算页选择实体卡或 eSIM，并填写收件信息','結算頁選擇實體卡或 eSIM，並填寫收件資訊','Choose Physical SIM or eSIM at checkout and fill in delivery details'],
+        ['结算页填写收件信息','結算頁填寫收件資訊','Fill in delivery details at checkout'],
         ['收到后联系客服协助激活','收到後聯絡客服協助啟用','Contact support to activate after delivery'],
         ['国内使用需开启 Wi-Fi Calling（无蜂窝信号属正常）','國內使用需開啟 Wi-Fi Calling（無蜂窩訊號屬正常）','Enable Wi-Fi Calling in mainland China (no cellular signal is normal)'],
         ['续费由客服代充','續費由客服代充','Top-ups are handled by our support team']
@@ -218,9 +218,9 @@
       Array.prototype.slice.call(document.querySelectorAll("main li, main p")).forEach(function(el){
         var t = el.textContent || "";
         var n = t
-          .replace(/同一商品下单时备注即可/g, "请在结算页选择实体卡或 eSIM")
-          .replace(/同一商品下單時備註即可/g, "請在結算頁選擇實體卡或 eSIM")
-          .replace(/note your choice when ordering/g, "choose Physical SIM or eSIM at checkout")
+          .replace(/同一商品下单时备注即可/g, "实体卡发货，付款后 24–48 小时内寄出")
+          .replace(/同一商品下單時備註即可/g, "實體卡發貨，付款後 24–48 小時內寄出")
+          .replace(/note your choice when ordering/g, "physical SIM ships 24–48 hours after payment")
           .replace(/（续费约 3 美元\/月）/g, "")
           .replace(/（续费约 5 美元\/月）/g, "")
           .replace(/（续费约 8 美元\/月）/g, "")

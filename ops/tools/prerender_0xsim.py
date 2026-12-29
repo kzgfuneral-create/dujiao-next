@@ -196,7 +196,7 @@ def sanitize(text, locale='zh-CN'):
         ('No real-name registration, top-up', 'Guest checkout, top-up'),
         ('no real-name registration, top-up', 'guest checkout, top-up'),
         ('No real-name registration — plug and use, no identity documents required', 'Guest checkout — no account required'),
-        (u'同一商品下单时备注即可', u'请在结算页选择实体卡或 eSIM'),
+        (u'同一商品下单时备注即可', u'实体卡发货，付款后 24–48 小时内寄出'),
         (u'（续费约 3 美元/月）', u''),
         (u'（续费约 5 美元/月）', u''),
         (u'（续费约 8 美元/月）', u''),
@@ -554,7 +554,7 @@ def build_category(cat: dict, products: list[dict], all_cats: list[dict]) -> tup
     mine = [p for p in products if dget(p, "category").get("slug") == slug]
     empty = len(mine) == 0
     if empty:
-        desc = f"{name}分类暂无在售商品。0xSIM 提供香港、英国、欧洲、美国、泰国、韩国、日本等地的实体 SIM 卡与 eSIM，免实名、可充值续费，支持 USDT（TRC20 / BEP20）支付。"
+        desc = f"{name}分类暂无在售商品。0xSIM 提供香港、英国、欧洲、美国等地的实体 SIM 卡，免实名、可充值续费，支持 USDT（TRC20 / BEP20）支付。"
     else:
         desc = f"{name}分类在售商品：{'、'.join(pick_lang(p.get('title')) for p in mine)}。0xSIM 全球流量卡，免实名、可充值续费，支持 USDT（TRC20 / BEP20）支付。"
     body = (
@@ -839,7 +839,7 @@ def build_nginx_map(products: list[dict], categories: list[dict]) -> str:
 def build_llms_txt(cfg: dict, products: list[dict]) -> str:
     site_name = pick_lang(dget(cfg, "brand").get("site_name")) or "0xSIM"
     brand_desc = pick_lang(dget(cfg, "brand").get("site_description"))
-    intro = ("面向 Web3 与 AI 用户的全球流量卡，提供香港、英国、欧洲等地的实体 SIM 卡与 eSIM，"
+    intro = ("面向 Web3 与 AI 用户的全球流量卡，提供香港、英国、欧洲等地的实体 SIM 卡，"
              "免实名、可充值续费、支持 USDT（TRC20 / BEP20）")
     telegram = pick_lang(dget(cfg, "contact").get("telegram"))
 

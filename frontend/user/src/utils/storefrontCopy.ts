@@ -28,9 +28,10 @@ const STALE_CLAIM_REPLACEMENTS: Array<[RegExp, string]> = [
 ]
 
 const US_RENEWAL_REPLACEMENTS: Array<[RegExp, string]> = [
-  [/同一商品下单时备注即可/g, '请在结算页选择实体卡或 eSIM'],
-  [/同一商品下單時備註即可/g, '請在結算頁選擇實體卡或 eSIM'],
-  [/note your choice when ordering/gi, 'choose Physical SIM or eSIM at checkout'],
+  // 本站只卖实体 SIM 卡：这些旧文案原本引导用户去结算页选择卡片类型，现统一改写为实体卡表述。
+  [/同一商品下单时备注即可/g, '实体卡发货，付款后 24–48 小时内寄出'],
+  [/同一商品下單時備註即可/g, '實體卡發貨，付款後 24–48 小時內寄出'],
+  [/note your choice when ordering/gi, 'physical SIM ships 24–48 hours after payment'],
   [/（续费约 [0-9]+ 美元\/月）/g, ''],
   [/（續費約 [0-9]+ 美元\/月）/g, ''],
   [/ \(renewal about \$[0-9]+\/month\)/gi, ''],
@@ -60,11 +61,6 @@ const MANUAL_OPTION_LABELS: Record<string, Record<string, string>> = {
     'zh-CN': '实体卡',
     'zh-TW': '實體卡',
     'en-US': 'Physical SIM',
-  },
-  'eSIM': {
-    'zh-CN': 'eSIM',
-    'zh-TW': 'eSIM',
-    'en-US': 'eSIM',
   },
 }
 

@@ -512,7 +512,7 @@ export function useCheckout() {
 
   // 商品表单的 label / placeholder 可能是后台手填的纯字符串，也可能是多语言对象；
   // 两种形态都要能显示对应语言文案，不能因为纯字符串而回退成字段 key。
-  // 回退成 key 会让「卡片类型（实体卡 / eSIM）」整段消失，只剩 "card_type *"，
+  // 回退成 key 会让「卡片类型」整段消失，只剩 "card_type *"，
   // 看起来就像字段被隐藏却仍然必填。
   const resolveLocalizedText = (jsonData?: Record<string, string> | string, fallback = '') => {
     if (!jsonData) return fallback
@@ -565,8 +565,7 @@ export function useCheckout() {
       product.fields.forEach((field) => {
         const fieldLabel = getManualFieldLabel(field)
         const rawValue = values[field.key]
-        // eSIM 不需要收货地址：选了电子卡时收货地址字段不再必填；实体卡仍必须填地址。
-        // 其他必填字段（如卡类型、邮箱）不受影响。
+        // 本站只卖实体 SIM 卡：收货地址等字段一律按 schema 的 required 走。
         const fieldRequired = isManualFieldRequired(field, values)
         if (field.type === 'checkbox') {
           const list = Array.isArray(rawValue)

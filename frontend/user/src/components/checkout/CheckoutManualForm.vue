@@ -150,7 +150,7 @@ const manualItemTitle = (manualItem: ManualFormProduct) => {
   return `${productTitle} (${t('checkout.manualFormAppliesToSkuCount', { count: manualItem.skuCount })})`
 }
 
-// 标签星号必须与校验口径一致：eSIM 时收货地址不再必填，标签也不应再显示星号。
+// 标签星号必须与校验口径一致：必填字段的标签也要显示星号。
 const isFieldRequired = (itemKey: string, field: ManualFormField): boolean => {
   const values = props.modelValue[itemKey] || {}
   return isManualFieldRequired(field, values)

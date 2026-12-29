@@ -161,7 +161,7 @@ us=$(get https://0xsim.shop/products/tmobile-us-sim)
 ok "美国卡无 20GB"               "yes" "$(printf '%s' "$us" | grep -q '20GB' && echo no || echo yes)"
 ok "美国卡无 365天/365 天"       "yes" "$(printf '%s' "$us" | grep -qE '365 ?天' && echo no || echo yes)"
 ok "美国卡无香港卡专有教程"      "yes" "$(printf '%s' "$us" | grep -q '香港' && echo no || echo yes)"
-ok "美国卡含 eSIM"               "yes" "$(printf '%s' "$us" | grep -q 'eSIM' && echo yes || echo no)"
+ok "美国卡不含 eSIM"             "yes" "$(printf '%s' "$us" | grep -q 'eSIM' && echo no || echo yes)"
 
 hr; echo "== 11. 支付页语言（BEpusdt 收银台）=="
 PAYTID=$(python3 - <<'PY'
@@ -203,15 +203,21 @@ print(len([s for s in (d.get('skus') or []) if s.get('is_active')]))
   ok "$slug 有多个可选 SKU"    "yes" "$([ "${skus:-0}" -ge 2 ] && echo yes || echo no)"
 done
 
-# 12.3 美国卡必须必填实体卡/eSIM（card_type）
+# 12.3 本站只卖实体 SIM 卡：美国卡表单不应再提供「卡片类型」选择
 cardtype=$(curl -s -m 25 "https://0xsim.shop/api/v1/public/products/tmobile-us-sim" | python3 -c "
 import sys,json
 d=(json.load(sys.stdin) or {}).get('data') or {}
 fs=(d.get('manual_form_schema') or {}).get('fields') or []
 f=next((x for x in fs if x.get('key')=='card_type'), None)
-print('yes' if f and f.get('required') and len(f.get('options') or [])>=2 else 'no')
+print('yes' if f is None else 'no')
 " 2>/dev/null || echo no)
-ok "美国卡 card_type 必填且有选项" "yes" "$cardtype"
+ok "美国卡无 card_type 选择"      "yes" "$cardtype"
+
+# 12.4 全站不得出现 eSIM 文案
+for path in / /products /about /products/tmobile-us-sim /categories/usa; do
+  body=$(get "https://0xsim.shop$path")
+  ok "$path 无 eSIM"              "yes" "$(printf '%s' "$body" | grep -qiE 'e-?sim' && echo no || echo yes)"
+done
 
 # 12.4 香港卡寄送字段必须齐全
 hkfields=$(curl -s -m 25 "https://0xsim.shop/api/v1/public/products/cmhk-ai-sim" | python3 -c "

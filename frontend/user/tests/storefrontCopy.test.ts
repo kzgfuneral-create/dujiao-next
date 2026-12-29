@@ -16,13 +16,14 @@ test('sanitizeStorefrontCopy 去掉未售地区和免实名插卡即用', () => 
   assert.match(text, /香港、英国及欧洲、美国/)
 })
 
-test('rewriteProductCopy 修正美国卡续费和实体卡选择文案', () => {
+test('rewriteProductCopy 修正美国卡续费和实体卡发货文案', () => {
   const text = rewriteProductCopy(
     'tmobile-us-sim',
     'zh-CN',
     '实体卡 / eSIM 均可，同一商品下单时备注即可。基础套餐 1：100MB（续费约 3 美元/月）',
   )
-  assert.match(text, /请在结算页选择实体卡或 eSIM/)
+  assert.match(text, /实体卡发货，付款后 24–48 小时内寄出/)
+  assert.equal(text.includes('请在结算页选择实体卡或 eSIM'), false)
   assert.equal(text.includes('续费约 3 美元/月'), false)
 })
 
