@@ -157,6 +157,7 @@ export function useGuestOrders() {
     loading,
     error,
     orders,
+    hasSearched,
     hasSavedAuth,
     clearSaved,
     handleSearch,
