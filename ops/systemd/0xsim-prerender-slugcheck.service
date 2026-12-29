@@ -1,0 +1,13 @@
+[Unit]
+Description=0xSIM prerender slug existence checker (nginx auth_request backend)
+After=network.target dujiao-next.service
+Wants=dujiao-next.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/dujiao-tools/prerender_slugcheck.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

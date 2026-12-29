@@ -1,0 +1,10 @@
+[Unit]
+Description=0xSIM prerender static HTML regeneration
+After=network.target dujiao-next.service
+Wants=dujiao-next.service
+
+[Service]
+Type=oneshot
+# 生成器自带失败保护：先写临时版本目录并校验，任一文件缺 title/description/
+# canonical/h1 即中止，不切换正式目录。
+ExecStart=/usr/bin/python3 /opt/dujiao-tools/prerender_0xsim.py
