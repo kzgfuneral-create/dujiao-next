@@ -349,12 +349,12 @@
               <div class="text-foreground tabular-nums mt-1">{{ formatMoney(order.total_amount,
                 order.currency) }}</div>
             </div>
-            <div v-if="hasAmount(order.wallet_paid_amount)" class="rounded-2xl bg-secondary/60 p-4">
+            <div v-if="showPaidBreakdown && hasAmount(order.wallet_paid_amount)" class="rounded-2xl bg-secondary/60 p-4">
               <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountWalletPaid') }}</div>
               <div class="text-foreground tabular-nums mt-1">{{ formatMoney(order.wallet_paid_amount,
                 order.currency) }}</div>
             </div>
-            <div v-if="hasAmount(order.online_paid_amount)" class="rounded-2xl bg-secondary/60 p-4">
+            <div v-if="showPaidBreakdown && hasAmount(order.online_paid_amount)" class="rounded-2xl bg-secondary/60 p-4">
               <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOnlinePaid') }}</div>
               <div class="text-foreground tabular-nums mt-1">{{ formatMoney(order.online_paid_amount,
                 order.currency) }}</div>
@@ -457,7 +457,7 @@ const {
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
   refundReasonText, showRefundRecordsCard, refundRecords, showTimeCard,
   orderItemImage, orderItemSkuText, manualSubmissionRows,
-  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, orderTotalAmountLabel, resolvedChildStatus,
+  hasItemDiscount, formatItemDiscountTotal, formatItemPaidAmount, itemAmountLabel, orderTotalAmountLabel, showPaidBreakdown, resolvedChildStatus,
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()

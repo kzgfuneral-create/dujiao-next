@@ -327,11 +327,11 @@
           <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
           <div class="mt-1 font-bold tabular-nums text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
-        <div v-if="showWalletFields && hasAmount(order.wallet_paid_amount)" class="rounded-[14px] border bg-background p-3.5">
+        <div v-if="showWalletFields && showPaidBreakdown && hasAmount(order.wallet_paid_amount)" class="rounded-[14px] border bg-background p-3.5">
           <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountWalletPaid') }}</div>
           <div class="mt-1 font-semibold tabular-nums text-foreground">{{ formatMoney(order.wallet_paid_amount, order.currency) }}</div>
         </div>
-        <div v-if="showWalletFields && hasAmount(order.online_paid_amount)" class="rounded-[14px] border bg-background p-3.5">
+        <div v-if="showWalletFields && showPaidBreakdown && hasAmount(order.online_paid_amount)" class="rounded-[14px] border bg-background p-3.5">
           <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOnlinePaid') }}</div>
           <div class="mt-1 font-semibold tabular-nums text-foreground">{{ formatMoney(order.online_paid_amount, order.currency) }}</div>
         </div>
@@ -455,6 +455,12 @@ const showParentItems = computed(() => shouldShowParentOrderItems(props.order))
 const orderTotalAmountLabel = computed(() =>
   props.order?.paid_at ? t('orderDetail.amountPaidTotal') : t('orderDetail.amountDueTotal'),
 )
+
+// 是否展示「余额支付 / 在线支付」这类已付款明细。
+// 后端在创建订单时就把 online_paid_amount 预置成订单总额（此时尚未收到任何付款），
+// 未付款订单直接渲染会把未支付显示成已在线支付。只有 paid_at 有值才展示。
+const showPaidBreakdown = computed(() => Boolean(props.order?.paid_at))
+
 
 defineEmits<{
   copyFulfillment: [fulfillment: any]

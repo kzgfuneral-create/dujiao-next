@@ -77,7 +77,7 @@
           <div class="text-xs text-muted-foreground">{{ orderTotalAmountLabel }}</div>
           <div class="mt-1.5 font-bold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
-        <template v-if="variant === 'user'">
+        <template v-if="variant === 'user' && showPaidBreakdown">
           <div v-if="hasAmount(order.wallet_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountWalletPaid') }}</div>
             <div class="mt-1.5 font-bold tabular-nums">{{ formatMoney(order.wallet_paid_amount, order.currency) }}</div>
@@ -177,6 +177,6 @@ const orderTotalAmountLabel = computed(() =>
 const {
   showTimeCard, showRefundRecordsCard, refundRecords, resolvedChildStatus,
   statusLabel, statusVariant, formatDate, refundReasonText,
-  formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
+  formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount, showPaidBreakdown,
 } = useOrderDisplayHelpers(toRef(props, 'order'))
 </script>

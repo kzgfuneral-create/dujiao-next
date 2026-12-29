@@ -207,6 +207,17 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     return valueCents !== null && valueCents > 0
   }
 
+  // showPaidBreakdown：是否展示「余额支付 / 在线支付 / 已退款」这类**已付款**明细。
+  //
+  // 后端在**创建订单时**就把 online_paid_amount 预置为订单总额（尚未收到任何付款），
+  // 钱包部分支付后它又会被改写成「总额 - 余额抵扣」的差额。
+  // 因此「有值」不等于「已付款」：未付款/已取消未付款的订单同样带着非零的
+  // online_paid_amount，直接渲染会把未支付订单显示成已经在线支付。
+  //
+  // 只有 paid_at 有值（订单确实完成过付款）才展示这些付款构成明细，
+  // 与 orderTotalAmountLabel 使用同一口径：未付款显示「应付金额」，不展示付款构成。
+  const showPaidBreakdown = computed(() => showPaidAmount.value)
+
   const formatManualValue = (value: unknown) => {
     if (Array.isArray(value)) {
       return value.map((item) => String(item)).join(', ')
@@ -351,6 +362,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     formatItemPaidAmount,
     formatItemAmountDue,
     showPaidAmount,
+    showPaidBreakdown,
     itemAmountLabel,
     orderTotalAmountLabel,
     orderPaidAtValue,
